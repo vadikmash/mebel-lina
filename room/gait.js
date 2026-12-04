@@ -34,9 +34,11 @@ export function createGait() {
           verticalSpeed = Math.min(0, verticalSpeed);
         }
         if (height <= floor && verticalSpeed <= 0) {
+          // Start the landing response at contact, including the remainder of this step.
+          const contactSpeed = Math.sqrt(Math.max(0, verticalSpeed ** 2 - 2 * gravity * (floor - height)));
+          landingTime = Math.max(0, (-verticalSpeed - contactSpeed) / gravity);
           height = floor;
           verticalSpeed = 0;
-          landingTime = 0;
           impact = 'land';
         }
       } else {
