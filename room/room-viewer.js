@@ -158,11 +158,11 @@ try{
  slot.add(models[selectedBed]);
  bedDisplay.add(bedDisplays[selectedBed]);
  const fixtureObjects=model.fixtureControls.map(control=>control.object);
- const interior=batch(model.root,new Set([...separate.map(key=>model[key]),...shelfGroups,...fixtureObjects,model.rug.group,model.sleeper.group,model.curtains.group,slot]));
+ const interior=batch(model.root,new Set([...separate.map(key=>model[key]),...shelfGroups,...fixtureObjects,model.kitchen.moving,model.rug.group,model.sleeper.group,model.curtains.group,slot]));
  const rugDisplay=model.rug.group.clone();
  const television=makeTelevision(()=>{updateWalkFixtures();renderer.shadowMap.needsUpdate=true;actions.invalidateAim();paint()});
- const fixedFixtures=walkFixtures(model.root,[model.root],new Set([...shelfGroups,slot,model.sleeper.group]));
- world.add(interior,...fixtureObjects,rugDisplay,bedDisplay,television.root,model.sleeper.group,model.curtains.group,...Object.values(visual));
+ const fixedFixtures=walkFixtures(model.root,[model.root],new Set([...shelfGroups,slot,model.kitchen.moving,model.sleeper.group]));
+ world.add(interior,model.kitchen.moving,...fixtureObjects,rugDisplay,bedDisplay,television.root,model.sleeper.group,model.curtains.group,...Object.values(visual));
  const rugOutline=createRugOutline();
  rugOutline.raycast=()=>false; // The selection overlay is never a walking interaction target.
  rugDisplay.add(rugOutline);
@@ -198,8 +198,11 @@ try{
  const doors={...saved.doors},curtains={};
  const collision=createWalkCollision({doors,sofaOpen:saved.sofaOpen===true});
  model.sleeper.setUnfolded(collision.sofaIsOpen());
+ function measureWalkFixtures(){
+  collision.setFixtures([...fixedFixtures,...walkFixtures(world,[...shelfDisplays,model.kitchen.moving,model.sleeper.group,television.root])]);
+ }
  function updateWalkFixtures(){
-  collision.setFixtures([...fixedFixtures,...walkFixtures(world,[...shelfDisplays,model.sleeper.group,television.root])]);
+  measureWalkFixtures();
   movement.refreshCollision();
  }
  const targets=new Map();
@@ -207,6 +210,71 @@ try{
   group.traverse(object=>{if(object.isMesh)targets.set(object,target)});
  }
  const blindButtons=document.getElementById('blinds');
+ let kitchenBlindCount=0;
+ for(const action of model.kitchen.actions){
+  const target=action.target;
+  let toolbarButton;
+  const syncButton=()=>{
+   if(toolbarButton)toolbarButton.textContent=action.prompt().replace('E — ','')+' '+toolbarButton.dataset.side+' на кухне';
+  };
+  let frame=0;
+  const interaction={prompt:action.prompt,toggle(){
+   cancelAnimationFrame(frame);
+   const from=target.position.clone(),orientation=target.quaternion.clone();
+   action.toggle();
+   const to=target.position.clone(),rotation=target.quaternion.clone();
+   function renderChange(){
+    syncButton();
+    measureWalkFixtures();
+    actions.invalidateAim();
+    renderer.shadowMap.needsUpdate=true;
+    paint();
+   }
+   if(from.equals(to)&&orientation.equals(rotation)){renderChange();return}
+   function pose(t){
+    target.position.lerpVectors(from,to,t);
+    target.quaternion.slerpQuaternions(orientation,rotation,t);
+   }
+   // Check the sweep as well as the final position before accepting an opening.
+   function clearBetween(start,end){
+    const steps=Math.max(1,Math.ceil(Math.abs(end-start)*40));
+    for(let i=1;i<=steps;i++){
+     pose(start+(end-start)*i/steps);
+     if(!movement.clearsFixtures(walkFixtures(world,[target]))||model.kitchen.obstruction(target))return false;
+    }
+    return true;
+   }
+   if(!clearBetween(0,1)){
+    action.toggle();
+    pose(0);
+    renderChange();
+    return;
+   }
+   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){renderChange();return}
+   pose(0);
+   const start=performance.now();
+   let last=0;
+   function advance(now){
+    const t=Math.min(1,(now-start)/280);
+    const progress=t*t*(3-2*t);
+    if(!clearBetween(last,progress)){pose(last);renderChange();return}
+    last=progress;
+    renderChange();
+    if(t<1)frame=requestAnimationFrame(advance);
+   }
+   frame=requestAnimationFrame(advance);
+  }};
+  if(target.name==='Рулонная штора'){
+   toolbarButton=document.createElement('button');
+   toolbarButton.type='button';
+   toolbarButton.dataset.side=kitchenBlindCount++===0?'слева':'справа';
+   toolbarButton.onclick=interaction.toggle;
+   syncButton();
+   blindButtons.append(toolbarButton);
+  }
+  registerTarget(target,interaction);
+  if(action.button)registerTarget(action.button,interaction);
+ }
  for(const control of model.fixtureControls){
   if(control.action==='enterTub'){
    registerTarget(control.object,{
@@ -686,7 +754,7 @@ try{
   const message=document.getElementById('export-status');
   try{
    const exportRoot=model.root.clone(true);
-   exportRoot.add(...fixtureObjects.map(object=>object.clone(true)),model.sleeper.group.clone(true),television.root.clone(true),model.curtains.group.clone(true));
+   exportRoot.add(model.kitchen.moving.clone(true),...fixtureObjects.map(object=>object.clone(true)),model.sleeper.group.clone(true),television.root.clone(true),model.curtains.group.clone(true));
    exportRoot.scale.z=-1;
    const outlines=exportRoot.getObjectByName(model.plan.name);
    outlines?.removeFromParent();

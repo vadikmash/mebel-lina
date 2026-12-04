@@ -1,5 +1,5 @@
 import {sharedFloor,fitsStairwell,floorElevation,streetDoors,ground,farWall} from './stair-layout.js';
-import {beds,chairWallOffset,width,bookcase,couch,openCouch,vacuum,deskCenters,deskTop,chairSeat,rack,onLivingRug,balcony,balconyCeiling,balconyDepth,doors,walkDoors,doorJambWidth,doorLeaf,height,rooms,spawn,walls,woodDoorHandle} from './dimensions.js';
+import {beds,kitchenChairs,chairWallOffset,width,bookcase,couch,openCouch,vacuum,deskCenters,deskTop,chairSeat,rack,onLivingRug,balcony,balconyCeiling,balconyDepth,doors,walkDoors,doorJambWidth,doorLeaf,height,rooms,spawn,walls,woodDoorHandle} from './dimensions.js';
 
 import {createGait} from './gait.js';
 
@@ -27,6 +27,7 @@ function furnitureFootprint({x,z,width,depth}){
 }
 const maxJumpHeight=1.05;
 const furniture=[
+ ...kitchenChairs,
  ...deskCenters.map((z,i)=>({id:"desk-"+i,x:1.297,z,width:.55,depth:1.20,top:deskTop,label:'На столе'})),
  ...deskCenters.map((z,i)=>({id:"chair-"+i,action:"Сесть в кресло",x:width/2-chairWallOffset,z:z+(i===0?.184:-.184),width:.50,depth:.50,top:chairSeat,label:'На кресле'})),
  couch,{...bookcase,top:1.86},{...vacuum,top:1.19},rack
@@ -70,7 +71,7 @@ function doorColliders(door,angle){
  const [a,b]=doorLeaf({...door,angle});
  const parts=[wallFootprint({a,b,thickness:door.leafThickness??.035})];
  if(doors.includes(door)){
-  const {position,width,depth}=woodDoorHandle;
+  const {position,width,depth}=door.handle??woodDoorHandle;
   const span=parts[0].span;
   const point=distance=>[a[0]+(b[0]-a[0])*distance,a[1]+(b[1]-a[1])*distance];
   parts.push(wallFootprint({a:point(position-width/(2*span)),b:point(position+width/(2*span)),thickness:depth}));
@@ -105,7 +106,7 @@ export function createWalkCollision({doors:doorStates,sofaOpen=false}={}){
    for(const fixture of fixtures){
     const footprint=wallFootprint(fixture);
     if(fixture.landable)fixturePlatforms.push({...footprint,item:{top:fixture.top}});
-    else fixedFixtures.push({...footprint,bottom:fixture.bottom});
+    else fixedFixtures.push({...footprint,bottom:fixture.bottom,top:fixture.top});
    }
   },
   ceilingAt(x,z,feet){
@@ -139,7 +140,7 @@ export function createWalkCollision({doors:doorStates,sofaOpen=false}={}){
    if(touchesWall(x,z,bedHeads[bedId]))return false;
    if((platformAt(x,z)?.top??0)>Math.max(0,feet))return false;
    if(!floorAt(x,z)||obstacles.some(wall=>touchesWall(x,z,wall)))return false;
-   if(fixedFixtures.some(fixture=>fixture.bottom+1e-6<head&&touchesWall(x,z,fixture)))return false;
+   if(fixedFixtures.some(fixture=>fixture.bottom+1e-6<head&&fixture.top>feet+1e-6&&touchesWall(x,z,fixture)))return false;
    for(const [door,{parts}] of leaves)if(!streetDoors.includes(door)&&parts.some(part=>touchesWall(x,z,part)))return false;
    return true;
   },
@@ -576,6 +577,10 @@ export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>fa
    collision.setBed(id);
    nextHint=0;
    if(running&&standingPose?.item.id==='bed'){savePose();resume()}
+  },
+  clearsFixtures(fixtures){
+   return !running||!fixtures.some(fixture=>fixture.bottom<headHeight()&&fixture.top>feet&&
+    touchesWall(position.x,position.z,wallFootprint(fixture)));
   },
   refreshCollision(){
    if(running&&!collision.canStand(position.x,position.z,feet,headHeight(),position.elevation)){savePose();resume()}
