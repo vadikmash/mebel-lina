@@ -1,3 +1,4 @@
+import {furnishCorridor} from './corridor.js';
 import * as T from 'three';
 import {furnishBathroom,tealTile,windowBlinds} from './bathroom.js';
 import {box,group,mat,mesh,furnishLivingRoom,makeBeds,floorMats,plaster,white,rod,texture,walkFixture} from './furniture.js';
@@ -120,15 +121,17 @@ export function roomModel(tapestryMap,spinesMap,rugMap){
  }
  for(const door of doors){
   const {name,a,b,head,thickness=.10}=door;
+  const finish=door.id==='entrance'?mat('Тёмный орех','#53382e'):doorWood;
   const assembly=group(openings,name);
   const bearing=Math.atan2(b[1]-a[1],b[0]-a[0]);
   for(const [x,z] of [a,b]){
-   const jamb=box(assembly,'Дверная коробка',x,head/2,z,doorJambWidth,head,thickness,doorWood);
+   const jamb=box(assembly,'Дверная коробка',x,head/2,z,doorJambWidth,head,thickness,finish);
    jamb.rotation.y=-bearing;
   }
-  segment(assembly,'Верх дверной коробки',a,b,head-.016,.032,thickness,doorWood);
+  segment(assembly,'Верх дверной коробки',a,b,head-.016,.032,thickness,finish);
   const {leaf,span}=addDoor(door,assembly);
-  box(leaf,'Дверное полотно',span/2,(head-.03)/2,0,span,head-.056,.035,doorWood);
+  box(leaf,'Дверное полотно',span/2,(head-.03)/2,0,span,head-.056,.035,finish);
+  if(door.id==='entrance')box(leaf,'Глазок',span/2,1.56,-.02,.022,.022,.012,brass,.009);
   const handle=woodDoorHandle;
   box(leaf,'Ручка',span*handle.position,1.02,0,handle.width,.026,handle.depth,brass,.009);
  }
@@ -217,6 +220,8 @@ export function roomModel(tapestryMap,spinesMap,rugMap){
  const {rug,sleeper,curtains}=furnishLivingRoom(root,roof,tapestryMap,spinesMap,rugMap);
  const bedModels=makeBeds(root);
  const bathroom=furnishBathroom(root,partitions,exterior);
- const fixtureControls=[...bathroom.controls,...windowBlinds(root)];
- return {root,mirrorFace:bathroom.mirrorFace,fixtureControls,bedModels,partitions,exterior,openings,balconyGroup,roof,plan,sliders,doorModels,rug,sleeper,curtains};
+ const corridor=furnishCorridor(root,roof);
+ const fixtureControls=[...corridor.controls,...bathroom.controls,...windowBlinds(root)];
+ const mirrors=[{face:bathroom.mirrorFace,range:2},{face:corridor.mirrorFace,range:4}];
+ return {root,hallLight:corridor.light,mirrors,fixtureControls,bedModels,partitions,exterior,openings,balconyGroup,roof,plan,sliders,doorModels,rug,sleeper,curtains};
 }

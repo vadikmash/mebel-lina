@@ -180,19 +180,16 @@ try{
  }
  let selectedRug=rugs[0];
  const outside=windowView(batch);
- const mirrorSize=model.mirrorFace.geometry.parameters;
- const mirror=new Reflector(new T.PlaneGeometry(mirrorSize.depth,mirrorSize.height),{
-  color:0xf1f5f4,textureWidth:512,textureHeight:768,clipBias:.001
+ const mirrors=model.mirrors.map(({face,range})=>{
+  const {depth,height,width}=face.geometry.parameters;
+  const mirror=new Reflector(new T.PlaneGeometry(depth,height),{
+   color:0xf1f5f4,textureWidth:512,textureHeight:768,clipBias:.001
+  });
+  scene.add(mirror);
+  return {face,mirror,range,offset:width/2+.001};
  });
  const reflectiveNormal=new T.Vector3();
- function alignMirror(){
-  const face=model.mirrorFace;
-  mirror.position.set(mirrorSize.width/2+.001,0,0);
-  face.localToWorld(mirror.position);
-  reflectiveNormal.set(1,0,0).transformDirection(face.matrixWorld);
-  mirror.rotation.y=Math.atan2(reflectiveNormal.x,reflectiveNormal.z);
- }
- scene.add(world,outside.scene,mirror);
+ scene.add(world,outside.scene);
  const doors={...saved.doors},curtains={};
  const collision=createWalkCollision({doors,sofaOpen:saved.sofaOpen===true});
  model.sleeper.setUnfolded(collision.sofaIsOpen());
@@ -321,7 +318,8 @@ try{
  Object.assign(sunlight.shadow.camera,{left:-5.5,right:5.5,top:5.5,bottom:-5.5,near:.1,far:22});
  sunlight.shadow.normalBias=.007;sunlight.shadow.bias=-.0002;sunlight.shadow.radius=2.7;
  scene.add(sunlight,sunlight.target);
- const fills=rooms.filter(room=>room.id!=='balcony').map(({label:[x,z]})=>{
+ const fills=rooms.filter(room=>room.id!=='balcony').map(({id,label:[x,z]})=>{
+  if(id==='hall')return model.hallLight;
   const light=new T.PointLight('#fff0dd',5.4,4,2);
   light.position.set(x,2.24,-z);scene.add(light);
   return light;
@@ -371,8 +369,15 @@ try{
    if(courtyardInView)outside.update(performance.now()/1000);
   }
   const activeCamera=view==='walk'?walkCamera:view==='plan'?ortho:camera;
-  alignMirror();
-  mirror.visible=view==='walk'&&walkCamera.position.distanceToSquared(mirror.position)<4;
+  for(const {face,mirror,range,offset} of mirrors){
+   mirror.visible=false;
+   if(view!=='walk')continue;
+   mirror.position.set(offset,0,0);
+   face.localToWorld(mirror.position);
+   reflectiveNormal.set(1,0,0).transformDirection(face.matrixWorld);
+   mirror.rotation.y=Math.atan2(reflectiveNormal.x,reflectiveNormal.z);
+   mirror.visible=walkCamera.position.distanceToSquared(mirror.position)<range*range;
+  }
   let sceneKind;
   if(view==='walk'&&picker){
    walkCamera.updateMatrixWorld();

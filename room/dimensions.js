@@ -43,6 +43,8 @@ export const couch={id:"sofa",top:.4505,action:"Сесть на диван",rest
 // Two pull-out sections extend towards the centre of the room (negative X).
 export const sofaTravel=1.266;
 export const openCouch={...couch,action:"Лечь на диван",lying:true,x:couch.x-sofaTravel/2,width:couch.width+sofaTravel};
+export const hallChair={id:'hall-chair',x:-3.88,z:4.69,width:.40,depth:.40,top:.45,action:'Сесть на стул',restYaw:Math.PI};
+export const hallBench={id:'hall-bench',x:-4.04,z:5.395,width:.78,depth:.34,top:.44,action:'Сесть на скамью',restYaw:0};
 export const vacuum={x:1.35,z:4.72,width:.32,depth:.245};
 export const deskCenters=[.786,2.734];
 export const deskTop=.780;

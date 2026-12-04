@@ -139,3 +139,16 @@ test('cabinet and both swinging doors clear the heated towel rail',async t=>{
   }
  }
 });
+
+test('the furnished entrance has a walking route around the open bathroom door',async t=>{
+ const {root}=await buildRoom(t);
+ const collision=createWalkCollision();
+ collision.setFixtures(walkFixtures(root));
+ const walker={x:-4.90,z:4.73};
+ for(const [x,z] of [[-4.90,5.05],[-3.67,5.05],[-3.48,5.16],[-2.85,5.16],[-2.50,4.35],[-1.40,4.35]]){
+  const steps=Math.ceil(Math.hypot(x-walker.x,z-walker.z)/.02);
+  const dx=(x-walker.x)/steps,dz=(z-walker.z)/steps;
+  for(let i=0;i<steps;i++)stepWalk(walker,dx,dz,0,collision);
+  assert(Math.hypot(x-walker.x,z-walker.z)<.001,'Blocked on the way to '+[x,z]);
+ }
+});
