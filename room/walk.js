@@ -103,7 +103,7 @@ export function walkingControls({
  let yaw=0,pitch=0,running=false,drag=null,frame=0,last=null;
  let eyeLevel=defaultEyeLevel,posedHeight=eyeLevel;
  let crouched=false,seatedFrom=null,target=null,blockedDoor=null;
- let crouchKey=null;
+ const crouchInputs=new Set();
  let velocityX=0,velocityZ=0,airborne=false,roll=0,animated=false,dragged=false;
  const heldTouch=new Set();
  const isLocked=()=>document.pointerLockElement===canvas;
@@ -112,11 +112,17 @@ export function walkingControls({
   camera.rotation.set(pitch,yaw,roll,'YXZ');
  }
  function setCrouched(next){
+  if(crouched===next)return;
   crouched=next;
   onCrouchChange(next);
  }
- function toggleCrouch(){
-  if(running&&!seatedFrom&&!airborne)setCrouched(!crouched);
+ function syncCrouch(){
+  setCrouched(running&&!seatedFrom&&!airborne&&crouchInputs.size>0);
+ }
+ function holdCrouch(input,held){
+  if(held)crouchInputs.add(input);
+  else crouchInputs.delete(input);
+  syncCrouch();
  }
  function prompt(next){
   target=next;
@@ -205,6 +211,7 @@ export function walkingControls({
    if(touchesWall(position.x,position.z,lintel))ceiling=Math.min(ceiling,lintel.head);
   const motion=gait.tick(dt,distance,sprinting,Math.max(0,ceiling-posedHeight-.10));
   airborne=motion.airborne;
+  syncCrouch();
   if(motion.impact){
    const onRug=position.x>-.44&&position.x<1.16&&position.z>.61&&position.z<2.91;
    audio.play(onRug?'carpet':floor?.finish==='tile'?'balcony':'wood',motion.impact);
@@ -236,7 +243,8 @@ export function walkingControls({
  function clearKeys(){
   activeKeys.clear();
   heldTouch.clear();
-  crouchKey=null;
+  crouchInputs.clear();
+  syncCrouch();
  }
  function requestLock(){
   if(!running||isLocked()||!canvas.requestPointerLock)return;
@@ -249,13 +257,10 @@ export function walkingControls({
   if(!running)return;
   const editing=e.target?.closest?.('input, textarea, select, [contenteditable=true]');
   if(e.code==='ControlLeft'||e.code==='ControlRight'){
-   if(!e.repeat&&!editing&&!e.metaKey&&!e.altKey&&!e.shiftKey){
-    crouchKey=crouchKey===null?e.code:null;
-   }
+   if(!e.repeat&&!editing&&!e.metaKey&&!e.altKey)holdCrouch(e.code,true);
    return;
   }
-  if(!e.repeat)crouchKey=null;
-  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.metaKey||e.altKey||(e.ctrlKey&&!crouchInputs.size))return;
   if(e.code==='Escape'){
    clearKeys();
    if(isLocked())document.exitPointerLock();
@@ -281,11 +286,7 @@ export function walkingControls({
  });
  document.addEventListener('keyup',e=>{
   activeKeys.delete(e.code);
-  if(e.code===crouchKey){
-   crouchKey=null;
-   // Toggle on release so browser shortcuts that use Ctrl keep their own action.
-   toggleCrouch();
-  }
+  if(e.code==='ControlLeft'||e.code==='ControlRight')holdCrouch(e.code,false);
  });
  window.addEventListener('blur',clearKeys);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)clearKeys()});
@@ -337,7 +338,7 @@ export function walkingControls({
   reset,
   jump,
   interact,
-  toggleCrouch,
+  holdCrouch,
   prompt,
   capture:requestLock,
   setEyeLevel(next){
