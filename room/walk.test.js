@@ -73,7 +73,7 @@ test('walking resumes after changing views and reloading, with an explicit reset
  assert.deepEqual(pose(onBed.camera),bedPose);
 
  const [a,b]=doorLeaf(balconyDoorLeaf);
- const doorway={x:(a[0]+b[0])/2,z:(a[1]+b[1])/2,yaw:.45,pitch:-.12};
+ const doorway={x:(a[0]+b[0])/2-.10,z:(a[1]+b[1])/2,yaw:.45,pitch:-.12};
  const collision=createWalkCollision();
  assert(!collision.canStand(doorway.x,doorway.z));
  assert.equal(collision.toggleDoor(balconyDoorLeaf,spawn),0);
@@ -111,4 +111,28 @@ test('walking resumes after changing views and reloading, with an explicit reset
  const blocked=createWalk();
  blocked.walk.start();
  assert.deepEqual(pose(blocked.camera),entrance);
+
+ // Exercise the real key handlers with an unobstructed stretch of pavement.
+ storage.set(key,JSON.stringify({x:8,z:35,elevation:-4.05,yaw:Math.PI/2,pitch:0}));
+ const runner=createWalk();
+ runner.walk.start();
+ const press=(type,code)=>doc.dispatchEvent(Object.assign(new Event(type),{code}));
+ let tick=0;
+ function travel(){
+  for(let i=0;i<25;i++)frame(++tick*1000/60);
+  const x=runner.camera.position.x;
+  for(let i=0;i<60;i++)frame(++tick*1000/60);
+  return x-runner.camera.position.x;
+ }
+ press('keydown','KeyW');
+ const walking=travel();
+ press('keydown','ShiftRight');
+ const running=travel();
+ press('keyup','ShiftRight');
+ const released=travel();
+ assert(Math.abs(walking-2.55)<.04);
+ assert(Math.abs(running-4.60)<.04);
+ assert(Math.abs(released-walking)<.04);
+ press('keyup','KeyW');
+ runner.walk.stop();
 });

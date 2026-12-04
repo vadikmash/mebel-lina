@@ -1,10 +1,12 @@
-import {streetDoors} from './stair-layout.js';
+import {streetDoors,streetWallDepth} from './stair-layout.js';
 export const width=3.20;
 export const length=5.58;
 export const height=2.50;
 export const balconyDepth=.80;
+// Scaled from the 3.20 m room width on the technical plan. The frame sits at the outer rebate.
+export const balconyReveal=.38,balconyBack=-streetWallDepth,balconyFront=balconyBack-balconyDepth;
 export const balconyDoor={left:.30,right:1.04};
-export const balconyLeaf={x:balconyDoor.right-.035,z:.022,span:.665};
+export const balconyLeaf={x:balconyDoor.right-.035,z:-balconyReveal+.022,span:.665};
 export const balconyCeiling=2.36;
 export const balcony={left:-1.22,right:1.78};
 
@@ -17,7 +19,7 @@ const bathHinge=[-2.76,3.64],bathJamb=[-3.41,4.23];
 const livingEntry=3.72,nicheFront=4.68,nicheRight=-.92;
 export const closetFront=4.99;
 export const closetFaceThickness=.055;
-export const center={x:(hallLeft+balcony.right)/2,z:(length-balconyDepth)/2};
+export const center={x:(hallLeft+balcony.right)/2,z:(length+balconyFront)/2};
 export const spawn={x:-4.90,z:5.24,yaw:-1.54,pitch:-.05};
 const entranceLeft=-5.34,entranceRight=-4.47;
 export const entranceThreshold={a:[entranceLeft,length+.20],b:[entranceRight,length+.20],thickness:0};
@@ -77,8 +79,8 @@ export const rooms=[
   outline:[[left,nicheFront],[nicheRight,nicheFront],[nicheRight,length],[left,length]]},
  {id:'closet',name:'Встроенный шкаф',label:[.36,5.27],finish:'wood',
   outline:[[nicheRight,closetFront],[right,closetFront],[right,length],[nicheRight,length]]},
- {id:'balcony',name:'Балкон',area:'2,4',label:[-.38,-.50],finish:'wood',
-  outline:[[balcony.left,-balconyDepth],[balcony.right,-balconyDepth],[balcony.right,0],[balcony.left,0]]}
+ {id:'balcony',name:'Балкон',area:'2,4',label:[-.38,balconyBack-balconyDepth/2],finish:'wood',
+  outline:[[balcony.left,balconyFront],[balcony.right,balconyFront],[balcony.right,balconyBack],[balconyDoor.right,balconyBack],[balconyDoor.right,0],[balconyDoor.left,0],[balconyDoor.left,balconyBack],[balcony.left,balconyBack]]}
 ];
 
 export const walls=[];
@@ -88,10 +90,12 @@ function wall(name,a,b,{thickness=.10,base=0,top=height,exterior=false}={}){
 function exterior(name,a,b){wall(name,a,b,{thickness:.20,exterior:true})}
 function windowWall(name,x1,x2,opening,door){
  const end=door?.right??opening.right;
- exterior(name,[x1,-.07],[opening.left,-.07]);
- exterior(name,[end,-.07],[x2,-.07]);
- wall('Стена под окном',[opening.left,-.07],[opening.right,-.07],{thickness:.14,top:opening.sill,exterior:true});
- wall('Перемычка',[opening.left,-.07],[end,-.07],{thickness:.14,base:opening.head,exterior:true});
+ const z=-streetWallDepth/2;
+ const facade=(label,left,right,base,top)=>wall(label,[left,z],[right,z],{thickness:streetWallDepth,base,top,exterior:true});
+ facade(name,x1,opening.left,0,height);
+ facade(name,end,x2,0,height);
+ facade('Стена под окном',opening.left,opening.right,0,opening.sill);
+ facade('Перемычка',opening.left,end,opening.head,height);
 }
 exterior('Наружная правая стена',[right+.10,-.07],[right+.10,length+.10]);
 exterior('Задняя стена',[right+.20,length+.10],[entranceRight,length+.10]);
@@ -101,6 +105,13 @@ exterior('Стена прихожей',[hallLeft-.20,hallReturn-.10],[kitchenLef
 exterior('Наружная стена кухни и санузла',[kitchenLeft-.10,hallReturn],[kitchenLeft-.10,-.07]);
 windowWall('Фасад кухни',kitchenLeft-.20,left,kitchenWindow);
 windowWall('Фасад жилой комнаты',left,right+.20,balconyWindow,balconyDoor);
+
+// The masonry narrows at the frame on the balcony side of the opening.
+const rebateDepth=streetWallDepth-balconyReveal,rebateZ=balconyBack+rebateDepth/2;
+for(const [a,b,base] of [[balconyWindow.left,balconyWindow.left+.065,balconyWindow.sill],
+ [balconyDoor.right-.065,balconyDoor.right,0]]){
+ wall('Четверть балконного проёма',[a,rebateZ],[b,rebateZ],{thickness:rebateDepth,base,top:balconyWindow.head,exterior:true});
+}
 
 wall('Перегородка кухни и жилой комнаты',[left,0],[left,livingEntry]);
 wall('Перегородка санузла',[kitchenLeft,bathBottom],[bathRight,bathBottom]);
@@ -124,8 +135,8 @@ export const doors=[
 for(const {name,a,b,head,thickness,exterior} of doors)wall('Перемычка · '+name,a,b,{thickness,base:head,exterior});
 
 export const balconyDoorLeaf={
- id:'balcony',name:'Балконная дверь',a:[balconyDoor.right-.035,.022],b:[balconyDoor.right-.700,.022],
- head:balconyWindow.head,angle:Math.PI/2,leafThickness:.046,jamb:0
+ id:'balcony',name:'Балконная дверь',a:[balconyLeaf.x,balconyLeaf.z],b:[balconyLeaf.x-balconyLeaf.span,balconyLeaf.z],
+ head:balconyWindow.head,angle:-83*Math.PI/180,leafThickness:.046,jamb:0
 };
 export const walkDoors=[...doors,balconyDoorLeaf,...streetDoors];
 export const doorJambWidth=.025;

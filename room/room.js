@@ -1,3 +1,4 @@
+import {cladStreetBalcony} from './street-balcony.js';
 import {frameFinish,furnishPassageDoor} from './door-panels.js';
 import {furnishCorridor} from './corridor.js';
 import {furnishKitchen} from './kitchen.js';
@@ -5,7 +6,7 @@ import * as T from 'three';
 import {furnishBathroom,tealTile,windowBlinds} from './bathroom.js';
 import {box,group,mat,mesh,furnishLivingRoom,makeBeds,floorMats,plaster,white,curve,rod,texture,walkFixture} from './furniture.js';
 import {
- balcony,balconyCeiling,balconyDepth,balconyDoor,balconyDoorLeaf,balconyWindow,doors,doorJambWidth,doorLeaf,height,kitchenWindow,rooms,walls
+ balcony,balconyBack,balconyFront,balconyReveal,balconyCeiling,balconyDepth,balconyDoor,balconyDoorLeaf,balconyWindow,doors,doorJambWidth,doorLeaf,height,kitchenWindow,rooms,walls
 } from './dimensions.js';
 
 const trim=mat('Плинтус','#b6a48e');
@@ -135,12 +136,12 @@ export function roomModel(tapestryMap,spinesMap,rugMap,coatMap=null,printMap=nul
    const frame=group(assembly,'Наличники',a[0],0,a[1]);
    frame.rotation.y=-bearing;
    const openingWidth=Math.hypot(b[0]-a[0],b[1]-a[1]);
-   if(door.id==='bathroom'){
+   if(door.id==='bathroom'||door.id==='entrance'){
     // The rebated stop overlaps the closed panel in front view, behind its swing.
-    const inset=.058,depth=.016,z=door.hingeOffset-door.leafThickness/2-depth/2-.002;
+    const inset=.058,depth=.016,z=(door.hingeOffset??0)-door.leafThickness/2-depth/2-.002;
     for(const x of [inset/2,openingWidth-inset/2])
-     box(frame,'Притвор санузла',x,(head-.049)/2,z,inset,head-.049,depth,finish);
-    box(frame,'Притвор санузла',openingWidth/2,head-.04,z,openingWidth,.018,depth,finish);
+     box(frame,'Притвор двери',x,(head-.049)/2,z,inset,head-.049,depth,finish);
+    box(frame,'Притвор двери',openingWidth/2,head-.04,z,openingWidth,.018,depth,finish);
    }
    const trimWidth=door.exterior?.063:.047;
    const topTrim=door.id==='kitchen'?.024:trimWidth; // The overhead cupboard sits just above this frame.
@@ -185,18 +186,19 @@ export function roomModel(tapestryMap,spinesMap,rugMap,coatMap=null,printMap=nul
 
  const balconyWall=group(openings,'Балконный блок');
  const {left:windowLeft,right:windowRight,sill:lower,head:lintel}=balconyWindow;
- alongX(balconyWall,windowLeft-.02,windowRight+.018,0,lower,.037,.20,sill,'Подоконник');
- for(const x of [windowLeft+.024,-.306,windowRight-.024])upright(balconyWall,x,-.045,lower,lintel);
- for(const y of [lower+.028,1.685,lintel-.022])alongX(balconyWall,windowLeft,windowRight,-.045,y);
+ alongX(balconyWall,windowLeft-.02,windowRight+.018,-balconyReveal/2+.015,lower,.037,balconyReveal+.07,sill,'Подоконник');
+ for(const x of [windowLeft+.024,-.306,windowRight-.024])upright(balconyWall,x,-balconyReveal,lower,lintel);
+ for(const y of [lower+.028,1.685,lintel-.022])alongX(balconyWall,windowLeft,windowRight,-balconyReveal,y);
  for(const [x1,x2] of [[windowLeft+.043,-.326],[-.286,windowRight-.043]])
   for(const [y1,y2] of [[lower+.046,1.665],[1.705,lintel-.044]]){
-   const pane=box(balconyWall,'Стекло окна',(x1+x2)/2,(y1+y2)/2,-.048,x2-x1,y2-y1,.003,glass);
+   const pane=box(balconyWall,'Стекло окна',(x1+x2)/2,(y1+y2)/2,-balconyReveal-.003,x2-x1,y2-y1,.003,glass);
    pane.castShadow=false;
   }
- for(const x of [balconyDoor.left+.021,balconyDoor.right-.021])walkFixture(upright(balconyWall,x,-.04,0,lintel));
- alongX(balconyWall,balconyDoor.left,balconyDoor.right,-.04,lintel-.021);
- alongX(balconyWall,balconyDoor.left,balconyDoor.right,-.005,.014,.023,.20,sill,'Порог балкона');
+ for(const x of [balconyDoor.left+.021,balconyDoor.right-.021])walkFixture(upright(balconyWall,x,-balconyReveal,0,lintel));
+ alongX(balconyWall,balconyDoor.left,balconyDoor.right,-balconyReveal,lintel-.021);
+ alongX(balconyWall,balconyDoor.left,balconyDoor.right,-balconyReveal,.014,.023,.085,sill,'Порог балкона');
  const {leaf,span}=addDoor(balconyDoorLeaf,balconyWall);
+ for(const y of [.23,1.81])rod(leaf,'Петля балконной двери',[0,y,0],[0,y+.105,0],.014,white);
  for(const x of [.018,span-.018])upright(leaf,x,0,.03,2.105);
  for(const y of [.05,.775,1.705,2.086])alongX(leaf,0,span,0,y,.041,.046);
  box(leaf,'Нижняя панель двери',span/2,.404,0,span-.045,.694,.024,white,.002);
@@ -205,8 +207,8 @@ export function roomModel(tapestryMap,spinesMap,rugMap,coatMap=null,printMap=nul
   pane.castShadow=false;
  }
  for(const z of [-.030,.030])rod(leaf,'Ручка двери',[span-.14,1.009,z],[span-.055,1.009,z],.008,brass);
- segment(plan,'Окно у балкона',[windowLeft,-.07],[windowRight,-.07],.045,.032,.05,windowInk);
- segment(plan,'Порог балкона',[balconyDoor.left,-.07],[balconyDoor.right,-.07],.012,.025,.14,sill);
+ segment(plan,'Окно у балкона',[windowLeft,-balconyReveal],[windowRight,-balconyReveal],.045,.032,.05,windowInk);
+ segment(plan,'Порог балкона',[balconyDoor.left,-balconyReveal],[balconyDoor.right,-balconyReveal],.012,.025,.14,sill);
 
  const kitchenFrame=group(openings,'Кухонное окно');
  const {left:kl,right:kr,sill:ks,head:kh}=kitchenWindow;
@@ -218,12 +220,12 @@ export function roomModel(tapestryMap,spinesMap,rugMap,coatMap=null,printMap=nul
  for(const x of [kl+.02,km,kr-.02])upright(kitchenFrame,x,-.045,ks,kh);
  for(const [a,b] of [[kl+.04,km-.02],[km+.02,kr-.04]])pane(kitchenFrame,'Кухонное стекло',[a,-.045],[b,-.045],ks+.04,kh-.04);
 
- const front=-balconyDepth;
+ const front=balconyFront;
  const glazingBottom=.88,glazingTop=balconyCeiling;
  const balconyEdges=[
-  [[balcony.left,-.16],[balcony.left,front]],
+  [[balcony.left,balconyBack],[balcony.left,front]],
   [[balcony.left,front],[balcony.right,front]],
-  [[balcony.right,front],[balcony.right,-.16]]
+  [[balcony.right,front],[balcony.right,balconyBack]]
  ];
  for(const [a,b] of balconyEdges){
   segment(balconyGroup,'Утеплённый парапет',a,b,glazingBottom/2,glazingBottom,.088,wallOutside);
@@ -247,13 +249,14 @@ export function roomModel(tapestryMap,spinesMap,rugMap,coatMap=null,printMap=nul
   }
  }
  for(const x of [balcony.left,balcony.right]){
-  for(const z of [front,-.16])upright(balconyGroup,x,z,glazingBottom,glazingTop,aluminum);
-  pane(balconyGroup,'Боковое остекление',[x,front+.023],[x,-.184],glazingBottom+.042,glazingTop-.041);
+  for(const z of [front,balconyBack])upright(balconyGroup,x,z,glazingBottom,glazingTop,aluminum);
+  pane(balconyGroup,'Боковое остекление',[x,front+.023],[x,balconyBack-.024],glazingBottom+.042,glazingTop-.041);
  }
  const balconyWidth=balcony.right-balcony.left;
  const balconyCenter=(balcony.left+balcony.right)/2;
- box(balconyGroup,'Плита балкона',balconyCenter,-.096,front/2,balconyWidth,.18,balconyDepth,slab);
- box(balconyGroup,'Козырёк закрытого балкона',balconyCenter,glazingTop+.045,front/2,balconyWidth+.09,.09,balconyDepth+.08,wallOutside);
+ cladStreetBalcony(balconyGroup,balconyCenter,0);
+ box(balconyGroup,'Плита балкона',balconyCenter,-.096,(front+balconyBack)/2,balconyWidth,.18,balconyDepth,slab);
+ box(balconyGroup,'Козырёк закрытого балкона',balconyCenter,glazingTop+.045,(front+balconyBack)/2,balconyWidth+.09,.09,balconyDepth+.08,wallOutside);
  const {rug,sleeper,curtains,deskModels}=furnishLivingRoom(root,roof,tapestryMap,spinesMap,rugMap);
  const bedModels=makeBeds(root);
  const kitchen=furnishKitchen(root,roof);

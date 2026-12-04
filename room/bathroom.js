@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {addBathroomDetails,cabinetContents,cabinetOrganizer} from './bathroom-details.js';
 import {box,group,mat,mesh,rod,texture,walkFixture} from './furniture.js';
-import {balconyWindow} from './dimensions.js';
+import {balconyWindow,balconyReveal} from './dimensions.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const porcelain=mat('Белый фарфор','#fafbf5',.19);
@@ -175,7 +175,7 @@ export function furnishBathroom(root,partitions,exterior){
 export function windowBlinds(root){
  return [[balconyWindow,'в комнате']].map(([opening,room])=>{
   const {left,right,head,sill}=opening,w=right-left-.025,h=head-sill-.05;
-  const blind=group(root,'Жалюзи '+room,(left+right)/2,head,.048);
+  const blind=group(root,'Жалюзи '+room,(left+right)/2,head,.048-balconyReveal);
   box(blind,'Карниз жалюзи',0,0,0,w,.041,.039,whitePanel);
   const moving=group(blind,'Полотно жалюзи');
   const slats=[];
@@ -187,6 +187,6 @@ export function windowBlinds(root){
   slats.forEach(g=>g.dispose());
   for(const x of [-w*.34,w*.34])rod(moving,'Тесьма',[x,0,0],[x,-h,0],.0025,fabric);
   box(moving,'Нижняя планка',0,-h,0,w,.015,.025,whitePanel);
-  return {object:blind,toolbar:true,off:'Опустить жалюзи '+room,on:'Поднять жалюзи '+room,apply(down){moving.scale.y=down?1:.13}};
+  return {object:blind,off:'Опустить жалюзи '+room,on:'Поднять жалюзи '+room,apply(down){moving.scale.y=down?1:.13}};
  });
 }

@@ -1,4 +1,4 @@
-import {ground,streetLift,yardTrees} from './stair-layout.js';
+import {ground,streetLift,businessCenter,yardTrees,sections,axis,farWall} from './stair-layout.js';
 import * as T from 'three';
 import {texture} from './furniture.js';
 import {courtyardResidents} from './courtyard.js';
@@ -39,15 +39,16 @@ export function windowView(batch){
  const lawn=finish('#829472','#2e4544');
  box(lawn,0,-8.25,8,140,.4,106,street);
  // Lower floors beneath the player's apartment occlude the rear walkway.
- box(side,-1.85,ground/2-streetLift,-2.84,7.8,-ground,5.68,street);
+ const slabBottom=-.09;
+ box(side,-1.85,(ground+slabBottom)/2-streetLift,-2.84,7.8,slabBottom-ground,5.68,street);
  addStreetLayout(street,box,finish);
 
  // Looking toward the Kupriyanova Street facade, with its yellow portal and glass bays.
- building.position.z=25;
- building.rotation.y=.23;
+ building.position.z=businessCenter.z;
+ building.rotation.y=businessCenter.angle;
  street.add(building);
  box(side,-1.5,-1.45,4.4,19,13.1,8.8);
- box(white,-1.5,-1.45,.16,19,13.1,.32);
+ box(white,-1.5,-1.45,-.012,19,13.1,.02);
  box(yellow,-1.5,4.35,-.05,19,.49,.18);
  box(yellow,-1.5,-5.58,-.07,15.8,4.4,.22);
  box(frame,-2.05,-5.63,-.23,6,4.25,.25);
@@ -57,7 +58,7 @@ export function windowView(batch){
  box(side,7.3,-2.25,7.25,6,11.5,6);
  box(yellow,8.04,3.8,4.4,.12,.48,8.8);
  for(let y=-3.1;y<4.2;y+=.43){
-  box(seams,-1.5,y,-.007,18.98,.017,.015);
+  box(seams,-1.5,y,-.028,18.98,.017,.015);
  }
 
  function pane(x,y,z,width,height,index,sideWall=false){
@@ -107,6 +108,31 @@ export function windowView(batch){
   }
  }
 
+ // Cluster low flowering plants and shrubs between the entrance paths.
+ const soil=finish('#695744','#3a3530');
+ const petals=['#dc9851','#ddd6a2','#ac6471'].map(c=>finish(c,'#615254'));
+ function clump(material,x,y,z,w,h,d){
+  const plant=new T.Mesh(crown,material);
+  plant.position.set(x,y,-z);
+  plant.scale.set(w,h,d);
+  plant.rotation.y=x*3;
+  street.add(plant);
+ }
+ for(const {offset,index} of sections){
+  const pathX=axis+offset,z=farWall+2.25;
+  box(soil,pathX+4,-7.87,-z,4.7,.09,1.5,street);
+  for(let i=0;i<30;i++){
+   const x=pathX+1.92+(i%10)*.46,az=z+(Math.floor(i/10)-1)*.43;
+   clump(leaves[i%3],x,-7.72,az,.23,.17,.22);
+   for(let j=0;j<3;j++){
+    const angle=i+j*2.1;
+    clump(petals[(i+index+4)%3],x+.12*Math.cos(angle),-7.55,az+.11*Math.sin(angle),.078,.06,.073);
+   }
+  }
+  for(const [dx,dz,size] of [[-2.8,.4,.66],[-1.85,.22,.52],[8.2,0,.8],[9.4,.4,.65]]){
+   for(let i=0;i<3;i++)clump(leaves[i],pathX+dx+(i-1)*.28,-7.89+size*.51,z+dz+.12*Math.sin(i),size*.69,size*.67,size*.76);
+  }
+ }
  for(const [x,z,height] of yardTrees){
   const base=ground-streetLift;
   box(trunk,x,base+height*.31,-z,.25,height*.64,.25,street);

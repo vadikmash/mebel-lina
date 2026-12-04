@@ -121,6 +121,21 @@ export function footsteps(recordings) {
       gain.gain.exponentialRampToValueAtTime(.001,now+2.59);
       source.start(now);source.stop(now+2.6);
     },
+    playIntercom(){
+      enable();
+      if(!context||muted||context.state==='closed')return;
+      const tone=context.createOscillator(),gain=context.createGain();
+      const now=context.currentTime;
+      tone.type='sine';
+      tone.frequency.value=840;
+      gain.gain.setValueAtTime(0,now);
+      gain.gain.linearRampToValueAtTime(.9,now+.012);
+      gain.gain.setValueAtTime(.9,now+.115);
+      gain.gain.exponentialRampToValueAtTime(.001,now+.19);
+      tone.connect(gain).connect(volume);
+      tone.onended=()=>{tone.disconnect();gain.disconnect()};
+      tone.start(now);tone.stop(now+.20);
+    },
     playDoor(open){
       enable();
       const sample=buffers.get(open?'doorOpen':'doorClose')?.[0];

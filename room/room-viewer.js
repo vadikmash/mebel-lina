@@ -1,6 +1,6 @@
 import {peepholeView} from './peephole.js';
 import {makeStairwell} from './stairwell.js';
-import {sections,sideWalk,ground} from './stair-layout.js';
+import {sections,leftExit,rightExit,ground} from './stair-layout.js';
 import * as T from 'three';
 import {Line2} from 'three/addons/lines/Line2.js';
 import {LineGeometry} from 'three/addons/lines/LineGeometry.js';
@@ -222,14 +222,8 @@ try{
  function registerTarget(group,target){
   group.traverse(object=>{if(object.isMesh)targets.set(object,target)});
  }
- const blindButtons=document.getElementById('blinds');
- let kitchenBlindCount=0;
  for(const action of model.kitchen.actions){
   const target=action.target;
-  let toolbarButton;
-  const syncButton=()=>{
-   if(toolbarButton)toolbarButton.textContent=action.prompt().replace('E — ','')+' '+toolbarButton.dataset.side+' на кухне';
-  };
   let frame=0;
   const interaction={prompt:action.prompt,toggle(){
    cancelAnimationFrame(frame);
@@ -237,7 +231,6 @@ try{
    action.toggle();
    const to=target.position.clone(),rotation=target.quaternion.clone();
    function renderChange(){
-    syncButton();
     measureWalkFixtures();
     actions.invalidateAim();
     renderer.shadowMap.needsUpdate=true;
@@ -277,14 +270,6 @@ try{
    }
    frame=requestAnimationFrame(advance);
   }};
-  if(target.name==='Рулонная штора'){
-   toolbarButton=document.createElement('button');
-   toolbarButton.type='button';
-   toolbarButton.dataset.side=kitchenBlindCount++===0?'слева':'справа';
-   toolbarButton.onclick=interaction.toggle;
-   syncButton();
-   blindButtons.append(toolbarButton);
-  }
   registerTarget(target,interaction);
   if(action.button)registerTarget(action.button,interaction);
  }
@@ -301,7 +286,6 @@ try{
   control.apply(control.duration?0:active);
   let flushing=false;
   const label=()=>active?control.on:control.off;
-  const button=control.toolbar?document.createElement('button'):null;
   const toggle=()=>{
    if(control.duration){
     if(flushing)return;
@@ -330,17 +314,10 @@ try{
     }
    }
    if(control.sound==='tap')audio.setTap(control.object,active);
-   if(button)button.textContent=label();
    actions.invalidateAim();
    renderer.shadowMap.needsUpdate=true;
    paint();
   };
-  if(button){
-   button.type='button';
-   button.textContent=label();
-   button.onclick=toggle;
-   blindButtons.append(button);
-  }
   registerTarget(control.object,{prompt:()=>'E — '+label().toLowerCase(),toggle});
  }
 
@@ -351,7 +328,7 @@ try{
  };
  registerTarget(television.root,televisionAction);
  const glazingAction={
-  prompt:()=>glazing.getAttribute('aria-pressed')==='true'?'E — закрыть створки балкона':'E — открыть створки балкона',
+  prompt:()=>glazingOpen?'E — закрыть створки балкона':'E — открыть створки балкона',
   toggle:toggleGlazing
  };
  const proxies=new T.Group();
@@ -366,13 +343,11 @@ try{
  }
 
  for(const {side,label,panel,setClosed} of model.curtains.halves){
-  const button=document.querySelector(`[data-curtain="${side}"]`);
   let closed=saved.curtains?.[side]===true;
   const actionLabel=()=>`${closed?'Открыть':'Закрыть'} ${label}`;
   function apply(){
    curtains[side]=closed;
    setClosed(closed);
-   button.textContent=actionLabel();
   }
   function toggle(){
    closed=!closed;
@@ -381,8 +356,6 @@ try{
    redrawScene();
   }
   apply();
-  button.onclick=toggle;
-  button.disabled=false;
   targets.set(panel,{prompt:()=>`E — ${actionLabel().toLowerCase()}`,toggle});
  }
 
@@ -417,7 +390,8 @@ try{
   stairwells.add(stairwell.display);
   const {door}=section;
   registerTarget(stairwell.leaf,door);
-  registerTarget(stairwell.panel,{door,prompt:()=>collision.isOpen(door)?'E — закрыть дверь':'E — приложить ключ'});
+  registerTarget(stairwell.panel,{door,unlockFrom:'outside',prompt:()=>'E — приложить ключ'});
+  registerTarget(stairwell.exitButton,{door,unlockFrom:'inside',prompt:()=>'E — нажать кнопку выхода'});
   const opening=doorwayTarget(door);
   opening.position.y+=ground;
   proxies.add(opening);
@@ -497,7 +471,7 @@ try{
    renderer.shadowMap.needsUpdate=true;
   }
  }
- const courtyardBounds=new T.Box3(new T.Vector3(-sideWalk,ground-.25,-27),new T.Vector3(sideWalk,ground+2,24));
+ const courtyardBounds=new T.Box3(new T.Vector3(leftExit-3,ground-.25,-45),new T.Vector3(rightExit+3,ground+2,24));
  const walkFrustum=new T.Frustum(),projectionView=new T.Matrix4();
  let courtyardInView=false;
  function paint(){
@@ -581,6 +555,10 @@ try{
    updateWalkFixtures();
    saveObjects({sofaOpen:open});
    redrawScene();
+  },
+  onDoorMotion(door,angle){
+   doorVisuals.get(door).update(angle);
+   actions.invalidateAim();
   },
   onDoorChange(door,angle){
    const display=doorVisuals.get(door);
@@ -765,22 +743,21 @@ try{
   renderer.shadowMap.needsUpdate=true;
   paint();
  };
- const glazing=document.getElementById('glazing');
+ let glazingOpen=false;
  function setGlazing(open){
-  glazing.setAttribute('aria-pressed',String(open));
+  glazingOpen=open;
   for(const {panel,visual,x,travel} of sliders){
    visual.position.x=open?travel:0;
    panel.position.x=x+visual.position.x;
   }
  }
  function toggleGlazing(){
-  const open=glazing.getAttribute('aria-pressed')!=='true';
+  const open=!glazingOpen;
   setGlazing(open);
   saveObjects({glazingOpen:open});
   audio.playGlazing(open);
   redrawScene();
  }
- glazing.onclick=toggleGlazing;
  const fullscreen=document.getElementById('fullscreen');
  if(!viewport.requestFullscreen)fullscreen.hidden=true;
  async function leaveFullscreen(){

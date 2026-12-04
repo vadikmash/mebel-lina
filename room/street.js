@@ -1,4 +1,4 @@
-import {sideWalk,rearWalk,sections,axis} from './stair-layout.js';
+import {leftWalk,rightWalk,rearWalk,sections,axis,farWall,laneZ,laneWidth,leftExit,rightExit,turnRadius,bayWidth,bayDepth,parkingPockets,yardCars,roadsideCars,officeCars} from './stair-layout.js';
 import * as T from 'three';
 
 export function addStreetLayout(street,box,finish){
@@ -20,19 +20,53 @@ export function addStreetLayout(street,box,finish){
  }
 
  // The sidewalk has a grass verge on each side before the curb.
- strip(verge,0,2.7,100,3.8,-8.01);
- strip(paving,0,5.55,100,1.9,-7.87);
- strip(verge,0,7.05,100,1.1,-8.01);
- for(let x=-49;x<50;x+=1.3)strip(curb,x,5.55,.026,1.9,-7.864,.01);
+ const frontageLeft=leftExit+laneWidth/2,frontageRight=rightExit-laneWidth/2;
+ const frontageCenter=(frontageLeft+frontageRight)/2,frontageWidth=frontageRight-frontageLeft;
+ strip(verge,frontageCenter,2.7,frontageWidth,3.8,-8.01);
+ strip(paving,frontageCenter,5.55,frontageWidth,1.9,-7.87);
+ strip(verge,frontageCenter,7.05,frontageWidth,1.1,-8.01);
+ for(let x=frontageLeft+.65;x<frontageRight;x+=1.3)strip(curb,x,5.55,.026,1.9,-7.864,.01);
 
  // Side and rear walks connect the frontage around the apartment block.
- for(const x of [-sideWalk,sideWalk])strip(paving,x,(5.55-rearWalk)/2,2.4,rearWalk+5.55,-7.87);
- strip(verge,0,-26,2*sideWalk+3,28,-7.89);
- for(const {offset} of sections)strip(paving,axis+offset,-19.2,1.50,12.6,-7.875);
- strip(paving,0,-26,2*sideWalk+2.4,1.65,-7.875);
- strip(paving,0,-rearWalk,2*sideWalk+2.4,2.4,-7.87);
+ const bendZ=laneZ-turnRadius;
+ const inner=turnRadius-laneWidth/2,outer=turnRadius+laneWidth/2;
+ const midX=(leftWalk+rightWalk)/2,span=rightWalk-leftWalk;
+ const yardTop=-7.86;
+ strip(verge,midX,-(farWall+45)/2,span+4,45-farWall,-7.90);
+ for(const x of [leftWalk,rightWalk])strip(paving,x,(5.55-rearWalk)/2,1.3,rearWalk+5.55,-7.87);
+ strip(paving,midX,-rearWalk,span+1.3,1.3,-7.87);
+ for(const {offset} of sections){
+  strip(paving,axis+offset,-(farWall+rearWalk)/2,1.46,rearWalk-farWall,-7.875);
+ }
+
+ // Mirror the same quarter-circle so each end joins the outer road.
+ const straightWidth=rightExit-leftExit-2*turnRadius;
+ strip(asphalt,(rightExit+leftExit)/2,-laneZ,straightWidth,laneWidth,yardTop);
+ const bend=new T.Shape();
+ bend.absarc(0,0,outer,0,Math.PI/2,false);
+ bend.absarc(0,0,inner,Math.PI/2,0,true);
+ bend.closePath();
+ const turn=new T.ShapeGeometry(bend,32);
+ for(const [exit,side] of [[leftExit,-1],[rightExit,1]]){
+  const curve=new T.Mesh(turn,asphalt);
+  curve.rotation.x=-Math.PI/2;
+  if(side<0)curve.rotateZ(Math.PI/2);
+  curve.position.set(exit-side*turnRadius,yardTop,-bendZ);
+  street.add(curve);
+  strip(asphalt,exit,(roadNear-bendZ)/2,laneWidth,bendZ+roadNear,yardTop);
+ }
+
+ const pocketFront=laneZ+laneWidth/2;
+ for(const {left,spaces} of parkingPockets){
+  const width=spaces*bayWidth,z=-(pocketFront+bayDepth/2);
+  strip(parking,left+width/2,z,width,bayDepth,yardTop);
+  for(let i=0;i<=spaces;i++)strip(parkingMark,left+i*bayWidth,z,.10,bayDepth-.14,yardTop+.005,.008);
+  strip(curb,left+width/2,-pocketFront-bayDepth,width,.14,yardTop+.08,.11);
+ }
  strip(asphalt,0,(roadNear+roadFar)/2,140,roadFar-roadNear,roadSurface);
- curbAlong(-69,69,roadNear);
+ curbAlong(-69,leftExit-laneWidth/2,roadNear);
+ curbAlong(frontageLeft,frontageRight,roadNear);
+ curbAlong(rightExit+laneWidth/2,69,roadNear);
  for(let x=-66;x<=66;x+=5){
   strip(roadMark,x,12.55,2.25,.095,roadSurface+.006,.01);
  }
@@ -97,10 +131,10 @@ export function addStreetLayout(street,box,finish){
  const tire=new T.CylinderGeometry(.31,.31,.20,12);
  const hub=new T.CylinderGeometry(.155,.155,.025,12);
 
- function car(x,z,heading,color,utility=false){
+ function car(x,z,heading,color,utility=false,surface=roadSurface){
   const [body,roof]=paint[color];
   const model=new T.Group();
-  model.position.set(x,roadSurface,z);
+  model.position.set(x,surface,z);
   model.rotation.y=heading;
   street.add(model);
   const length=utility?4.5:4.15;
@@ -128,10 +162,7 @@ export function addStreetLayout(street,box,finish){
   for(const end of [-1,1])box(bumper,0,.47,end*length/2,1.63,.105,.10,model);
  }
 
- for(const [index,x] of [-16.8,-11.2,-5.7,0,5.65,11.3,17].entries()){
-  car(x,8.75,Math.PI/2,index%paint.length,index===2||index===6);
- }
- for(const [slot,color,heading,utility] of [[0,2,0,false],[1,1,Math.PI,true],[3,0,0,false],[4,5,Math.PI,false],[6,4,0,true]]){
-  car(lotLeft+(slot+.5)*2.7,19.65,heading,color,utility);
- }
+ for(const [i,{x,z,parallel}] of yardCars.entries())car(x,-z,parallel?Math.PI/2:(i%2)*Math.PI,i%paint.length,false,yardTop);
+ for(const {x,z,color,utility} of roadsideCars)car(x,-z,Math.PI/2,color,utility);
+ for(const {x,z,color,utility,reverse} of officeCars)car(x,-z,reverse*Math.PI,color,utility);
 }

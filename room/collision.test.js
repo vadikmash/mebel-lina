@@ -13,10 +13,14 @@ const context=new Proxy({createRadialGradient:()=>({addColorStop(){}}),createIma
  get:(target,key)=>target[key]??(()=>{})
 });
 
-async function buildRoom(t){
+function mockCanvas(t){
  const original=globalThis.document;
  globalThis.document={createElement:()=>({getContext:()=>context})};
  t.after(()=>{globalThis.document=original});
+}
+
+async function buildRoom(t){
+ mockCanvas(t);
  const {roomModel}=await import('./room.js');
  const model=roomModel(new Texture(),new Texture(),new Texture());
  model.root.updateMatrixWorld(true);
@@ -35,6 +39,22 @@ test('rack plants stay inside the rack footprint',async t=>{
  assert(contents.min.z>=panels.min.z-1e-6&&contents.max.z<=panels.max.z+1e-6);
  const bedside=new Box3().setFromObject(root.getObjectByName('Белый стеллаж у изножья'),true);
  assert(bedside.min.z>=bookcase.z-bookcase.depth/2-1e-6);
+});
+
+test('the balcony frame is recessed behind the living room wall and the slab retains its depth',async t=>{
+ const {root,doorModels}=await buildRoom(t);
+ const {leaf}=doorModels.find(({door})=>door.id==='balcony');
+ const frontWall=root.getObjectByName('Фасад жилой комнаты');
+ const masonry=new Box3().setFromObject(frontWall);
+ const threshold=new Box3().setFromObject(root.getObjectByName('Балконный блок').getObjectByName('Порог балкона'));
+ const slab=new Box3().setFromObject(root.getObjectByName('Плита балкона'));
+ const close=(actual,expected)=>assert(Math.abs(actual-expected)<.001);
+ close(masonry.max.z,0);
+ close(masonry.min.z,-.51);
+ close(threshold.getCenter(new Vector3()).z,-.38);
+ close(leaf.position.z,-.358);
+ close(slab.max.z,masonry.min.z);
+ close(slab.max.z-slab.min.z,.80);
 });
 
 test('the balcony curtain clears both bed models throughout its travel',async t=>{
@@ -327,7 +347,7 @@ test('corridor door leaves and hardware clear the walls, frames and furniture th
   node.traverse(mesh=>{if(mesh.isMesh)obstacles.push([mesh.name,bounds(mesh)])});
  }
  root.traverse(mesh=>{
-  if(mesh.isMesh&&['Дверная коробка','Верх дверной коробки','Боковой наличник','Притвор санузла','Верхний наличник','Верхний фасад ниши'].includes(mesh.name))
+  if(mesh.isMesh&&['Дверная коробка','Верх дверной коробки','Боковой наличник','Притвор двери','Верхний наличник','Верхний фасад ниши'].includes(mesh.name))
    obstacles.push([mesh.name,bounds(mesh)]);
  });
  for(const {door,leaf,rotate} of doorModels.filter(model=>model.door.id!=='balcony')){
@@ -366,19 +386,68 @@ test('door faces have no overlapping front surfaces at the same depth',async t=>
 });
 
 
-test('the closed bathroom door blocks sightlines through both side reveals',async t=>{
+for(const id of ['bathroom','entrance'])test('closed '+id+' door blocks sightlines through both side reveals',async t=>{
  const {doorModels}=await buildRoom(t);
- const {door,leaf,rotate}=doorModels.find(({door})=>door.id==='bathroom');
+ const {door,leaf,rotate}=doorModels.find(({door})=>door.id===id);
  rotate(0);
  leaf.parent.updateWorldMatrix(true,true);
  const casing=leaf.parent.getObjectByName('Наличники');
  const width=Math.hypot(door.b[0]-door.a[0],door.b[1]-door.a[1]);
  for(const x of [.015,.027,.037,width-.015,width-.027,width-.037]){
-  const seam=casing.localToWorld(new Vector3(x,1.02,door.hingeOffset));
+  const seam=casing.localToWorld(new Vector3(x,1.02,door.hingeOffset??0));
   for(const angle of [-55,0,55]){
    const dir=new Vector3(Math.tan(angle*Math.PI/180),0,-1).transformDirection(casing.matrixWorld);
    const ray=new Raycaster(seam.clone().addScaledVector(dir,-.3),dir,0,.60);
    assert(ray.intersectObject(leaf.parent,true).length>0,'Visible gap at '+x+' from '+angle+' degrees');
+  }
+ }
+});
+
+test('the exterior building ends below the apartment floor finish',async t=>{
+ mockCanvas(t);
+ const {windowView}=await import('./window-view.js');
+ const {scene}=windowView(group=>group);
+ scene.updateMatrixWorld(true);
+ const ray=new Raycaster(new Vector3(.3,.15,-2.8),new Vector3(0,-1,0));
+ const surfaces=[];
+ scene.traverse(object=>{if(object.isMesh)surfaces.push(object)});
+ const [hit]=ray.intersectObjects(surfaces,false);
+ assert(hit&&hit.point.y<-.07,'Exterior geometry meets the parquet at '+hit?.point.y);
+});
+
+test('apartment 24 is the second door from the left when facing the landing',async t=>{
+ mockCanvas(t);
+ const {makeStairwell}=await import('./stairwell.js');
+ const {sections}=await import('./stair-layout.js');
+ const {doors}=await import('./dimensions.js');
+ const {display}=makeStairwell(shell=>shell,sections.find(section=>section.number===2));
+ const entrance=doors.find(door=>door.id==='entrance');
+ const positions=[{number:24,x:(entrance.a[0]+entrance.b[0])/2}];
+ for(const number of [21,22,23]){
+  const frame=display.getObjectByName('Квартира '+number);
+  positions.push({number,x:frame.position.x});
+ }
+ positions.sort((a,b)=>b.x-a.x);
+ assert.equal(positions[1].number,24);
+});
+
+test('balconies start on floor two and use separate courtyard and street finishes',async t=>{
+ const {balconyGroup}=await buildRoom(t);
+ const playerScreen=balconyGroup.getObjectByName('Экран уличного балкона');
+ const {makeStairwell}=await import('./stairwell.js');
+ const {sections,levels}=await import('./stair-layout.js');
+ for(const section of sections){
+  const {display}=makeStairwell(shell=>shell,section);
+  const courtyard=display.getObjectsByProperty('name','Экран балкона');
+  assert.equal(Math.min(...courtyard.map(screen=>screen.position.y)),.52);
+  for(const screen of courtyard)assert.match(screen.material.name,/эмаль/i);
+  const street=display.getObjectsByProperty('name',playerScreen.name);
+  if(section.number===2)street.push(playerScreen);
+  const stack=street.filter(screen=>screen.position.x===playerScreen.position.x);
+  assert.deepEqual(stack.map(screen=>screen.position.y).sort((a,b)=>a-b),levels.slice(1).map(y=>y+playerScreen.position.y));
+  for(const screen of street){
+   assert.equal(screen.position.z,playerScreen.position.z);
+   assert.equal(screen.material,playerScreen.material);
   }
  }
 });
