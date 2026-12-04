@@ -6,7 +6,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import bookSpinesUrl from './book-spines.jpg';
 import tapestryUrl from './tapestry.jpg';
 import {roomModel} from './room.js';
-import {doorwayTarget,openingTarget,visibleTarget} from './interaction.js';
+import {createDoorDisplay,doorwayTarget,openingTarget,visibleTarget} from './interaction.js';
 import {center,rooms} from './dimensions.js';
 import {createWalkCollision,walkingControls} from './walk.js';
 import {recordings} from './recordings.js';
@@ -126,8 +126,10 @@ try{
 
  const doorVisuals=new Map();
  const doorwayTargets=[];
- for(const {door,leaf,outline,rotate} of model.doorModels){
-  const displayLeaf=leaf.clone(),displayOutline=outline.clone();
+ for(const doorModel of model.doorModels){
+  const {door}=doorModel;
+  const display=createDoorDisplay(doorModel);
+  const {displayLeaf,displayOutline}=display;
   visual.openings.add(displayLeaf);
   visual.plan.add(displayOutline);
   registerTarget(displayLeaf,door);
@@ -137,11 +139,7 @@ try{
    targets.set(opening,door);
    doorwayTargets.push(opening);
   }
-  doorVisuals.set(door,{displayLeaf,update(angle){
-   rotate(angle);
-   displayLeaf.rotation.y=leaf.rotation.y;
-   displayOutline.rotation.y=outline.rotation.y;
-  }});
+  doorVisuals.set(door,display);
  }
 
  const ray=new T.Raycaster();

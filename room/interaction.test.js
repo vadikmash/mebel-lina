@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {BoxGeometry,Group,Mesh,Raycaster,Vector3} from 'three';
-import {doors} from './dimensions.js';
-import {doorwayTarget,visibleTarget} from './interaction.js';
+import {doors,doorLeaf} from './dimensions.js';
+import {createDoorDisplay,doorwayTarget,visibleTarget} from './interaction.js';
 import {createWalkCollision,stepWalk} from './walk.js';
 
 const interiorDoors=doors.filter(door=>door.targetOpening);
@@ -62,5 +62,27 @@ for(const door of interiorDoors){
   assert.equal(collision.toggleDoor(door,fromHall),door.angle);
   assert(crossFrom(-1)<-.3);
   assert(crossFrom(1)<-.3);
+ });
+}
+
+
+for(const door of interiorDoors){
+ test(`${door.name} returns to its jamb on every close, in the scene and on the plan`,()=>{
+  const [hinge,jamb]=doorLeaf({...door,angle:0});
+  const dx=jamb[0]-hinge[0],dz=jamb[1]-hinge[1];
+  const bearing=Math.atan2(dz,dx),span=Math.hypot(dx,dz);
+  const leaf=new Group(),outline=new Group();
+  for(const group of [leaf,outline])group.position.set(hinge[0],0,hinge[1]);
+  const rotate=angle=>{leaf.rotation.y=outline.rotation.y=-bearing-angle};
+  rotate(door.angle);
+  const display=createDoorDisplay({leaf,outline,rotate});
+  for(const angle of [0,door.angle,0,door.angle,0]){
+   display.update(angle);
+   const [,end]=doorLeaf({...door,angle});
+   for(const group of [display.displayLeaf,display.displayOutline]){
+    const tip=group.localToWorld(new Vector3(span,0,0));
+    assert(tip.distanceTo(new Vector3(end[0],0,end[1]))<1e-8);
+   }
+  }
  });
 }
