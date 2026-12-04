@@ -378,12 +378,12 @@ export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>fa
  }
  function headHeight(){return Math.min(cameraHeight()+.10,ceiling)}
  function jump(){
-  if(!running||standingPose||crouched)return;
+  if(!running||paused||standingPose||crouched)return;
   audio.enable();
   if(gait.jump())airborne=true;
  }
  function place(){
-  if(!running)return;
+  if(!running||paused)return;
   const x=standingPose?camera.position.x:position.x;
   const z=standingPose?camera.position.z:position.z;
   placePile(x,(standingPose?.item.top??feet)+.18,-z);
@@ -410,7 +410,7 @@ export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>fa
   camera.position.set(item.x+Math.sin(restYaw)*headOffset,cameraHeight(),item.z+Math.cos(restYaw)*headOffset);
  }
  function interact(){
-  if(!running)return;
+  if(!running||paused)return;
   nextHint=0;
   if(removePile())return;
   if(standingPose){
@@ -459,7 +459,7 @@ export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>fa
   }catch{}
  }
  document.addEventListener('keydown',e=>{
-  if(!running)return;
+  if(!running||paused)return;
   const editing=e.target?.closest?.('input, textarea, select, [contenteditable=true]');
   if(e.code==='ControlLeft'||e.code==='ControlRight'){
    if(!e.repeat&&!editing&&!e.metaKey&&!e.altKey)holdCrouch(e.code,true);
@@ -510,7 +510,7 @@ export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>fa
  });
  document.addEventListener('mousemove',e=>{if(running&&!paused&&isLocked())changeLook(e.movementX,e.movementY)});
  canvas.addEventListener('pointerdown',e=>{
-  if(!running||isLocked()||e.button!==0)return;
+  if(!running||paused||isLocked()||e.button!==0)return;
   dragged=false;
   drag={id:e.pointerId,x:e.clientX,y:e.clientY};
   canvas.setPointerCapture(e.pointerId);

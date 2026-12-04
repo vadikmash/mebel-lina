@@ -134,6 +134,13 @@ export function roomModel(tapestryMap,spinesMap,rugMap,coatMap=null,printMap=nul
    const frame=group(assembly,'Наличники',a[0],0,a[1]);
    frame.rotation.y=-bearing;
    const openingWidth=Math.hypot(b[0]-a[0],b[1]-a[1]);
+   if(door.id==='bathroom'){
+    // The rebated stop overlaps the closed panel in front view, behind its swing.
+    const inset=.058,depth=.016,z=door.hingeOffset-door.leafThickness/2-depth/2-.002;
+    for(const x of [inset/2,openingWidth-inset/2])
+     box(frame,'Притвор санузла',x,(head-.049)/2,z,inset,head-.049,depth,finish);
+    box(frame,'Притвор санузла',openingWidth/2,head-.04,z,openingWidth,.018,depth,finish);
+   }
    const trimWidth=door.exterior?.063:.047;
    const topTrim=door.id==='kitchen'?.024:trimWidth; // The overhead cupboard sits just above this frame.
    for(const side of [-1,1]){

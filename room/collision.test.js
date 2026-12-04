@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {Box3,Texture,Vector3} from 'three';
+import {Box3,Raycaster,Texture,Vector3} from 'three';
 import {OBB} from 'three/addons/math/OBB.js';
 import {balconyDoor,beds,bookcase,couch,spawn} from './dimensions.js';
 import {televisions,televisionPlacement} from './television.js';
@@ -187,7 +187,7 @@ test('corridor door leaves and hardware clear the walls, frames and furniture th
   node.traverse(mesh=>{if(mesh.isMesh)obstacles.push([mesh.name,bounds(mesh)])});
  }
  root.traverse(mesh=>{
-  if(mesh.isMesh&&['Дверная коробка','Верх дверной коробки','Боковой наличник','Верхний наличник','Верхний фасад ниши'].includes(mesh.name))
+  if(mesh.isMesh&&['Дверная коробка','Верх дверной коробки','Боковой наличник','Притвор санузла','Верхний наличник','Верхний фасад ниши'].includes(mesh.name))
    obstacles.push([mesh.name,bounds(mesh)]);
  });
  for(const {door,leaf,rotate} of doorModels.filter(model=>model.door.id!=='balcony')){
@@ -221,6 +221,24 @@ test('door faces have no overlapping front surfaces at the same depth',async t=>
    for(const side of ['min','max']){
     assert(Math.abs(a[side].z-b[side].z)>.0005,door.name+' / '+panels[i].name+' overlaps '+panels[j].name);
    }
+  }
+ }
+});
+
+
+test('the closed bathroom door blocks sightlines through both side reveals',async t=>{
+ const {doorModels}=await buildRoom(t);
+ const {door,leaf,rotate}=doorModels.find(({door})=>door.id==='bathroom');
+ rotate(0);
+ leaf.parent.updateWorldMatrix(true,true);
+ const casing=leaf.parent.getObjectByName('Наличники');
+ const width=Math.hypot(door.b[0]-door.a[0],door.b[1]-door.a[1]);
+ for(const x of [.015,.027,.037,width-.015,width-.027,width-.037]){
+  const seam=casing.localToWorld(new Vector3(x,1.02,door.hingeOffset));
+  for(const angle of [-55,0,55]){
+   const dir=new Vector3(Math.tan(angle*Math.PI/180),0,-1).transformDirection(casing.matrixWorld);
+   const ray=new Raycaster(seam.clone().addScaledVector(dir,-.3),dir,0,.60);
+   assert(ray.intersectObject(leaf.parent,true).length>0,'Visible gap at '+x+' from '+angle+' degrees');
   }
  }
 });

@@ -1,3 +1,4 @@
+import {peepholeView} from './peephole.js';
 import * as T from 'three';
 import {Line2} from 'three/addons/lines/Line2.js';
 import {LineGeometry} from 'three/addons/lines/LineGeometry.js';
@@ -198,7 +199,7 @@ try{
  const mirrors=model.mirrors.map(createMirror);
  const reflectiveNormal=new T.Vector3();
  scene.add(world,outside.scene);
- const doors={...saved.doors},curtains={};
+ const doors={...saved.doors,entrance:false},curtains={};
  const collision=createWalkCollision({doors,sofaOpen:saved.sofaOpen===true});
  model.sleeper.setUnfolded(collision.sofaIsOpen());
  function measureWalkFixtures(){
@@ -312,6 +313,24 @@ try{
  }
 
  const doorVisuals=new Map();
+ const exitPeephole=document.getElementById('peephole-exit');
+ const entrance=model.doorModels.find(({door})=>door.id==='entrance').door;
+ let peeking=false,landing;
+ function setPeeking(value){
+  peeking=value;
+  movement.pause(value);
+  if(value&&document.pointerLockElement===canvas)document.exitPointerLock();
+  viewport.classList.toggle('is-peeking',value);
+  exitPeephole.hidden=!value;
+  actions.invalidateAim();
+  paint();
+ }
+ exitPeephole.onclick=()=>{setPeeking(false);canvas.focus({preventScroll:true})};
+ document.addEventListener('keydown',event=>{
+  if(!peeking||!['KeyE','Escape'].includes(event.code))return;
+  event.preventDefault();event.stopImmediatePropagation();
+  if(!event.repeat)setPeeking(false);
+ },true);
 
  for(const doorModel of model.doorModels){
   const {door}=doorModel;
@@ -322,6 +341,17 @@ try{
   if(door.mirrored)mirrors.push(createMirror({face:displayLeaf.getObjectByName('Зеркало шкафа'),range:5}));
   visual.plan.add(displayOutline);
   registerTarget(displayLeaf,door);
+  if(door.id==='entrance'){
+   const lens=displayLeaf.children.find(mesh=>mesh.name==='Линза'&&mesh.position.z<0);
+   // Give the tiny lens a finger-sized aiming area on the apartment side.
+   const hit=new T.Mesh(new T.CircleGeometry(.051,24),new T.MeshBasicMaterial({side:T.DoubleSide}));
+   hit.position.set(lens.position.x,lens.position.y,-.030);
+   hit.visible=false;
+   displayLeaf.add(hit);
+   const target={prompt:()=>'E — посмотреть в глазок',toggle:()=>setPeeking(true)};
+   display.setPeepholeOpen=open=>{targets.set(hit,open?door:target)};
+   display.setPeepholeOpen(false);
+  }
   if(door.targetOpening){
    const opening=doorwayTarget(door);
    proxies.add(opening);
@@ -378,6 +408,10 @@ try{
  const walkFrustum=new T.Frustum(),projectionView=new T.Matrix4();
  let courtyardInView=false;
  function paint(){
+  const showLanding=view==='walk'&&(peeking||collision.isOpen(entrance));
+  if(showLanding)landing??=peepholeView(scene,entrance);
+  if(landing)landing.landing.visible=showLanding;
+  if(peeking){landing.render(renderer,viewport.clientWidth,viewport.clientHeight);return}
   setVisibility();
   if(view==='walk'){
    walkCamera.position.set(walkPose.position.x,walkPose.position.y,-walkPose.position.z);
@@ -455,7 +489,9 @@ try{
    redrawScene();
   },
   onDoorChange(door,angle){
-   doorVisuals.get(door).update(angle);
+   const display=doorVisuals.get(door);
+   display.update(angle);
+   display.setPeepholeOpen?.(angle!==0);
    doors[door.id]=angle!==0;
    saveObjects({doors});
    redrawScene();
@@ -477,7 +513,7 @@ try{
   onLockChange(locked){
    const wasLocked=viewport.classList.contains('is-locked');
    viewport.classList.toggle('is-locked',locked);
-   if(wasLocked&&!locked&&!picker?.open)leaveFullscreen();
+   if(wasLocked&&!locked&&!peeking&&!picker?.open)leaveFullscreen();
   }
  });
  function fitOverview(position){
@@ -530,6 +566,7 @@ try{
   paint();
  }
  function setView(next,{restoring=false}={}){
+  if(peeking)setPeeking(false);
   const previous=view;
   if(previous==='walk')movement.stop();
   view=next;
@@ -569,12 +606,14 @@ try{
  document.getElementById('bathroom').onclick=event=>{
   if(view!=='walk')setView('walk');
   feedback.textContent='';
+  if(peeking)setPeeking(false);
   movement.visitBathroom();
   if(desktopActivation(event))movement.capture();
   canvas.focus({preventScroll:true});
  };
  document.getElementById('reset').onclick=()=>{
   feedback.textContent='';
+  if(peeking)setPeeking(false);
   movement.reset();
   canvas.focus({preventScroll:true});
  };
@@ -588,7 +627,8 @@ try{
  };
  document.getElementById('interact').onclick=()=>{
   canvas.focus({preventScroll:true});
-  movement.interact();
+  if(peeking)setPeeking(false);
+  else movement.interact();
  };
  crouchButton.onpointerdown=e=>{
   if(e.button!==0)return;
@@ -763,7 +803,7 @@ try{
   if(preview)paint();
  },highlightPurchase);
  picker=furniturePicker({canvas,world,camera:walkCamera,objects:{...purchaseObjects,rug:[rugDisplay]},budget,
-  isWalking:()=>view==='walk',onChange:paint,onOpen:()=>movement.pause(true),
+  isWalking:()=>view==='walk'&&!peeking,onChange:paint,onOpen:()=>movement.pause(true),
   onClose:()=>movement.pause(false)
  });
  actions.restorePiles(saved.piles);
