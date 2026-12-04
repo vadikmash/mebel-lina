@@ -1,3 +1,5 @@
+import {makeStairwell} from './stairwell.js';
+import {entryDoor,ground} from './stair-layout.js';
 import * as T from 'three';
 import {Line2} from 'three/addons/lines/Line2.js';
 import {LineGeometry} from 'three/addons/lines/LineGeometry.js';
@@ -294,7 +296,16 @@ try{
   targets.set(panel,{prompt:()=>`E — ${actionLabel().toLowerCase()}`,toggle});
  }
 
- const doorVisuals=new Map();
+ const stairwell=makeStairwell(batch);
+ world.add(stairwell.display);
+ registerTarget(stairwell.leaf,entryDoor);
+ registerTarget(stairwell.panel,{door:entryDoor,prompt:()=>collision.isOpen(entryDoor)?'E — закрыть дверь':'E — приложить ключ'});
+ const streetOpening=doorwayTarget(entryDoor);
+ streetOpening.position.y+=ground;
+ proxies.add(streetOpening);
+ targets.set(streetOpening,entryDoor);
+ stairwell.rotate(collision.isOpen(entryDoor)?entryDoor.angle:0);
+ const doorVisuals=new Map([[entryDoor,{update:stairwell.rotate}]]);
 
  for(const doorModel of model.doorModels){
   const {door}=doorModel;
@@ -355,7 +366,7 @@ try{
    renderer.shadowMap.needsUpdate=true;
   }
  }
- const courtyardBounds=new T.Box3(new T.Vector3(-13,-8.1,-12),new T.Vector3(13,-6,24));
+ const courtyardBounds=new T.Box3(new T.Vector3(-13,ground-.25,-12),new T.Vector3(13,ground+2,24));
  const walkFrustum=new T.Frustum(),projectionView=new T.Matrix4();
  let courtyardInView=false;
  function paint(){
@@ -475,6 +486,7 @@ try{
   hemisphere.intensity=evening?.49:firstPerson?1.21:1.14;
   scene.environmentIntensity=evening?.16:firstPerson?.46:.38;
   outside.scene.visible=firstPerson;
+  stairwell.display.visible=firstPerson;
   outside.setLighting(evening);
   scene.background.set(evening?'#555963':'#ded1bf');
   fills.forEach(light=>light.intensity=evening?4.7:5.4);

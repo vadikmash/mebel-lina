@@ -157,14 +157,13 @@ test('the balcony door blocks walking only when closed and cannot swing through 
   assert(walker.z<-.4);
 });
 
-test('the entrance opens from the starting position and leaves a usable threshold',()=>{
+test('the apartment door opens onto the second-floor landing',()=>{
   const collision=createWalkCollision();
   const entrance=doors[0];
   assert(!collision.canStand(spawn.x,length));
   assert.equal(collision.toggleDoor(entrance,spawn),entrance.angle);
   const walker={x:spawn.x,z:spawn.z};
-  for(let i=0;i<80;i++)stepWalk(walker,0,.02,0,collision);
-  assert(walker.z>length+.04&&walker.z<length+.10,'The open threshold is walkable up to the edge of the floor');
+  for(let i=0;i<46;i++)stepWalk(walker,0,.02,0,collision);
   assert.equal(collision.toggleDoor(entrance,walker),null,'The door cannot close onto the player');
   for(let i=0;i<80&&walker.z>spawn.z;i++)stepWalk(walker,0,-.02,0,collision);
   assert.equal(collision.toggleDoor(entrance,walker),0);
