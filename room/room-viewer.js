@@ -12,6 +12,7 @@ import tapestryUrl from './tapestry.jpg';
 import {rugs,setupBudget} from './budget.js';
 import {furniturePicker} from './furniture-picker.js';
 import {roomModel} from './room.js';
+import {makeTelevision} from './furniture.js';
 import {center,livingRug,onLivingRug,rooms} from './dimensions.js';
 import {createDoorDisplay,doorwayTarget,openingTarget} from './interaction.js';
 import {createWalkCollision,walkingControls} from './walk.js';
@@ -33,6 +34,7 @@ const eyeInput=document.getElementById('eye-level');
 const fieldInput=document.getElementById('field-of-view');
 const sound=document.getElementById('sound');
 const canvasLabel='Трёхмерная квартира. WASD или стрелки — движение, пробел — прыжок, H — насрать, E — взаимодействие.';
+const connectBudget=setupBudget();
 
 function batch(source,skip){
  const bins=new Map(),sampled=new T.Group();
@@ -142,7 +144,8 @@ try{
  bedDisplay.add(bedDisplays[selectedBed]);
  const interior=batch(model.root,new Set([...separate.map(key=>model[key]),...shelfGroups,model.rug.group,model.sleeper.group,model.curtains.group,slot]));
  const rugDisplay=model.rug.group.clone();
- world.add(interior,rugDisplay,bedDisplay,model.sleeper.group,model.curtains.group,...Object.values(visual));
+ const television=makeTelevision();
+ world.add(interior,rugDisplay,bedDisplay,television.root,model.sleeper.group,model.curtains.group,...Object.values(visual));
  const rugOutline=createRugOutline();
  rugOutline.raycast=()=>false; // The selection overlay is never a walking interaction target.
  rugDisplay.add(rugOutline);
@@ -150,7 +153,9 @@ try{
   desk:interior.children.filter(mesh=>mesh.userData.budgetKind==='desk'),
   rack:interior.children.filter(mesh=>mesh.userData.budgetKind==='rack'),
   shelf:shelfDisplays,
-  bed:[bedDisplay]
+  bed:[bedDisplay],
+  tv:[television.panel],
+  mount:[television.mount]
  };
  for(const display of shelfDisplays)display.children[0].material=shelfMaterial;
  let listKind,outline,picker;
@@ -166,6 +171,12 @@ try{
  function registerTarget(group,target){
   group.traverse(object=>{if(object.isMesh)targets.set(object,target)});
  }
+ const tvTurn=document.getElementById('tv-turn');
+ const televisionAction={
+  prompt:()=>tvTurn.getAttribute('aria-pressed')==='true'?'E — сложить кронштейн':'E — повернуть телевизор к кровати',
+  toggle:()=>tvTurn.click()
+ };
+ registerTarget(television.root,televisionAction);
  const glazingAction={
   prompt:()=>glazing.getAttribute('aria-pressed')==='true'?'E — закрыть створки балкона':'E — открыть створки балкона',
   toggle:toggleGlazing
@@ -279,7 +290,7 @@ try{
    for(const line of rugOutline.children)line.material.depthTest=view==='walk';
   }
   renderer.render(scene,activeCamera);
-  if(purchaseObjects[highlightedKind]){
+  if(purchaseObjects[highlightedKind]&&(!['tv','mount'].includes(highlightedKind)||television.root.visible)){
    // OutlinePass compiles its depth comparison for one camera projection.
    if(!outline||outline.renderCamera.isPerspectiveCamera!==activeCamera.isPerspectiveCamera){
     outline?.dispose();
@@ -531,7 +542,7 @@ try{
   const message=document.getElementById('export-status');
   try{
    const exportRoot=model.root.clone(true);
-   exportRoot.add(model.sleeper.group.clone(true),model.curtains.group.clone(true));
+   exportRoot.add(model.sleeper.group.clone(true),television.root.clone(true),model.curtains.group.clone(true));
    exportRoot.scale.z=-1;
    const outlines=exportRoot.getObjectByName(model.plan.name);
    outlines?.removeFromParent();
@@ -546,7 +557,7 @@ try{
  new ResizeObserver(resize).observe(viewport);
  renderer.shadowMap.needsUpdate=true;
  resize();setView('overview');
- const budget=setupBudget(({rug,rugIndex,shelf,bedId,preview})=>{
+ const budget=connectBudget(({rug,rugIndex,shelf,bedId,tv,placement,turned,preview})=>{
   selectedRug=rug;
   const {group,surface,edge}=model.rug;
   group.name='Ковёр '+rug.name;
@@ -565,10 +576,11 @@ try{
    group.children[0].name='Полотно полки';
    group.children[0].material=shelfMaterial;
    for(const shelfGroup of [group,display]){
-    const [board,brackets]=shelfGroup.children;
+    const [board,brackets,plant]=shelfGroup.children;
     board.scale.set(shelf.width/120,shelf.height/2,shelf.depth/20);
     board.position.set(0,-shelf.height/200,.002+shelf.depth/200);
     brackets.visible=Boolean(shelf.brackets);
+    if(plant)plant.position.x=plant.userData.shelfPlantSide*Math.min(.426,shelf.width/200-.19);
    }
   }
   const bedChanged=bedId!==selectedBed;
@@ -579,6 +591,7 @@ try{
    bedDisplay.clear();
    bedDisplay.add(bedDisplays[bedId]);
   }
+  television.update(tv,placement,turned);
   renderer.shadowMap.needsUpdate=true;
   actions.invalidateAim();
   if(!preview&&committedBed!==bedId){

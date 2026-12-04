@@ -1,4 +1,5 @@
 import {beds} from './dimensions.js';
+import {televisions,tvMount,televisionPlacement,tvPreviewAngle,tvPreviewReach} from './television.js';
 import folkgreen from './folk-green.jpg';
 import naomi from './naomi.jpg';
 import dali from './dali.jpg';
@@ -63,7 +64,6 @@ const shelves=[
 ];
 const currency=new Intl.NumberFormat('ru-BY',{style:'currency',currency:'BYN',currencyDisplay:'code'});
 const money=cents=>currency.format(cents/100);
-const furnitureTotal=furniture.reduce((sum,{price,quantity})=>sum+price*quantity,0);
 const rugSize=rug=>rug.width+' × '+rug.length+' см';
 const bedSize=bed=>Math.round(bed.mattressWidth*100)+' × '+Math.round(bed.mattressDepth*100)+' см';
 const kassiopeyaUrl='https://bestmebelshop.by/catalog/krovati/krovat-s-3-yashchikami-kassiopeya-19-bms/';
@@ -75,7 +75,7 @@ function link(text,url){
  return anchor;
 }
 
-export function setupBudget(onSelect,onHighlight){
+export function setupBudget(){
  const list=document.getElementById('budget-items');
  const rugRow=document.getElementById('budget-rug');
  const shelfRow=document.getElementById('budget-shelf');
@@ -83,8 +83,18 @@ export function setupBudget(onSelect,onHighlight){
  const shelfSelect=document.getElementById('shelf-choice');
  const bedRow=document.getElementById('budget-bed');
  const bedSelect=document.getElementById('bed-choice');
+ const tvRow=document.getElementById('budget-tv');
+ const tvSelect=document.getElementById('tv-choice');
+ const tvFit=document.getElementById('tv-fit');
+ const tvTurn=document.getElementById('tv-turn');
+ const mountRow=document.getElementById('budget-mount');
  const totalLabel=document.getElementById('budget-total-label');
  const total=document.getElementById('budget-total');
+ const storageKey='kvartira24-shopping';
+ let saved;
+ try{saved=JSON.parse(localStorage.getItem(storageKey))}catch{}
+ let onSelect,onHighlight;
+ const checks={};
  for(const item of furniture){
   const row=document.createElement('li');
   row.dataset.kind=item.id;
@@ -99,27 +109,50 @@ export function setupBudget(onSelect,onHighlight){
   list.insertBefore(row,item.id==='desk'?shelfRow:rugRow);
  }
  for(const [select,options] of [[rugSelect,rugs],[shelfSelect,shelves]]){
-  options.forEach((item,index)=>select.add(new Option(item.name+' · '+money(item.price),index)));
+  for(const item of options)select.add(new Option(item.name+' · '+money(item.price),item.url));
  }
  for(const [id,bed] of Object.entries(beds))bedSelect.add(new Option(bed.name+' · '+bedSize(bed),id));
- for(const select of [rugSelect,shelfSelect,bedSelect]){
+ for(const tv of televisions)tvSelect.add(new Option(tv.diagonal+'″ '+tv.name+' · '+money(tv.price),tv.id));
+ mountRow.querySelector('a').replaceWith(link(tvMount.name,tvMount.url));
+ mountRow.querySelector('small').append('Ориентир '+money(tvMount.price)+' · до '+tvMount.load+' кг · вылет 8,6–108,6 см. Штрихкод '+tvMount.ean+'. ',link('Паспорт',tvMount.specs));
+ const selects=[rugSelect,shelfSelect,bedSelect,tvSelect];
+ for(const select of selects){
+  const value=saved?.choices?.[select.id];
+  if([...select.options].some(option=>option.value===value))select.value=value;
   select.addEventListener('change',()=>{
    hovered=null;
    focused=null;
    if(!keyboard)select.blur();
    update();
+   save();
   });
   select.disabled=false;
  }
+ tvTurn.addEventListener('click',()=>{
+  const turned=tvTurn.getAttribute('aria-pressed')!=='true';
+  tvTurn.setAttribute('aria-pressed',String(turned));
+  tvTurn.textContent=turned?'Сложить кронштейн':'Повернуть к кровати';
+  update();
+ });
  let hovered=null,focused=null,keyboard=false;
  document.addEventListener('keydown',()=>{keyboard=true},true);
  document.addEventListener('pointerdown',()=>{keyboard=false},true);
  function highlight(){
   const active=hovered??focused;
   for(const row of list.children)row.classList.toggle('is-highlighted',row===active);
-  onHighlight(active?.dataset.kind);
+  onHighlight?.(active?.dataset.kind);
  }
  for(const row of list.children){
+  const {kind}=row.dataset;
+  const check=document.createElement('input');
+  check.type='checkbox';
+  check.id='buy-'+kind;
+  check.setAttribute('aria-label','Включить в покупки: '+row.querySelector('.budget-kind').textContent);
+  check.checked=saved?.checks?.[kind]??!['bed','tv','mount'].includes(kind);
+  check.addEventListener('change',()=>{updateTotal();save()});
+  total.htmlFor.add(check.id);
+  row.prepend(check);
+  checks[kind]=check;
   row.addEventListener('pointerenter',event=>{if(event.pointerType!=='touch'){hovered=row;highlight()}});
   row.addEventListener('pointerdown',event=>{
    if(event.target.tagName==='SELECT'){hovered=null;focused=null;highlight()}
@@ -131,15 +164,26 @@ export function setupBudget(onSelect,onHighlight){
   row.addEventListener('focusin',event=>{focused=keyboard&&event.target.matches(':focus-visible')?row:null;highlight()});
   row.addEventListener('focusout',event=>{if(!row.contains(event.relatedTarget)){focused=null;highlight()}});
  }
- function render(kind,value,preview=false){
-  const rugIndex=kind==='rug'?Number(value):rugSelect.selectedIndex;
-  const shelfIndex=kind==='shelf'?Number(value):shelfSelect.selectedIndex;
-  const bedId=kind==='bed'?value:bedSelect.value;
-  onSelect({rug:rugs[rugIndex],rugIndex,shelf:shelves[shelfIndex],bedId,preview});
+ function save(){
+  const choices=Object.fromEntries(selects.map(select=>[select.id,select.value]));
+  const included=Object.fromEntries(Object.entries(checks).map(([kind,check])=>[kind,check.checked]));
+  try{localStorage.setItem(storageKey,JSON.stringify({choices,checks:included}))}catch{}
+ }
+ function updateTotal(){
+  const priceRows=[...furniture.map(({id,quantity,price})=>[id,quantity*price]),
+   ['rug',rugs[rugSelect.selectedIndex].price],['shelf',4*shelves[shelfSelect.selectedIndex].price],
+   ['tv',televisions[tvSelect.selectedIndex].price],['mount',tvMount.price]];
+  const cents=priceRows.reduce((sum,[kind,price])=>sum+(checks[kind].checked?price:0),0);
+  const pendingBed=bedSelect.value!=='original'&&checks.bed.checked;
+  totalLabel.textContent=pendingBed?'Итого без цены кровати':'Итого';
+  total.value=money(cents);
  }
  function update(){
   const index=rugSelect.selectedIndex,rug=rugs[index],shelf=shelves[shelfSelect.selectedIndex];
-  for(const [row,item] of [[rugRow,rug],[shelfRow,shelf]]){
+  const tv=televisions[tvSelect.selectedIndex];
+  const placement=televisionPlacement(tv,shelf.width);
+  const turned=tvTurn.getAttribute('aria-pressed')==='true';
+  for(const [row,item] of [[rugRow,rug],[shelfRow,shelf],[tvRow,tv]]){
    const anchor=row.querySelector('a');
    anchor.textContent=item.name;
    anchor.href=item.url;
@@ -155,14 +199,22 @@ export function setupBudget(onSelect,onHighlight){
   const bedFrame=[bed.width,bed.depth,bed.height].map(m=>Math.round(m*100)).join(' × ');
   bedDetails.textContent='Спальное место '+bedSize(bed)+' · корпус '+bedFrame+' см'
    +(bedId==='kassiopeya'?' · цена для 180 × 200 уточняется':'');
-  totalLabel.textContent=bedId==='kassiopeya'?'Итого без кровати':'Итого';
-  total.textContent=money(furnitureTotal+4*shelf.price+rug.price);
-  render();
+  checks.bed.disabled=bedId==='original';
+  const tvDetails=tvRow.querySelector('small');
+  tvDetails.textContent=[money(tv.price),tv.diagonal+'″',tv.description,
+   (tv.width*100).toLocaleString('ru-BY',{maximumFractionDigits:1})+' см шириной',
+   tv.weight.toLocaleString('ru-BY')+' кг','VESA '+tv.vesa].join(' · ')+'. ';
+  if(tv.specs)tvDetails.append(link('Паспорт',tv.specs));
+  tvFit.textContent='Между выбранными полками и шкафом около '+Math.round(placement.gap*100)+' см. '+
+   (placement.fits?'До шкафа у сложенного экрана '+Math.round(placement.closetGap*100)+' см. Поворот к кровати '+tvPreviewAngle+'°, вылет около '+Math.round(tvPreviewReach*100)+' см.':televisionPlacement(tv,100).fits?'Для зазора 10 см выберите полки шириной 100 см.':'Для зазора 10 см потребуется больше места. Выберите меньшую диагональ.');
+  tvTurn.disabled=!onSelect||!placement.fits;
+  updateTotal();
+  onSelect?.({rug,rugIndex:index,shelf,bedId,tv,placement,turned});
   highlight();
  }
  update();
- const selectors={rug:rugSelect,shelf:shelfSelect,bed:bedSelect};
- return {
+ const selectors={rug:rugSelect,shelf:shelfSelect,bed:bedSelect,tv:tvSelect};
+ const picker={
   describe(kind){
    const select=selectors[kind];
    if(kind==='rug'){
@@ -174,15 +226,33 @@ export function setupBudget(onSelect,onHighlight){
     return {kind:'Настенная полка',name:shelf.name,details:[shelf.width,shelf.depth,shelf.height].join(' × ')+' см · '+money(shelf.price),note:'Выбор применяется ко всем четырём полкам.'};
    }
    if(kind==='bed')return {kind:'Кровать',name:beds[select.value].name,details:bedRow.querySelector('small').textContent};
+   if(kind==='tv')return {kind:'Телевизор',name:televisions[select.selectedIndex].name,details:tvRow.querySelector('small').textContent};
+   if(kind==='mount')return {kind:'Кронштейн',name:tvMount.name,details:mountRow.querySelector('small').textContent};
    const item=furniture.find(item=>item.id===kind);
    const size=kind==='desk'?'120 × 55 × 78':'70,8 × 28 × 174,6';
    return {kind:item.kind,name:item.name,details:size+' см · '+money(item.price)};
   },
   selector:kind=>selectors[kind],
-  preview(kind,value){render(kind,value,true)},
+  preview(kind,value){
+   const select=selectors[kind];
+   const index=Array.from(select.options).findIndex(option=>option.value===value);
+   const rugIndex=kind==='rug'?index:rugSelect.selectedIndex;
+   const shelf=shelves[kind==='shelf'?index:shelfSelect.selectedIndex];
+   const tv=televisions[kind==='tv'?index:tvSelect.selectedIndex];
+   const bedId=kind==='bed'?value:bedSelect.value;
+   onSelect({rug:rugs[rugIndex],rugIndex,shelf,bedId,tv,preview:true,
+    placement:televisionPlacement(tv,shelf.width),turned:tvTurn.getAttribute('aria-pressed')==='true'});
+  },
   choose(kind,value){
    selectors[kind].value=value;
    update();
+   save();
   }
+ };
+ return (select,highlight)=>{
+  onSelect=select;
+  onHighlight=highlight;
+  update();
+  return picker;
  };
 }
