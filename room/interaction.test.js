@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {BoxGeometry,Group,Mesh,Raycaster,Vector3} from 'three';
+import {doors} from './dimensions.js';
+import {doorwayTarget,visibleTarget} from './interaction.js';
+import {createWalkCollision,stepWalk} from './walk.js';
+
+const interiorDoors=doors.filter(door=>door.targetOpening);
+assert.equal(interiorDoors.length,2);
+
+function doorwayPoints({a:[ax,az],b:[bx,bz]}){
+ const span=Math.hypot(ax-bx,az-bz);
+ const cx=(ax+bx)/2,cz=(az+bz)/2;
+ const nx=(az-bz)/span,nz=(bx-ax)/span;
+ return {cx,cz,nx,nz,at(distance){return {x:cx+nx*distance,z:cz+nz*distance}}};
+}
+
+for(const door of interiorDoors){
+ test(`${door.name} can be aimed at through the opening from either side`,()=>{
+  const {cx,cz,at}=doorwayPoints(door);
+  const target=doorwayTarget(door);
+  const world=new Group();
+  world.scale.z=-1;
+  world.add(target);
+  const blocker=new Mesh(new BoxGeometry(.1,.2,.1));
+  world.add(blocker);
+  const ray=new Raycaster();
+  const aim=new Vector3(cx,1.72,-cz);
+
+  for(const distance of [-.55,1.05]){
+   const {x,z}=at(distance);
+   const origin=new Vector3(x,1.72,-z);
+   ray.set(origin,aim.clone().sub(origin).normalize());
+   const between=at(distance/2);
+   blocker.position.set(between.x,1.72,between.z);
+   world.updateMatrixWorld(true);
+   assert.equal(visibleTarget(ray,[target],[],1.5),target);
+   assert.equal(visibleTarget(ray,[target],[blocker],1.5),null);
+   assert.equal(visibleTarget(ray,[target],[],.4),null);
+  }
+ });
+
+ test(`${door.name} blocks the passage when closed and clears it when open`,()=>{
+  const {at,cx,cz,nx,nz}=doorwayPoints(door);
+  const collision=createWalkCollision();
+  const side=({x,z})=>(x-cx)*nx+(z-cz)*nz;
+
+  function crossFrom(direction){
+   const walker=at(direction*.55);
+   for(let i=0;i<55;i++)stepWalk(walker,-direction*nx*.025,-direction*nz*.025,collision);
+   return side(walker)*direction;
+  }
+
+  assert(collision.isOpen(door));
+  assert.equal(collision.toggleDoor(door,at(.55)),null);
+  assert.equal(collision.toggleDoor(door,at(-.55)),0);
+  assert(crossFrom(-1)>0);
+  assert(crossFrom(1)>0);
+  assert.equal(collision.toggleDoor(door,at(1.05)),door.angle);
+  assert(crossFrom(-1)<-.3);
+  assert(crossFrom(1)<-.3);
+ });
+}
