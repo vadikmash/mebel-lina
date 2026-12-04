@@ -410,7 +410,8 @@ try{
   stairwells.add(stairwell.display);
   const {door}=section;
   registerTarget(stairwell.leaf,door);
-  registerTarget(stairwell.panel,{door,prompt:()=>collision.isOpen(door)?'E — закрыть дверь':'E — приложить ключ'});
+  registerTarget(stairwell.panel,{door,unlockFrom:'outside',prompt:()=>'E — приложить ключ'});
+  registerTarget(stairwell.exitButton,{door,unlockFrom:'inside',prompt:()=>'E — нажать кнопку выхода'});
   const opening=doorwayTarget(door);
   opening.position.y+=ground;
   proxies.add(opening);

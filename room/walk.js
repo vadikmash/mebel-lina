@@ -407,11 +407,13 @@ export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>fa
  }
  function focus(){
   const hit=aim();
-  const needsKey=streetDoors.includes(hit?.opening)&&position.z>farWall&&!collision.isOpen(hit.opening);
+  let opening=hit?.opening;
+  if(streetDoors.includes(opening)&&!collision.isOpen(opening))opening=null;
+  if(opening?.unlockFrom&&opening.unlockFrom!==(position.z>farWall?'outside':'inside'))opening=null;
   const sofaFrame=hit?.id==='sofa-frame';
   const item=collision.platformFor(sofaFrame?couch.id:hit?.id);
   const close=item&&canReach(item);
-  return {sofaFrame:close&&sofaFrame,opening:needsKey?null:hit?.opening,pile:hit?.pile,item:close?item:null};
+  return {sofaFrame:close&&sofaFrame,opening,pile:hit?.pile,item:close?item:null};
  }
  function restOn(item,heading=item.restYaw??-Math.PI/2,tilt=item.lying?.45:-.08){
   standingPose={yaw,pitch,item};
@@ -437,10 +439,16 @@ export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>fa
     if(target.opening.toggle)target.opening.toggle();
     else{
      const door=target.opening.door??target.opening;
+     const unlock=target.opening.unlockFrom;
+     if(unlock&&collision.isOpen(door)){
+      audio.playIntercom();
+      return;
+     }
      const angle=collision.toggleDoor(door,position);
      blockedDoor=angle===null?door:null;
      if(angle!==null){
       onDoorChange(door,angle);
+      if(unlock)audio.playIntercom();
       audio.playDoor(angle!==0);
      }
     }

@@ -281,6 +281,12 @@ export function makeStairwell(batch,section){
   sign(panel,'123456789С0В'[i],x,y,.037,.029,.022);
  }
  box(panel,'Считыватель ключа',0,-.116,.026,.067,.039,.018,iron);
+ const exitButton=group(display,'Кнопка выхода',entryDoor.b[0]+.19,ground+1.30,farWall-.028);
+ exitButton.rotation.y=Math.PI;
+ box(exitButton,'Корпус кнопки',0,0,0,.16,.22,.05,steel);
+ sign(exitButton,'ВЫХОД',0,.060,.027,.12,.038);
+ const push=mesh(exitButton,'Нажимная кнопка',new T.CylinderGeometry(.042,.042,.024,24),enamel,0,-.031,.037);
+ push.rotation.x=Math.PI/2;
  display.position.x=section.offset;
- return {display,leaf,panel,rotate(angle){leaf.rotation.y=-angle}};
+ return {display,leaf,panel,exitButton,rotate(angle){leaf.rotation.y=-angle}};
 }
