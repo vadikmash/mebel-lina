@@ -67,6 +67,7 @@ function desk(root,side){
  for(let i=0;i<21;i++) box(g,'Фрезеровка',p-.195+i*.0195,.223,.230,.0024,.221,.0013,metal);
  for(const h of [.549,.339]) box(g,'Чёрная ручка',p,h,.231,.154,.010,.025,metal,.0025);
  for(const x of [p-.216,p+.216,-side*.573]) for(const z of [-.222,.205]) box(g,'Подпятник',x,.005,z,.012,.01,.024,metal,.001);
+ for(const part of g.children)part.userData.budgetKind='desk';
  return g;
 }
 function rack(root){
@@ -75,11 +76,13 @@ function rack(root){
  for(const x of [-.346,.346]) box(g,'Боковина',x,.873,0,.016,1.746,.28,sonomaV,.001);
  for(let row=0;row<6;row++) box(g,'Горизонтальная панель',0,.008+row*(clear+.016),0,.676,.016,.28,sonoma,.001);
  for(let row=0;row<5;row++) box(g,'Перегородка',0,.016+row*(clear+.016)+clear/2,0,.016,clear,.28,sonomaV,.001);
+ for(const part of g.children)part.userData.budgetKind='rack';
  return g;
 }
 function shelf(root,x,y){
  const g=group(root,'DUBOVIK · 120 × 20 × 2 см',x,y,0);
  box(g,'Полотно · карамельный дуб',0,-.010,.102,1.20,.020,.20,kraft,.0017);
+ g.userData.budgetKind='shelf';
  return g;
 }
 function upright(g,x,y,z,count,seed=0) {

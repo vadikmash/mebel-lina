@@ -39,16 +39,18 @@ function batch(source,skip){
   const {geometry,material,castShadow,receiveShadow}=object;
   const buffer=geometry.index?geometry.toNonIndexed():geometry.clone();
   buffer.applyMatrix4(object.matrixWorld);
-  const key=material.uuid+'-'+Number(castShadow)+'-'+Number(receiveShadow);
+  const kind=object.userData.budgetKind??'';
+  const key=kind+material.uuid+'-'+Number(castShadow)+'-'+Number(receiveShadow);
   if(material.transparent){
    const pane=new T.Mesh(buffer,material);pane.castShadow=castShadow;pane.receiveShadow=receiveShadow;
    sampled.add(pane);return;
   }
-  if(!bins.has(key))bins.set(key,{parts:[],material,castShadow,receiveShadow});
+  if(!bins.has(key))bins.set(key,{parts:[],material,castShadow,receiveShadow,kind});
   bins.get(key).parts.push(buffer);
  });
- for(const {parts,material,castShadow,receiveShadow} of bins.values()){
+ for(const {parts,material,castShadow,receiveShadow,kind} of bins.values()){
   const combined=new T.Mesh(parts.length===1?parts[0]:mergeGeometries(parts),material);
+  combined.userData.budgetKind=kind;
   combined.castShadow=castShadow;combined.receiveShadow=receiveShadow;
   if(parts.length>1)parts.forEach(part=>part.dispose());
   sampled.add(combined);
@@ -93,9 +95,39 @@ try{
  for(const slider of sliders)visual.balconyGroup.add(slider.visual);
  const world=new T.Group();
  world.scale.z=-1;
- const interior=batch(model.root,new Set([...separate.map(key=>model[key]),...model.seats,model.rug.group]));
+ const shelfGroups=[];
+ model.root.traverse(object=>{if(object.userData.budgetKind==='shelf')shelfGroups.push(object)});
+ const shelfDisplays=shelfGroups.map(group=>{
+  const display=group.clone();
+  group.matrixWorld.decompose(display.position,display.quaternion,display.scale);
+  world.add(display);
+  return display;
+ });
+ const shelfMaterial=shelfGroups[0].children[0].material.clone();
+ const grain=shelfMaterial.map;
+ const interior=batch(model.root,new Set([...separate.map(key=>model[key]),...model.seats,...shelfGroups,model.rug.group]));
  const rugDisplay=model.rug.group.clone();
  world.add(interior,rugDisplay,...Object.values(visual));
+ const purchaseMeshes=[];
+ function registerPurchase(mesh,kind,material=mesh.material){
+  const highlighted=material.clone();
+  purchaseMeshes.push({mesh,kind,material,highlighted});
+ }
+ for(const mesh of interior.children){
+  if(mesh.userData.budgetKind)registerPurchase(mesh,mesh.userData.budgetKind);
+ }
+ for(const mesh of rugDisplay.children)registerPurchase(mesh,'rug');
+ for(const display of shelfDisplays)registerPurchase(display.children[0],'shelf',shelfMaterial);
+ function highlightPurchase(kind){
+  for(const entry of purchaseMeshes){
+   if(entry.kind===kind){
+    entry.highlighted.copy(entry.material);
+    entry.highlighted.emissive.set('#efae58');
+    entry.mesh.material=entry.highlighted;
+   }else entry.mesh.material=entry.material;
+  }
+  paint();
+ }
  let selectedRug=rugs[0];
  scene.add(world);
 
@@ -403,7 +435,7 @@ try{
  new ResizeObserver(resize).observe(viewport);
  renderer.shadowMap.needsUpdate=true;
  resize();setView('overview');
- setupBudget((rug,index)=>{
+ setupBudget((rug,index,shelf)=>{
   selectedRug=rug;
   const {group,surface,edge}=model.rug;
   group.name='Ковёр '+rug.name;
@@ -412,9 +444,20 @@ try{
   surface.material.name=rug.name;
   surface.material.map=rugMaps[index];
   edge.material.color.set(rug.edge);
+  shelfMaterial.name=shelf.name;
+  shelfMaterial.map=shelf.wood?grain:null;
+  shelfMaterial.color.set(shelf.color);
+  shelfMaterial.needsUpdate=true;
+  for(const [index,group] of shelfGroups.entries()){
+   const display=shelfDisplays[index];
+   group.name=shelf.name;
+   group.children[0].name='Полотно полки';
+   group.children[0].material=shelfMaterial;
+   group.scale.set(shelf.width/120,shelf.height/2,shelf.depth/20);
+   display.scale.copy(group.scale);
+  }
   renderer.shadowMap.needsUpdate=true;
-  paint();
- });
+ },highlightPurchase);
 }catch(error){status.hidden=false;status.textContent='Для просмотра квартиры нужен браузер с WebGL.';console.error(error)}
 }
 initialize();

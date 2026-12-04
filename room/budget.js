@@ -1,3 +1,10 @@
+import rug0 from './kashqai-floral.jpg';
+import rug1 from './kashqai-medallions.jpg';
+import rug2 from './kashqai-mosaic.jpg';
+import rug3 from './kashqai-panels.jpg';
+import rug4 from './hunnu.jpg';
+import rug5 from './osta-olive.jpg';
+import rug6 from './modema.jpg';
 import kashqai from './kashqai-rug.jpg';
 import carpetGold from './carpet-gold-rug.jpg';
 import roxy from './roxy-rug.jpg';
@@ -11,17 +18,28 @@ export const rugs=[
   url:'https://ozon.by/product/carpet-gold-kover-150x230-sm-7-mm-tsvety-krasnyy-3870839666/?at=1l6r1ZSRHjTcVb54K94zSB76s-thzYVF'},
  {name:'ШАТУ Roxy',width:160,length:230,price:26890,image:roxy,edge:'#77675a',
   description:'Безворсовый ковёр с приглушённым винтажным рисунком.',
-  url:'https://ozon.by/product/kover-na-pol-160-na-230-vintazhnyy-bez-vorsa-3219806414/?at=1h2s1-qOiDIxdoyEWqEGv5uMOE6xo4Yv'}
+  url:'https://ozon.by/product/kover-na-pol-160-na-230-vintazhnyy-bez-vorsa-3219806414/?at=1h2s1-qOiDIxdoyEWqEGv5uMOE6xo4Yv'},
+ {name:'OSTA Kashqai · цветы',width:160,length:240,price:319937,image:rug0,edge:'#673d36',url:'https://ozon.by/product/sherstyanoy-kover-na-pol-160-240-sm-kashqai-belgiya-osta-krasnyy-v-spalnyu-v-gostinuyu-982147658/'},
+ {name:'OSTA Kashqai · медальоны',width:160,length:240,price:242823,image:rug1,edge:'#673d36',url:'https://ozon.by/product/kover-belgiyskiy-sherstyanoy160-240-sm-kashqai-na-pol-v-gostinuyu-v-spalnyu-belgiya-osta-krasnyy-981516297/'},
+ {name:'OSTA Kashqai · мозаика',width:160,length:240,price:242823,image:rug2,edge:'#673d36',url:'https://ozon.by/product/kover-belgiya-160-240-sm-kashqai-na-pol-dlya-komnaty-fabrika-osta-krasnyy-bordovyy-i-vintazhnyy-981516539/'},
+ {name:'OSTA Kashqai · кассеты',width:160,length:240,price:242823,image:rug3,edge:'#673d36',url:'https://ozon.by/product/sherstyanoy-kover-na-pol-160-240-belgiya-100-sherst-osta-kashqai-krasnyy-vostochnyy-978159136/'},
+ {name:'Erdenet Hunnu',width:160,length:230,price:220329,image:rug4,edge:'#673d36',url:'https://ozon.by/product/sherstyanoy-napolnyy-kover-160-na-230-na-pol-v-spalnyu-plotnyy-myagkiy-s-vorsom-10-mm-krasnyy-1783658698/'},
+ {name:'OSTA · оливковый орнамент',width:160,length:240,price:233385,image:rug5,edge:'#673d36',url:'https://ozon.by/product/kover-sherstyanoy-kashqai-160-na-240-sm-na-pol-dlya-komnaty-4535877682/'},
+ {name:'Modema · красный',width:150,length:225,price:106087,image:rug6,edge:'#673d36',url:'https://ozon.by/product/882758485/'}
 ];
 
 const furniture=[
- {kind:'Стол',name:'СТИЛЬ Ивис СП-001',quantity:2,price:24600,
+ {id:'desk',kind:'Стол',name:'СТИЛЬ Ивис СП-001',quantity:2,price:24600,
   url:'https://www.21vek.by/office_desks/001_styl_10566912.html',
   priceSource:'https://mebio.by/katalog/detskaya/pismennyie-stolyi/stol-pismennyij-ivis-sp-001-dub-kraft-zolotoj-belyij-gladkij-mk-stil.html'},
- {kind:'Настенная полка',name:'DUBOVIK · карамельный дуб',quantity:4,price:12746,
-  url:'https://ozon.by/product/polka-120h20h2-sm-tsvet-karamelnyy-dub-derevyannaya-nastennaya-pryamaya-dubovik-2970617067/?at=1i6s1XXNM1zHvg-lQprtBXaP3YZ28K04'},
- {kind:'Стеллаж',name:'Кортекс-мебель Дельта-10',quantity:1,price:16000,
+ {id:'rack',kind:'Стеллаж',name:'Кортекс-мебель Дельта-10',quantity:1,price:16000,
   url:'https://www.21vek.by/storage_systems/1071x175_korteks_mebel.html'}
+];
+const shelves=[
+ {name:'DUBOVIK · карамельный дуб',width:120,depth:20,height:2,color:'#ffffff',wood:true,price:12746,url:'https://ozon.by/product/2970617067/'},
+ {name:'DUBOVIK · шоколадный дуб',width:120,depth:20,height:2,color:'#795244',wood:true,price:22903,url:'https://ozon.by/product/1431925763/'},
+ {name:'IKEA LACK · белая',width:110,depth:26,height:5,color:'#f5f4ef',price:6700,note:'Фиксированная цена до склада в Минске.',url:'https://www.ikeamania.by/catalog/product/80379494'},
+ {name:'IKEA LACK · белёный дуб',width:110,depth:26,height:5,color:'#e4d7be',price:4995,note:'Комиссия за доставку до склада считается отдельно.',url:'https://www.ikeamania.by/catalog/product/40329024'}
 ];
 const currency=new Intl.NumberFormat('ru-BY',{style:'currency',currency:'BYN',currencyDisplay:'code'});
 const money=cents=>currency.format(cents/100);
@@ -35,15 +53,16 @@ function link(text,url){
  return anchor;
 }
 
-export function setupBudget(onSelect){
- const select=document.getElementById('rug-choice');
+export function setupBudget(onSelect,onHighlight){
  const list=document.getElementById('budget-items');
- const rugItem=document.getElementById('budget-rug');
- const rugLink=document.getElementById('rug-link');
- const rugDetails=document.getElementById('rug-details');
+ const rugRow=document.getElementById('budget-rug');
+ const shelfRow=document.getElementById('budget-shelf');
+ const rugSelect=document.getElementById('rug-choice');
+ const shelfSelect=document.getElementById('shelf-choice');
  const total=document.getElementById('budget-total');
  for(const item of furniture){
   const row=document.createElement('li');
+  row.dataset.kind=item.id;
   const kind=document.createElement('strong');
   kind.className='budget-kind';
   kind.textContent=item.kind;
@@ -52,21 +71,37 @@ export function setupBudget(onSelect){
   price.textContent=item.quantity+' × '+money(item.price)+' = '+money(item.quantity*item.price);
   if(item.priceSource)price.append(' · ',link('цена Mebio',item.priceSource));
   row.append(price);
-  list.insertBefore(row,rugItem);
+  list.insertBefore(row,item.id==='desk'?shelfRow:rugRow);
  }
- rugs.forEach((rug,index)=>{
-  select.add(new Option(rug.name+' · '+money(rug.price),index));
- });
+ for(const [select,options] of [[rugSelect,rugs],[shelfSelect,shelves]]){
+  options.forEach((item,index)=>select.add(new Option(item.name+' · '+money(item.price),index)));
+  select.addEventListener('change',update);
+  select.disabled=false;
+ }
+ let hovered=null,focused=null;
+ function highlight(){
+  const active=hovered??focused;
+  for(const row of list.children)row.classList.toggle('is-highlighted',row===active);
+  onHighlight(active?.dataset.kind);
+ }
+ for(const row of list.children){
+  row.addEventListener('pointerenter',event=>{if(event.pointerType!=='touch'){hovered=row;highlight()}});
+  row.addEventListener('pointerleave',()=>{hovered=null;highlight()});
+  row.addEventListener('focusin',event=>{focused=event.target.matches(':focus-visible')?row:null;highlight()});
+  row.addEventListener('focusout',event=>{if(!row.contains(event.relatedTarget)){focused=null;highlight()}});
+ }
  function update(){
-  const index=select.selectedIndex;
-  const rug=rugs[index];
-  rugLink.textContent=rug.name;
-  rugLink.href=rug.url;
-  rugDetails.textContent=rugSize(rug)+' · '+rug.description;
-  total.textContent=money(furnitureTotal+rug.price);
-  onSelect(rug,index);
+  const index=rugSelect.selectedIndex,rug=rugs[index],shelf=shelves[shelfSelect.selectedIndex];
+  for(const [row,item] of [[rugRow,rug],[shelfRow,shelf]]){
+   const anchor=row.querySelector('a');
+   anchor.textContent=item.name;
+   anchor.href=item.url;
+  }
+  rugRow.querySelector('small').textContent=[rugSize(rug),rug.description].filter(Boolean).join(' · ');
+  shelfRow.querySelector('small').textContent=[shelf.width,shelf.depth,shelf.height].join(' × ')+' см · 4 × '+money(shelf.price)+' = '+money(4*shelf.price)+(shelf.note?' · '+shelf.note:'');
+  total.textContent=money(furnitureTotal+4*shelf.price+rug.price);
+  onSelect(rug,index,shelf);
+  highlight();
  }
- select.addEventListener('change',update);
- select.disabled=false;
  update();
 }
