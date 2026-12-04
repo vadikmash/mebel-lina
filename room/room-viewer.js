@@ -315,23 +315,21 @@ try{
  const doorVisuals=new Map();
  const exitPeephole=document.getElementById('peephole-exit');
  const entrance=model.doorModels.find(({door})=>door.id==='entrance').door;
- let peeking=false,restoreWalkCapture=false,landing;
+ let peeking=false,landing;
  function setPeeking(value,{resumeWalk=true}={}){
   peeking=value;
   movement.pause(value);
-  if(value){
-   restoreWalkCapture=document.pointerLockElement===canvas;
-   if(restoreWalkCapture)document.exitPointerLock();
-  }else if(resumeWalk){
-   canvas.focus({preventScroll:true});
-   if(restoreWalkCapture)movement.capture();
-  }
+  if(!value&&resumeWalk)canvas.focus({preventScroll:true});
   viewport.classList.toggle('is-peeking',value);
   exitPeephole.hidden=!value;
+  if(value)exitPeephole.textContent=document.pointerLockElement===canvas?'Отойти · E или щелчок':'Отойти от глазка · E';
   actions.invalidateAim();
   paint();
  }
  exitPeephole.onclick=()=>setPeeking(false);
+ canvas.addEventListener('click',event=>{
+  if(peeking&&event.button===0&&document.pointerLockElement===canvas)setPeeking(false);
+ });
  document.addEventListener('keydown',event=>{
   if(!peeking||!['KeyE','Escape'].includes(event.code))return;
   event.preventDefault();event.stopImmediatePropagation();
@@ -519,7 +517,10 @@ try{
   onLockChange(locked){
    const wasLocked=viewport.classList.contains('is-locked');
    viewport.classList.toggle('is-locked',locked);
-   if(wasLocked&&!locked&&!peeking&&!picker?.open)leaveFullscreen();
+   if(wasLocked&&!locked){
+    if(peeking)setPeeking(false);
+    else if(!picker?.open)leaveFullscreen();
+   }
   }
  });
  function fitOverview(position){
