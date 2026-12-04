@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {Box3,Texture,Vector3} from 'three';
+import {Box3,Group,Texture,Vector3} from 'three';
 import {balconyDoor,beds,bookcase,couch} from './dimensions.js';
 import {televisions,televisionPlacement} from './television.js';
 import {createWalkCollision,stepWalk} from './walk.js';
+import {kitchenClearance} from './kitchen-clearance.js';
 import {walkFixtures} from './walk-fixtures.js';
 
 const context=new Proxy({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)})},{
@@ -137,4 +138,63 @@ test('kitchen fronts slide, lift and swing on their photographed hinges',async t
  assert(left.x>.30&&right.x>.30&&left.z<0&&right.z>0);
  const fridge=travel('холодильник',new Vector3(0,0,-.60));
  assert(fridge.x<-.55&&fridge.z<-.55);
+});
+
+test('each kitchen front has clearance through its entire travel with neighbours closed',async t=>{
+ const {kitchen}=await buildRoom(t);
+ const hits=[];
+ for(const action of kitchen.actions){
+  const target=action.target;
+  const start=target.position.clone(),orientation=target.quaternion.clone();
+  action.toggle();
+  const end=target.position.clone(),rotation=target.quaternion.clone();
+  if(!start.equals(end)||!orientation.equals(rotation)){
+   for(let i=0;i<=40;i++){
+    target.position.lerpVectors(start,end,i/40);
+    target.quaternion.slerpQuaternions(orientation,rotation,i/40);
+    const hit=kitchen.obstruction(target);
+    if(hit){hits.push([target.name,hit.parent.name,hit.name,i]);break}
+   }
+  }
+  action.toggle();
+ }
+ assert.deepEqual(hits,[]);
+});
+
+test('overlapping cupboard doors require closing the neighbour first',async t=>{
+ const {kitchen}=await buildRoom(t);
+ const cupboard=kitchen.actions.find(a=>a.target.name==='навесной шкаф');
+ const rack=kitchen.actions.find(a=>a.target.name==='левую дверцу · сушилка');
+ cupboard.toggle();rack.toggle();
+ assert(kitchen.obstruction(rack.target));
+ cupboard.toggle();
+ assert.equal(kitchen.obstruction(rack.target),null);
+});
+
+test('both dining chairs can be approached from the aisle and cleared on foot',async t=>{
+ const {root}=await buildRoom(t);
+ const collision=createWalkCollision();
+ collision.setFixtures(walkFixtures(root));
+ for(const [z,nearX] of [[1.38,-2.91],[1.98,-2.31]]){
+  const walker={x:-3.10,z};
+  for(let i=0;i<60;i++)stepWalk(walker,.02,0,0,collision);
+  assert(Math.abs(walker.x-nearX)<.055,JSON.stringify(walker));
+  for(let i=0;i<48;i++)stepWalk(walker,-.02,0,0,collision);
+  assert(walker.x< -3.1);
+ }
+});
+
+test('the kitchen entry door and both handles clear the dining furniture throughout the swing',async t=>{
+ const {kitchen,doorModels}=await buildRoom(t);
+ const {door,leaf,rotate}=doorModels.find(model=>model.door.glazed);
+ const moving=new Group(),probe=leaf.clone();
+ moving.add(probe);
+ probe.traverse(part=>{if(part.isMesh)part.userData.walkFixture='solid'});
+ const obstruction=kitchenClearance(kitchen.shell,moving);
+ for(let i=0;i<=60;i++){
+  rotate(i*door.angle/60);
+  probe.quaternion.copy(leaf.quaternion);
+  const hit=obstruction(probe);
+  assert(!hit,hit?.parent.name+' / '+hit?.name);
+ }
 });

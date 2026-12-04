@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {box,group,mat,mesh,rod,texture} from './furniture.js';
+import {box,group,mat,mesh,rod,texture,walkFixture} from './furniture.js';
 
 const cream=mat('Сливочная керамика','#faf0d7',.36);
 const blue=mat('Синяя глазурь','#39566a',.26);
@@ -120,8 +120,8 @@ export function stockFridgeDoor(leaf){
  const clear=new T.MeshStandardMaterial({color:'#c6d9df',transparent:true,opacity:.36,roughness:.15,depthWrite:false});
  box(leaf,'Внутренняя обшивка',-.017,0,-.305,.016,1.20,.57,cream,.008);
  for(const [i,y] of [-.52,-.13,.28].entries()){
-  box(leaf,'Дно балкона',-.078,y,-.305,.103,.012,.53,cream);
-  box(leaf,'Прозрачный бортик',-.13,y+.047,-.305,.006,.093,.53,clear);
+  walkFixture(box(leaf,'Дно балкона',-.078,y,-.305,.103,.012,.53,cream));
+  walkFixture(box(leaf,'Прозрачный бортик',-.13,y+.047,-.305,.006,.093,.53,clear));
   for(const z of [-.568,-.042])box(leaf,'Торец балкона',-.078,y+.047,z,.105,.093,.006,clear);
   for(const z of [-.46,-.34,-.21]){
    const h=i===0?.19:i===1?.13:.084;

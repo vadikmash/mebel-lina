@@ -1,3 +1,4 @@
+import {kitchenClearance} from './kitchen-clearance.js';
 import * as T from 'three';
 import {stockFridge,stockKitchenShelves,stockFridgeDoor} from './kitchen-groceries.js';
 import {box,group,mat,mesh,rod,walkFixture,white,floorMats,texture} from './furniture.js';
@@ -37,7 +38,7 @@ export function furnishKitchen(root,roof){
   const hinge=group(parent,name,x,y,z);
   const span=Math.abs(width);
   solid(hinge,name,0,0,width/2,.024,height,span-.006,finish);
-  box(hinge,'Ручка',.032,handleY,width*.68,.034,.018,Math.min(.18,span*.50),steel,.005);
+  solid(hinge,'Ручка',.032,handleY,width*.68,.034,.018,Math.min(.18,span*.50),steel,.005);
   const rest=parent.getWorldQuaternion(new T.Quaternion());
   const axis=new T.Vector3(0,1,0);
   control(hinge,['открыть '+name,'закрыть '+name],open=>{
@@ -65,7 +66,7 @@ export function furnishKitchen(root,roof){
    solid(drawer,'Фасад ящика',0,0,0,.024,.164,w-.006,ivory);
    box(drawer,'Ручка',.035,0,0,.04,.018,.20,steel);
    solid(drawer,'Дно ящика',-.222,-.064,0,.42,.015,w-.065,ivory);
-   for(const side of [-1,1])box(drawer,'Стенка ящика',-.22,-.015,side*(w/2-.035),.42,.105,.012,ivory);
+   for(const side of [-1,1])solid(drawer,'Стенка ящика',-.22,-.015,side*(w/2-.035),.42,.105,.012,ivory);
    box(drawer,'Задняя стенка',-.426,-.015,0,.012,.105,w-.065,ivory);
    for(const offset of [-.10,0,.10])rod(drawer,'Кухонная ложка',[-.31,-.049,offset],[-.12,-.047,offset],.007,steel);
    const closedX=drawer.getWorldPosition(new T.Vector3()).x;
@@ -89,7 +90,7 @@ export function furnishKitchen(root,roof){
   }
  }
  cabinet(0,.56,.08,.75,.53,'тумба','drawer');
- box(run,'Столешница',.29,.854,.28,.58,.048,.56,counter);
+ solid(run,'Столешница',.29,.854,.28,.58,.048,.56,counter);
  // Microwave, freestanding range, washing machine and sink follow the window-to-door order.
  const micro=group(run,'Микроволновка',.08,.88,.04);
  for(const y of [.012,.278])solid(micro,'Стенка камеры',.16,y,.24,.32,.024,.48,steel);
@@ -107,7 +108,7 @@ export function furnishKitchen(root,roof){
  const oven=group(stove,'Дверца духовки',.567,.12,.28);
  solid(oven,'Рамка',0,.245,0,.027,.49,.51,steel);
  box(oven,'Стекло',.016,.246,0,.009,.385,.43,black,.012);
- box(oven,'Ручка',.044,.475,0,.059,.022,.42,graphite);
+ solid(oven,'Ручка',.044,.475,0,.059,.022,.42,graphite);
  control(oven,['открыть духовку','закрыть духовку'],open=>{oven.rotation.z=open?-1.35:0});
  disc(stove,'Регулятор духовки',.563,.745,.28,.027,.024,black);
  const flame=mat('Газовое пламя','#70b8ff');flame.emissive.set('#227dda');
@@ -126,30 +127,34 @@ export function furnishKitchen(root,roof){
   for(const turn of [0,Math.PI/2])box(stove,'Решётка',x,.889,z,.19,.015,.013,graphite).rotation.y=turn;
  }
  const washer=group(run,'Стиральная машина',0,0,1.14);
- solid(washer,'Корпус',.27,.415,.276,.54,.83,.552,white,.014);
+ // Leave an actual recess for the detergent drawer throughout its travel.
+ solid(washer,'Корпус',.27,.344,.276,.54,.688,.552,white,.009);
+ solid(washer,'Верх',.27,.819,.276,.54,.022,.552,white,.004);
+ solid(washer,'Панель',.27,.748,.392,.54,.12,.32,white);
+ solid(washer,'Край панели',.27,.748,.012,.54,.12,.024,white);
  disc(washer,'Барабан',.544,.39,.276,.192,.014,black);
- const hatch=group(washer,'Люк',.56,.39,.084);
- disc(hatch,'Обод люка',0,0,.192,.207,.04,steel);
- disc(hatch,'Стекло люка',.024,0,.192,.162,.022,black);
+ const hatch=group(washer,'Люк',.57,.39,.066);
+ walkFixture(disc(hatch,'Обод люка',0,0,.210,.207,.04,steel));
+ disc(hatch,'Стекло люка',.024,0,.210,.162,.022,black);
  control(hatch,['открыть люк','закрыть люк'],open=>{hatch.rotation.y=open?1.55:0});
  const soap=group(washer,'Лоток',.55,.745,.13);
- box(soap,'Ручка лотка',0,0,0,.018,.095,.20,ivory);
+ solid(soap,'Ручка лотка',0,0,0,.018,.095,.20,ivory);
  solid(soap,'Дно дозатора',-.090,-.038,0,.174,.008,.18,white);
  for(const z of [-.088,0,.088])box(soap,'Камера дозатора',-.09,-.019,z,.174,.042,.005,white);
  const rest=soap.getWorldPosition(new T.Vector3());
  control(soap,['выдвинуть лоток','задвинуть лоток'],open=>{soap.position.x=rest.x+(open?.15:0)});
  disc(washer,'Селектор',.56,.745,.41,.045,.026,steel);
- box(run,'Столешница',.29,.854,1.42,.58,.048,.56,counter);
+ solid(run,'Столешница',.29,.854,1.42,.58,.048,.56,counter);
 
  cabinet(1.71,.65,.08,.73,.53,'шкаф под мойкой','sink');
  rod(run,'Слив мойки',[.28,.73,2.035],[.28,.49,2.035],.023,white);
  rod(run,'Отвод',[.28,.49,2.035],[.03,.49,2.035],.023,white);
  const sink=group(run,'Мойка',.30,.86,2.035);
- for(const x of [-.24,.24])box(sink,'Край столешницы',x,0,0,.10,.045,.65,counter);
- for(const z of [-.278,.278])box(sink,'Край столешницы',0,0,z,.38,.045,.094,counter);
- for(const x of [-.184,.184])box(sink,'Чаша',x,-.058,0,.012,.145,.465,steel);
- for(const z of [-.225,.225])box(sink,'Чаша',0,-.058,z,.37,.145,.012,steel);
- box(sink,'Дно мойки',0,-.132,0,.37,.014,.46,steel);
+ for(const x of [-.24,.24])solid(sink,'Край столешницы',x,0,0,.10,.045,.65,counter);
+ for(const z of [-.278,.278])solid(sink,'Край столешницы',0,0,z,.38,.045,.094,counter);
+ for(const x of [-.184,.184])solid(sink,'Чаша',x,-.058,0,.012,.145,.465,steel);
+ for(const z of [-.225,.225])solid(sink,'Чаша',0,-.058,z,.37,.145,.012,steel);
+ solid(sink,'Дно мойки',0,-.132,0,.37,.014,.46,steel);
  const faucet=group(sink,'Смеситель',-.23,.02,0);
  const arc=new T.CatmullRomCurve3([[0,0],[0,.18],[.035,.25],[.13,.25],[.165,.18]].map(([x,y])=>new T.Vector3(x,y,0)));
  mesh(faucet,'Излив',new T.TubeGeometry(arc,16,.012,9,false),steel,0,0,0);
@@ -163,7 +168,7 @@ export function furnishKitchen(root,roof){
  cabinet(1.75,.61,1.55,.65,.31,'сушилка','pair');
  cabinet(.57,.55,1.80,.40,.31,'шкаф над вытяжкой','lift');
  const hood=group(run,'Вытяжка',0,1.66,.845);
- box(hood,'Корпус вытяжки',.225,0,0,.45,.095,.55,ivory,.012);
+ solid(hood,'Корпус вытяжки',.225,0,0,.45,.095,.55,ivory,.012);
  box(hood,'Фильтр',.24,-.05,0,.28,.007,.41,steel);
  const lamp=mat('Подсветка','#faf0d4');
  box(hood,'Светильник',.40,-.05,0,.032,.01,.42,lamp);
@@ -175,7 +180,7 @@ export function furnishKitchen(root,roof){
 
  const dining=group(shell,'Обеденная сторона',-1.66,0,0);
  dining.rotation.y=Math.PI;
- const fridge=group(shell,'Холодильник',-1.68,0,.86);
+ const fridge=group(shell,'Холодильник',-1.68,0,.90);
  fridge.rotation.y=Math.PI;
  for(const z of [.012,.598])solid(fridge,'Стенка',.28,.94,z,.56,1.88,.024,graphite);
  solid(fridge,'Спинка',.016,.94,.305,.032,1.88,.61,ivory);
@@ -185,8 +190,8 @@ export function furnishKitchen(root,roof){
   solid(fridge,'Полка',depth/2,y,.305,depth,.026,.58,ivory);
  }
  for(const y of [1.32,1.56]){
-  box(fridge,'Боковая полочка',.27,y,-.041,.40,.012,.08,white);
-  box(fridge,'Бортик полочки',.27,y+.029,-.081,.40,.065,.012,white);
+  solid(fridge,'Боковая полочка',.27,y,-.041,.40,.012,.08,white);
+  solid(fridge,'Бортик полочки',.27,y+.029,-.081,.40,.065,.012,white);
  }
  rod(fridge,'Рулон полотенец',[.12,1.19,-.050],[.42,1.19,-.050],.047,white);
  box(fridge,'Лист полотенца',.27,1.145,-.097,.30,.095,.002,white);
@@ -197,20 +202,19 @@ export function furnishKitchen(root,roof){
  }
  const interior=group(fridge,'Продукты',-.075,0,0);
  stockFridge(interior);
- const table=group(dining,'Обеденный стол',0,0,-1.37);
- solid(table,'Белая столешница',.32,.75,0,.62,.045,.94,white,.012);
- for(const x of [.065,.575])for(const z of [-.415,.415])solid(table,'Ножка',x,.366,z,.035,.732,.035,black);
+ const table=group(dining,'Обеденный стол',0,0,-1.375);
+ walkFixture(box(table,'Белая столешница',.32,.75,0,.62,.045,.85,white,.012),true);
+ for(const x of [.065,.575])for(const z of [-.37,.37])solid(table,'Ножка',x,.366,z,.035,.732,.035,black);
  for(const seat of kitchenChairs){
-  const facing=seat.restYaw===0?1:-1;
   const chair=group(shell,'Чёрный стул',seat.x,0,seat.z);
-  chair.rotation.y=Math.PI;
+  chair.rotation.y=seat.restYaw;
   chair.userData.furnitureId=seat.id;
-  box(chair,'Сиденье',0,seat.top-.0185,0,seat.width,.037,seat.depth,black,.015);
+  walkFixture(box(chair,'Сиденье',0,seat.top-.0185,0,seat.width,.037,seat.depth,black,.015),true);
   for(const x of [-.146,.146])for(const side of [-1,1]){
-   const h=side===-facing?.86:.425;
+   const h=side===1?.86:.425;
    solid(chair,'Стойка',x,h/2,side*.146,.018,h,.018,graphite);
   }
-  for(const y of [.62,.71,.80,.85])rod(chair,'Спинка',[-.146,y,-facing*.146],[.146,y,-facing*.146],.009,black);
+  for(const y of [.62,.71,.80,.85])walkFixture(rod(chair,'Спинка',[-.146,y,.146],[.146,y,.146],.009,black));
  }
  const shelves=[[-1.50,1.50],[-1.70,1.78]].map(([z,y])=>{
   const shelf=group(dining,'Открытая полка',0,y,z);
@@ -240,9 +244,9 @@ export function furnishKitchen(root,roof){
  }
  solid(radiator,'Секции радиатора',0,.35,.075,.65,.61,.09,mat('Тень за экраном','#796f63'));
  for(const x of [-.36,.36])solid(radiator,'Стойка экрана',x,.36,.10,.045,.72,.20,white,.003);
- for(const y of [.023,.697])box(radiator,'Обвязка',0,y,.19,.68,.046,.026,white);
- mesh(radiator,'Ажурная передняя панель',new T.PlaneGeometry(.678,.628),grille(.678,.628),0,.36,.196);
- for(const z of [.014,.185])box(radiator,'Рамка крышки',0,.708,z,.68,.024,.028,white);
+ for(const y of [.023,.697])solid(radiator,'Обвязка',0,y,.19,.68,.046,.026,white);
+ walkFixture(mesh(radiator,'Ажурная передняя панель',new T.PlaneGeometry(.678,.628),grille(.678,.628),0,.36,.196));
+ for(const z of [.014,.185])solid(radiator,'Рамка крышки',0,.708,z,.68,.024,.028,white);
  mesh(radiator,'Вентиляция крышки',new T.PlaneGeometry(.678,.145),grille(.678,.145),0,.716,.10).rotation.x=-Math.PI/2;
  for(const y of [.10,.57])rod(radiator,'Подводка отопления',[.27,y,.05],[1.04,y,.05],.014,white);
  const pendant=group(roof,'Кухонный подвес',-2.85,2.50,1.32);
@@ -254,8 +258,8 @@ export function furnishKitchen(root,roof){
  cylinder('Потолочная чашка',.055,.052,.04,-.020,enamel);
  rod(pendant,'Шнур',[0,-.24,0],[0,-.04,0],.0035,black);
  cylinder('Патрон',.022,.032,.044,-.255,enamel);
- cylinder('Стеклянный цилиндр',.034,.052,.147,-.337,opal);
- cylinder('Абажур',.166,.185,.064,-.337,enamel,true);
+ walkFixture(cylinder('Стеклянный цилиндр',.034,.052,.147,-.337,opal));
+ walkFixture(cylinder('Абажур',.166,.185,.064,-.337,enamel,true));
  const lining=white.clone();lining.side=T.BackSide;
  cylinder('Белая эмаль внутри',.164,.183,.063,-.337,lining,true);
  const crown=mesh(pendant,'Верх абажура',new T.RingGeometry(.035,.166,48),enamel,0,-.305,0);
@@ -273,5 +277,5 @@ export function furnishKitchen(root,roof){
    fabric.scale.y=up?.055:1;rail.position.y=-drop*fabric.scale.y;
   });
  }
- return {moving,actions};
+ return {shell,moving,actions,obstruction:kitchenClearance(shell,moving)};
 }

@@ -189,6 +189,7 @@ try{
    action.toggle();
    const to=target.position.clone(),rotation=target.quaternion.clone();
    function renderChange(){
+    measureWalkFixtures();
     actions.invalidateAim();
     renderer.shadowMap.needsUpdate=true;
     paint();
@@ -197,17 +198,21 @@ try{
    function pose(t){
     target.position.lerpVectors(from,to,t);
     target.quaternion.slerpQuaternions(orientation,rotation,t);
-    measureWalkFixtures();
    }
    // Check the sweep as well as the final position before accepting an opening.
-   for(let i=1;i<=10;i++){
-    pose(i/10);
-    if(!movement.hasClearance()){
-     action.toggle();
-     pose(0);
-     renderChange();
-     return;
+   function clearBetween(start,end){
+    const steps=Math.max(1,Math.ceil(Math.abs(end-start)*40));
+    for(let i=1;i<=steps;i++){
+     pose(start+(end-start)*i/steps);
+     if(!movement.clearsFixtures(walkFixtures(world,[target]))||model.kitchen.obstruction(target))return false;
     }
+    return true;
+   }
+   if(!clearBetween(0,1)){
+    action.toggle();
+    pose(0);
+    renderChange();
+    return;
    }
    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){renderChange();return}
    pose(0);
@@ -216,8 +221,7 @@ try{
    function advance(now){
     const t=Math.min(1,(now-start)/280);
     const progress=t*t*(3-2*t);
-    pose(progress);
-    if(!movement.hasClearance()){pose(last);renderChange();return}
+    if(!clearBetween(last,progress)){pose(last);renderChange();return}
     last=progress;
     renderChange();
     if(t<1)frame=requestAnimationFrame(advance);

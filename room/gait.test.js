@@ -82,8 +82,8 @@ for(const id of Object.keys(beds))test('the living room connects the corridor an
 
 test('the kitchen and bathroom are reachable through their doors',()=>{
   const kitchen={x:-2.28,z:3.52};
-  walk(kitchen,0,-.025,48);
-  walk(kitchen,-.025,0,20);
+  walk(kitchen,0,-.025,50);
+  walk(kitchen,-.025,0,32);
   walk(kitchen,0,-.025,32);
   assert(kitchen.z<1.6);
 

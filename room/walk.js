@@ -73,7 +73,7 @@ function doorColliders(door,angle){
   const {position,width,depth}=woodDoorHandle;
   const span=parts[0].span;
   const point=distance=>[a[0]+(b[0]-a[0])*distance,a[1]+(b[1]-a[1])*distance];
-  parts.push(wallFootprint({a:point(position-width/(2*span)),b:point(position+width/(2*span)),thickness:depth}));
+  parts.push(wallFootprint({a:point(position-width/(2*span)),b:point(position+width/(2*span)),thickness:door.glazed?.124:depth}));
  }
  return parts;
 }
@@ -104,7 +104,7 @@ export function createWalkCollision(){
    for(const fixture of fixtures){
     const footprint=wallFootprint(fixture);
     if(fixture.landable)fixturePlatforms.push({...footprint,item:{top:fixture.top}});
-    else fixedFixtures.push({...footprint,bottom:fixture.bottom});
+    else fixedFixtures.push({...footprint,bottom:fixture.bottom,top:fixture.top});
    }
   },
   ceilingAt(x,z,feet){
@@ -132,7 +132,7 @@ export function createWalkCollision(){
    if(touchesWall(x,z,bedHeads[bedId]))return false;
    if((platformAt(x,z)?.top??0)>Math.max(0,feet))return false;
    if(!floorAt(x,z)||obstacles.some(wall=>touchesWall(x,z,wall)))return false;
-   if(fixedFixtures.some(fixture=>fixture.bottom+1e-6<head&&touchesWall(x,z,fixture)))return false;
+   if(fixedFixtures.some(fixture=>fixture.bottom+1e-6<head&&fixture.top>feet+1e-6&&touchesWall(x,z,fixture)))return false;
    for(const {parts} of leaves.values())if(parts.some(part=>touchesWall(x,z,part)))return false;
    return true;
   },
@@ -533,7 +533,10 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
    nextHint=0;
    if(running&&standingPose?.item.id==='bed'){savePose();resume()}
   },
-  hasClearance(){return !running||collision.canStand(position.x,position.z,feet,headHeight())},
+  clearsFixtures(fixtures){
+   return !running||!fixtures.some(fixture=>fixture.bottom<headHeight()&&fixture.top>feet&&
+    touchesWall(position.x,position.z,wallFootprint(fixture)));
+  },
   refreshCollision(){
    if(running&&!collision.canStand(position.x,position.z,feet,headHeight())){savePose();resume()}
   },

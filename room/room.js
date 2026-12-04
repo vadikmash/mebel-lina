@@ -15,6 +15,8 @@ const glass=new T.MeshPhysicalMaterial({
 });
 const sill=mat('Подоконник','#d3c5b2');
 const doorWood=mat('Дерево двери','#9a795d');
+const doorEnamel=mat('Тёплая белая эмаль','#eeeae2',.48);
+const satinGlass=new T.MeshPhysicalMaterial({name:'Матовое стекло',color:'#b8c2bd',roughness:.65,transparent:true,opacity:.91});
 const brass=mat('Дверная фурнитура','#ba8e57',.44,.52);
 const closetFinish=mat('Светлый фасад шкафа','#e5e0d7');
 const closetBand=mat('Вставка на дверях шкафа','#b9acaa');
@@ -120,16 +122,30 @@ export function roomModel(tapestryMap,spinesMap,rugMap){
  for(const door of doors){
   const {name,a,b,head,thickness=.10}=door;
   const assembly=group(openings,name);
+  const finish=door.glazed?doorEnamel:doorWood;
   const bearing=Math.atan2(b[1]-a[1],b[0]-a[0]);
   for(const [x,z] of [a,b]){
-   const jamb=box(assembly,'Дверная коробка',x,head/2,z,doorJambWidth,head,thickness,doorWood);
+   const jamb=box(assembly,'Дверная коробка',x,head/2,z,doorJambWidth,head,thickness,finish);
    jamb.rotation.y=-bearing;
   }
-  segment(assembly,'Верх дверной коробки',a,b,head-.016,.032,thickness,doorWood);
+  segment(assembly,'Верх дверной коробки',a,b,head-.016,.032,thickness,finish);
   const {leaf,span}=addDoor(door,assembly);
-  box(leaf,'Дверное полотно',span/2,(head-.03)/2,0,span,head-.056,.035,doorWood);
+  if(door.glazed){
+   const stile=.094,bottom=.15,top=head-.15;
+   for(const x of [stile/2,span-stile/2])box(leaf,'Стойка полотна',x,head/2,0,stile,head-.056,.035,finish);
+   const clear=span-2*stile;
+   for(const y of [(.028+bottom)/2,(head-.028+top)/2])box(leaf,'Обвязка',span/2,y,0,clear,.122,.035,finish);
+   box(leaf,'Сатинированное стекло',span/2,(bottom+top)/2,0,clear,top-bottom,.009,satinGlass);
+   for(let i=1;i<=3;i++)box(leaf,'Горизонтальная перемычка',span/2,bottom+(top-bottom)*i/4,0,clear,.032,.030,finish);
+  }else box(leaf,'Дверное полотно',span/2,(head-.03)/2,0,span,head-.056,.035,finish);
   const handle=woodDoorHandle;
-  box(leaf,'Ручка',span*handle.position,1.02,0,handle.width,.026,handle.depth,brass,.009);
+  if(door.glazed){
+   for(const side of [-1,1]){
+    rod(leaf,'Розетка',[span*handle.position+.022,1.02,side*.017],[span*handle.position+.022,1.02,side*.026],.023,aluminum);
+    rod(leaf,'Основание ручки',[span*handle.position+.022,1.02,side*.025],[span*handle.position+.022,1.02,side*.053],.009,aluminum);
+    rod(leaf,'Нажимная ручка',[span*handle.position+.022,1.02,side*.053],[span*handle.position-.032,1.02,side*.053],.009,aluminum);
+   }
+  }else box(leaf,'Ручка',span*handle.position,1.02,0,handle.width,.026,handle.depth,brass,.009);
  }
  const wardrobe=group(openings,'Встроенный шкаф во всю доступную ширину');
  const closetOutline=rooms.find(room=>room.id==='closet').outline;
@@ -171,7 +187,9 @@ export function roomModel(tapestryMap,spinesMap,rugMap){
 
  const kitchenFrame=group(openings,'Кухонное окно');
  const {left:kl,right:kr,sill:ks,head:kh}=kitchenWindow;
- alongX(kitchenFrame,kl-.018,kr+.11,.067,ks,.039,.27,white,'Кухонный подоконник');
+ const worktopEdge=rooms.find(room=>room.id==='kitchen').outline[0][0]+.015+.58;
+ walkFixture(alongX(kitchenFrame,kl-.018,worktopEdge,-.005,ks,.039,.13,white,'Подоконник за столешницей'));
+ walkFixture(alongX(kitchenFrame,worktopEdge,kr+.11,.067,ks,.039,.27,white,'Кухонный подоконник'));
  for(const y of [ks+.023,kh-.023])alongX(kitchenFrame,kl,kr,-.045,y);
  const km=(kl+kr)/2;
  for(const x of [kl+.02,km,kr-.02])upright(kitchenFrame,x,-.045,ks,kh);

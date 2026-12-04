@@ -47,9 +47,9 @@ export const vacuum={x:1.35,z:4.72,width:.32,depth:.245};
 export const deskCenters=[.786,2.734];
 export const deskTop=.780;
 export const chairWallOffset=.675;
-export const kitchenChairs=[1.05,1.98].map((z,index)=>({
- id:'kitchen-chair-'+index,x:-1.99,z,width:.34,depth:.34,top:.4585,
- action:'Сесть на стул',restYaw:index===0?Math.PI:0
+export const kitchenChairs=[[-2.57,1.38,-Math.PI/2],[-1.99,1.98,0]].map(([x,z,restYaw],index)=>({
+ id:'kitchen-chair-'+index,x,z,width:.34,depth:.34,top:.4585,
+ action:'Сесть на стул',restYaw
 }));
 export const chairSeat=.5185;
 export const rackCenter=1.76;
@@ -111,7 +111,7 @@ wall('Фасад встроенного шкафа',[nicheRight,closetFront],[ri
 
 export const doors=[
  {name:'Входная дверь',a:[entranceLeft,length+.10],b:[entranceRight,length+.10],head:2.10,thickness:.20,exterior:true,angle:-Math.PI*.48,closed:true,targetOpening:true},
- {name:'Дверь кухни',a:[left-.05,kitchenDoorZ],b:[-2.57,kitchenDoorZ],head:2.06,angle:Math.PI*.43,targetOpening:true,checkSweep:false},
+ {name:'Дверь кухни',glazed:true,a:[left-.05,kitchenDoorZ],b:[-2.57,kitchenDoorZ],head:2.06,angle:Math.PI*.41,targetOpening:true},
  {name:'Дверь санузла',a:bathHinge,b:bathJamb,head:2.04,angle:Math.PI*.49,targetOpening:true,checkSweep:false},
  {name:'Дверца шкафа 24–5',a:[left,length],b:[left,nicheFront],head:2.07,angle:-Math.PI*.48,closed:true}
 ];
