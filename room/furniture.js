@@ -316,9 +316,90 @@ function bedsideBookcase(root,spinesMap){
  for(const side of [-1,1])box(g,'Контроллер',-.73+side*.083,height+.073,-.02,.023,.14,.027,colors[3],.009);
 }
 
+function foldedChair(root){
+ const sofa=group(root,'Кресло-диван в сложенном виде',couch.x,0,couch.z);
+ const cloth=mat('Обивка из велюра','#ab9085',.98);
+ const nap=texture(256,256,(ctx,w,h)=>{
+  const pixels=ctx.createImageData(w,h);
+  for(let i=0;i<w*h;i++){
+   const tone=230+Math.round(random()*25);
+   pixels.data.set([tone,tone,tone,255],4*i);
+  }
+  ctx.putImageData(pixels,0,0);
+ });
+ cloth.map=nap;
+ const blue=mat('Сине-графитовый велюр','#35454b',.98);
+ blue.map=nap;
+ const seam=mat('Шов обивки','#8b7167',.96);
+ const arm=.082,inside=couch.depth-2*arm;
+ box(sofa,'Нижняя секция',-.01,.138,0,.745,.235,inside,cloth,.016);
+ box(sofa,'Цельное сиденье',-.047,.348,0,.706,.205,inside,cloth,.043);
+ for(const side of [-1,1]){
+  box(sofa,'Подлокотник до пола',0,.315,side*(couch.depth-arm)/2,couch.width,.60,arm,cloth,.021);
+ }
+ const back=group(sofa,'Складная спинка',.275,.676,0);
+ back.rotation.z=-.105;
+ box(back,'Задняя складка',.067,.012,0,.046,.53,inside-.02,cloth,.014);
+ box(back,'Лицевая секция',0,0,0,.119,.56,inside,cloth,.027);
+ rod(back,'Поперечная строчка',[-.060,.064,-inside/2+.018],[-.060,.064,inside/2-.018],.0018,seam);
+ for(const side of [-1,1]){
+  const edge=side*inside/2;
+  curve(back,'Тканевая петля',[[.024,.207,edge],[.029,.245,edge+side*.037],[.035,.225,edge+side*.065],[.032,.193,edge+side*.045],[.025,.180,edge]],.007,cloth);
+  // Two quilted faces meet along a thin, softly scalloped perimeter.
+  const pillow=new T.BoxGeometry(1,1,1,1,28,24);
+  const pos=pillow.attributes.position;
+  for(let i=0;i<pos.count;i++){
+   const u=pos.getZ(i)*2,v=pos.getY(i)*2;
+   const loft=Math.pow(Math.max(0,(1-u*u)*(1-v*v)),.60);
+   const crease=.005*Math.cos(14*u+4*v)*Math.pow(Math.abs(v),5);
+   pos.setXYZ(i,pos.getX(i)*(.012+.146*loft),
+    v*(.183+.012*u*u)+crease,u*(.156+.009*v*v));
+  }
+  pillow.computeVertexNormals();
+  const cushion=mesh(sofa,'Декоративная подушка',pillow,blue,.11,.603,side*.327);
+  cushion.rotation.set(side*.28,side*.19,-.37);
+ }
+}
+
+function ceilingLamp(ceiling){
+ const lamp=group(ceiling,'Четырёхсекционный потолочный светильник',0,2.50,2.55);
+ const frame=mat('Тёмная бронза','#352e29',.42,.48);
+ const diffuser=mat('Матовый рассеиватель','#fff9ec',.64);
+ diffuser.emissive.set('#fff2d6');
+ diffuser.emissiveIntensity=.33;
+ box(lamp,'Потолочное основание',0,-.021,0,.235,.042,.235,frame,.008);
+
+ // One corner of each opening sweeps around the mounting point.
+ function contour(path,half,r,innerCorner){
+  path.moveTo(-half+r,-half);
+  path.lineTo(half-r,-half);path.quadraticCurveTo(half,-half,half,-half+r);
+  path.lineTo(half,half-r);path.quadraticCurveTo(half,half,half-r,half);
+  path.lineTo(-half+innerCorner,half);path.quadraticCurveTo(-half,half,-half,half-innerCorner);
+  path.lineTo(-half,-half+r);path.quadraticCurveTo(-half,-half,-half+r,-half);
+  path.closePath();
+ }
+ function ring(leaf,label,half,band,corner,depth,y,material){
+  const shape=new T.Shape(),opening=new T.Path();
+  contour(shape,half,.024,corner);
+  contour(opening,half-band,.014,corner+.009);
+  shape.holes.push(opening);
+  const geo=new T.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:12});
+  geo.rotateX(Math.PI/2);
+  mesh(leaf,label,geo,material,0,y,0);
+ }
+ for(let i=0;i<4;i++){
+  const half=i%2?.103:.145;
+  const quadrant=group(lamp,'Секция');
+  quadrant.rotation.y=i*Math.PI/2;
+  const leaf=group(quadrant,'Квадратная рамка',half+.007,-.072,-half-.007);
+  rod(quadrant,'Дистанционная стойка',[.031,-.039,-.031],[.031,-.075,-.031],.011,frame);
+  ring(leaf,'Металлический корпус',half,.034,.058,.015,0,frame);
+  ring(leaf,'Световой контур',half-.007,.023,.054,.002,-.015,diffuser);
+ }
+}
+
 export function furnishLivingRoom(root,ceiling,tapestryMap,spinesMap){
  const seats=makeFurniture(root);
- const taupe=mat('Тауп · обивка','#947f78',.98);
  const blush=mat('Покрывало','#bba39a',.96);
  const cotton=mat('Хлопок','#e4dfd1',.98);
  const bedGroup=group(root,'Двуспальная кровать',bed.x,0,bed.z);
@@ -328,17 +409,7 @@ export function furnishLivingRoom(root,ceiling,tapestryMap,spinesMap){
  for(const x of [-.32,.32])box(bedGroup,'Подушка',x,.50,-.66,.57,.13,.37,cotton,.061);
  box(bedGroup,'Сложенное покрывало',0,.476,.58,bed.width-.07,.055,.48,cotton,.026);
 
- const sofa=group(root,'Двухместный диван в сложенном виде',couch.x,0,couch.z);
- const armWidth=.11,cushionWidth=(couch.depth-2*armWidth)/2;
- for(const x of [-.31,.31])for(const side of [-1,1])
-  box(sofa,'Ножка',x,.055,side*(couch.depth/2-.09),.055,.11,.055,kraftV,.006);
- box(sofa,'Основание',0,.225,0,couch.width,.29,couch.depth,taupe,.055);
- for(const z of [-cushionWidth/2,cushionWidth/2]){
-  box(sofa,'Сиденье',-.055,.413,z,.65,.15,cushionWidth-.004,taupe,.055);
-  const back=box(sofa,'Подушка спинки',.265,.61,z,.19,.47,cushionWidth-.004,taupe,.07);
-  back.rotation.z=-.12;
- }
- for(const z of [-1,1])box(sofa,'Подлокотник',0,.455,z*(couch.depth-armWidth)/2,.78,.40,armWidth,taupe,.048);
+ foldedChair(root);
 
  const cleaner=group(root,'Вертикальный пылесос на станции',vacuum.x,0,vacuum.z);
  const graphite=mat('Графитовый пластик','#29292c',.48);
@@ -370,12 +441,7 @@ export function furnishLivingRoom(root,ceiling,tapestryMap,spinesMap){
   new T.MeshStandardMaterial({map:tapestryMap,roughness:1}),-1.542,1.53,bed.z);
  hanging.rotation.y=Math.PI/2;
 
- const fixture=group(ceiling,'Четырёхсекционный потолочный светильник',0,2.45,2.55);
- box(fixture,'Крепление',0,.025,0,.20,.05,.20,white,.01);
- for(const x of [-.132,.132])for(const z of [-.132,.132]){
-  box(fixture,'Световая панель',x,-.015,z,.236,.032,.236,light,.015);
-  box(fixture,'Центр плафона',x,-.033,z,.175,.006,.175,white,.01);
- }
+ ceilingLamp(ceiling);
  return seats;
 }
 
