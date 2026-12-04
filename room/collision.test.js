@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {Box3,Group,Raycaster,Texture,Vector3} from 'three';
 import {OBB} from 'three/addons/math/OBB.js';
-import {balconyDoor,beds,bookcase,couch,spawn} from './dimensions.js';
+import {balconyDoor,beds,bookcase,couch,height,spawn} from './dimensions.js';
 import {desks} from './desks.js';
 import {racks,rackFootprint} from './racks.js';
 import {televisions,televisionPlacement} from './television.js';
@@ -33,9 +33,14 @@ test('all rack models and their contents fit between every pair of desks',async 
  const deskBounds=Object.entries(deskModels.models).map(([id,desks])=>[
   id,desks.children.map(desk=>new Box3().setFromObject(desk,true))
  ]);
+ const wallShelves=[];
+ root.traverse(object=>{
+  if(object.userData.budgetKind==='shelf')wallShelves.push(new Box3().setFromObject(object,true));
+ });
  const original=racks.original;
+ assert.equal(Object.keys(racks).length,5);
  for(const [id,rack] of Object.entries(racks)){
-  assert(rack.width<=original.width&&rack.depth<=original.depth&&rack.height<=original.height,id);
+  assert(rack.width<=original.width&&rack.depth<=original.depth,id);
   const model=rackModels.models[id],body=new Box3();
   for(const part of model.children){
    if(part.userData.budgetKind==='rack')body.union(new Box3().setFromObject(part,true));
@@ -44,6 +49,8 @@ test('all rack models and their contents fit between every pair of desks',async 
   assert(body.getCenter(new Vector3()).distanceTo(new Vector3(footprint.x,rack.height/2,footprint.z))<1e-6,id);
   assert(body.getSize(new Vector3()).distanceTo(new Vector3(rack.depth,rack.height,rack.width))<1e-6,id);
   const contents=new Box3().setFromObject(model,true);
+  assert(contents.max.y<height,id);
+  assert(wallShelves.every(shelf=>!shelf.intersectsBox(contents)),id);
   assert(contents.min.x>=body.min.x-1e-6&&contents.max.x<=body.max.x+1e-6,id);
   assert(contents.min.z>=body.min.z-1e-6&&contents.max.z<=body.max.z+1e-6,id);
   for(const [deskId,[left,right]] of deskBounds){

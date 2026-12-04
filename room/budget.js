@@ -62,7 +62,7 @@ const money=cents=>currency.format(cents/100);
 const rugSize=rug=>rug.width+' × '+rug.length+' см';
 const bedSize=bed=>Math.round(bed.mattressWidth*100)+' × '+Math.round(bed.mattressDepth*100)+' см';
 const furnitureSize=({width,depth,height})=>[width,depth,height].map(m=>(m*100).toLocaleString('ru-BY',{maximumFractionDigits:1})).join(' × ')+' см';
-const rackDetails=rack=>[rack.finish,furnitureSize(rack),money(rack.price),rack.note].filter(Boolean).join(' · ');
+const rackDetails=rack=>[rack.finish,furnitureSize(rack),money(rack.price)].join(' · ');
 const deskQuantity=2;
 const kassiopeyaUrl='https://bestmebelshop.by/catalog/krovati/krovat-s-3-yashchikami-kassiopeya-19-bms/';
 
