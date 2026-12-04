@@ -170,7 +170,7 @@ function readWalkPose(){
  return null;
 }
 
-export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,collision=defaultCollision,onDoorChange,onSofaChange,onExit,onLockChange,placePile,removePile,aim,onHint,onCrouchChange=()=>{}}){
+export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>false,isOnRug=onLivingRug,collision=defaultCollision,onDoorChange,onSofaChange,onExit,onLockChange,placePile,removePile,aim,onHint,onCrouchChange=()=>{}}){
  const activeKeys=new Set();
  const movementKeys=new Map([
   ['KeyW','forward'],['ArrowUp','forward'],['KeyS','back'],['ArrowDown','back'],
@@ -182,6 +182,7 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
  let savedPose=readWalkPose();
  let yaw=0,pitch=0,running=false,drag=null,frame=0,last=null;
  let paused=false;
+ let nextAmbientFrame=0;
  let nextHint=0,nextSave=0,blockedDoor=null;
  let eyeLevel=defaultEyeLevel,crouchOffset=0,crouched=false;
  const crouchInputs=new Set();
@@ -305,13 +306,16 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
    onHint(message);
    nextHint=time+120;
   }
+  let changed=false;
   if(!standingPose){
    const steps=Math.max(1,Math.ceil(elapsed*120));
-   let changed=false;
    for(let i=0;i<steps;i++){
     if(step(elapsed/steps))changed=true;
    }
-   if(changed)paint();
+  }
+  if(changed||(time>=nextAmbientFrame&&ambientVisible())){
+   paint();
+   nextAmbientFrame=time+1000/24;
   }
   if(time>=nextSave){
    savePose();

@@ -24,6 +24,9 @@ export function addStreetLayout(street,box,finish){
  strip(verge,0,7.05,100,1.1,-8.01);
  for(let x=-49;x<50;x+=1.3)strip(curb,x,5.55,.026,1.9,-7.864,.01);
 
+ // Side and rear walks connect the frontage around the apartment block.
+ for(const x of [-11.3,11.3])strip(paving,x,-1.7,2.4,12.6,-7.87);
+ strip(paving,0,-10,25,4,-7.87);
  strip(asphalt,0,(roadNear+roadFar)/2,140,roadFar-roadNear,roadSurface);
  curbAlong(-69,69,roadNear);
  for(let x=-66;x<=66;x+=5){
