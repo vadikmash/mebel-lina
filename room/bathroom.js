@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {addBathroomDetails,cabinetContents,cabinetOrganizer} from './bathroom-details.js';
 import {box,group,mat,mesh,rod,texture,walkFixture} from './furniture.js';
 import {balconyWindow,kitchenWindow} from './dimensions.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -27,8 +28,8 @@ function glaze(name,base,grout){
  map.wrapS=map.wrapT=T.RepeatWrapping;
  return new T.MeshStandardMaterial({name,map,roughness:.36});
 }
-export const tealTile=glaze('Бирюзовая керамика','#438883','#aec4b9');
-const ivoryTile=glaze('Молочная керамика','#e1e3d9','#c9cbc3');
+export const tealTile=glaze('Бирюзовая керамика','#33716f','#aec4b9');
+const ivoryTile=glaze('Молочная керамика','#bfc5c1','#c9cbc3');
 const accent=mat('Бирюзовая мозаика','#347570',.33);
 
 function tiledFace(parent,x,z,width,rotation){
@@ -79,7 +80,7 @@ function tap(parent,x,y,z,drop,controls){
  rod(tap,'Излив',[0,.095,0],[.105,.093,0],.014,chrome);
  const lever=box(tap,'Рычаг',.02,.126,0,.088,.013,.024,chrome,.005);
  const stream=rod(tap,'Вода',[.104,.086,0],[.104,-drop,0],.005,water);
- controls.push({object:tap,off:'Включить воду',on:'Выключить воду',apply(active){
+ controls.push({object:tap,sound:'tap',off:'Включить воду',on:'Выключить воду',apply(active){
   stream.visible=active;lever.rotation.z=active?.32:0;
  }});
 }
@@ -90,19 +91,21 @@ export function furnishBathroom(root,partitions,exterior){
  tiledFace(partitions,-2.702,3.047,.99,-Math.PI/2);
  tiledFace(partitions,-3.88,4.318,.59,Math.PI);
  const tub=group(root,'Ванна',-3.44,0,2.865);
- walkFixture(box(tub,'Бирюзовый экран',0,.245,.29,1.445,.49,.022,tealTile,.005));
- for(const side of [-1,1])box(tub,'Торец ванны',side*.713,.245,0,.022,.49,.60,tealTile);
- walkFixture(vessel(tub,'Эмалированная чаша',[[.724,.476,.306],[.724,.515,.306],[.707,.528,.302],[.652,.528,.253],[.625,.505,.237],[.575,.26,.211],[.52,.185,.17],[.001,.18,.001]],.35,enamel));
+ controls.push({object:tub,action:'enterTub'});
+ walkFixture(box(tub,'Бирюзовый экран',0,.258,.28,1.41,.516,.022,tealTile,.005),true);
+ for(const side of [-1,1])walkFixture(box(tub,'Торец ванны',side*.713,.264,0,.022,.528,.60,tealTile),true);
+ vessel(tub,'Эмалированная чаша',[[.724,.476,.306],[.724,.515,.306],[.707,.528,.302],[.652,.528,.253],[.625,.505,.237],[.575,.26,.211],[.52,.185,.17]],.35,enamel);
+ walkFixture(vessel(tub,'Дно чаши',[[.52,.185,.17],[.001,.18,.001]],.35,enamel),true);
  disc(tub,'Слив',-.46,.19,0,.028,.028,chrome);
  rod(tub,'Подводка смесителя',[-.738,.703,.015],[-.705,.703,.015],.021,chrome);
  tap(root,-4.145,.68,2.88,.47,controls);
  const hose=new T.CatmullRomCurve3([
-  [-4.127,.70,2.88],[-4.095,.59,2.76],[-4.115,.81,2.69],[-4.125,1.58,2.69]
+  [-4.127,.70,2.88],[-4.095,.59,2.80],[-4.115,.81,2.88],[-4.125,1.58,2.88]
  ].map(point=>new T.Vector3(...point)));
  mesh(root,'Душевой шланг',new T.TubeGeometry(hose,48,.007,8,false),chrome);
- rod(root,'Кронштейн душа',[-4.177,1.64,2.69],[-4.117,1.64,2.69],.02,chrome);
- rod(root,'Рукоятка душа',[-4.125,1.57,2.69],[-4.078,1.77,2.69],.018,chrome);
- const head=mesh(root,'Душевая лейка',new T.SphereGeometry(1,24,16),chrome,-4.069,1.79,2.69);
+ rod(root,'Кронштейн душа',[-4.177,1.64,2.88],[-4.117,1.64,2.88],.02,chrome);
+ rod(root,'Рукоятка душа',[-4.125,1.57,2.88],[-4.078,1.77,2.88],.018,chrome);
+ const head=mesh(root,'Душевая лейка',new T.SphereGeometry(1,24,16),chrome,-4.069,1.79,2.88);
  head.scale.set(.026,.062,.047);head.rotation.z=-.42;
  const railZ=3.15;
  rod(root,'Карниз шторки',[-4.16,2.05,railZ],[-2.72,2.05,railZ],.012,chrome);
@@ -123,32 +126,49 @@ export function furnishBathroom(root,partitions,exterior){
  disc(sink,'Пробка',0,.718,0,.021,.021,chrome);
  tap(root,-4.132,.835,3.44,.105,controls);
  const mirror=mat('Зеркальное стекло','#e6f4f3',.045,1);
- box(root,'Рама зеркала',-4.155,1.53,3.425,.033,.85,.47,chrome,.015);
- const mirrorFace=box(root,'Зеркало',-4.135,1.53,3.425,.008,.826,.449,mirror,.007);
- box(root,'Полочка под зеркалом',-4.117,1.045,3.425,.113,.016,.455,whitePanel,.005);
+ const vanity=group(root,'Зеркальный шкафчик',-4.103,0,3.424);
+ box(vanity,'Задняя стенка',-.066,1.53,0,.012,.873,.457,whitePanel);
+ for(const side of [-1,1])box(vanity,'Боковина',0,1.53,side*.223,.144,.873,.012,whitePanel);
+ for(const y of [1.095,1.366,1.638,1.967])box(vanity,'Полочка',0,y,0,.145,.014,.457,whitePanel);
+ cabinetContents(vanity);
+ const mirrorDoor=group(root,'Зеркальная дверца',-4.021,1.53,3.195);
+ box(mirrorDoor,'Основа дверцы',0,0,.228,.015,.873,.456,whitePanel,.005);
+ const mirrorFace=box(mirrorDoor,'Зеркало',.009,0,.228,.004,.863,.449,mirror,.002);
+ controls.push({object:mirrorDoor,off:'Открыть зеркальный шкафчик',on:'Закрыть зеркальный шкафчик',apply(open){mirrorDoor.rotation.y=open?1.38:0}});
  const wc=group(root,'Унитаз',-3.858,0,3.945);
  walkFixture(vessel(wc,'Чаша унитаза',[[.125,0,.107],[.112,.16,.096],[.17,.24,.135],[.232,.373,.163],[.222,.395,.158],[.174,.392,.113],[.105,.25,.07],[.001,.235,.001]],1,porcelain));
- walkFixture(box(wc,'Бачок',-.229,.51,0,.148,.406,.317,porcelain,.032));
+ const tank=walkFixture(box(wc,'Бачок',-.229,.51,0,.148,.406,.317,porcelain,.032));
  vessel(wc,'Сиденье',[[.23,.395,.159],[.228,.409,.158],[.178,.409,.115],[.175,.396,.113]],1,whitePanel);
- disc(wc,'Кнопка смыва',-.229,.716,0,.026,.026,chrome);
+ const flush=group(root,'Смыв',-4.087,.717,3.945);
+ flush.attach(tank);
+ const button=disc(flush,'Кнопка смыва',0,0,0,.026,.026,chrome);
+ const pool=disc(flush,'Вода в унитазе',.229,-.452,0,.108,.073,water);
+ controls.push({object:flush,off:'Смыть воду',sound:'flush',duration:2.6,apply(progress){
+  const swirl=Math.sin(Math.PI*progress);
+  pool.scale.set(.108+swirl*.022,1,.073+swirl*.013);
+  pool.position.y=-.452+swirl*.035;
+  button.position.y=progress>0&&progress<.16?-.004:0;
+ }});
  const lid=group(root,'Крышка унитаза',-3.991,.414,3.945);
  disc(lid,'Крышка',.159,0,0,.204,.156,porcelain);
  controls.push({object:lid,off:'Опустить крышку',on:'Поднять крышку',apply(closed){lid.rotation.z=closed?0:1.55}});
- const cabinet=group(root,'Шкаф над унитазом',-4.055,0,3.955);
- for(const side of [-1,1])box(cabinet,'Боковина',0,1.60,side*.292,.23,1.47,.018,whitePanel);
- for(const y of [.87,1.35,1.79,2.32])box(cabinet,'Полка',0,y,0,.23,.02,.59,whitePanel);
+ const cabinet=group(root,'Шкаф над унитазом',-4.055,0,3.936);
+ for(const side of [-1,1])box(cabinet,'Боковина',0,1.60,side*.267,.23,1.45,.015,whitePanel);
+ for(const y of [.884,1.415,1.69,2.32])box(cabinet,'Полка',0,y,0,.23,.016,.54,whitePanel);
+ box(cabinet,'Верхний фасад',.12,2.01,0,.016,.62,.54,whitePanel,.004);
  for(const side of [-1,1]){
-  const door=group(root,'Дверца шкафа',-3.93,0,3.955+side*.288);
-  box(door,'Фасад',0,1.735,-side*.142,.018,1.16,.283,whitePanel,.005);
-  box(door,'Ручка',.016,1.42,-side*.252,.024,.10,.011,chrome,.004);
+  const door=group(root,'Дверца шкафа',-3.93,0,3.936+side*.266);
+  box(door,'Фасад',0,1.148,-side*.132,.018,.51,.262,whitePanel,.005);
+  box(door,'Ручка',.016,1.345,-side*.228,.024,.065,.011,chrome,.004);
   controls.push({object:door,off:'Открыть шкафчик',on:'Закрыть шкафчик',apply(open){door.rotation.y=open?-side*1.35:0}});
  }
- const warmer=group(root,'Полотенцесушитель',-3.855,0,4.246);
- for(const x of [-.186,.186]){
-  rod(warmer,'Стойка',[x,.83,0],[x,1.61,0],.014,chrome);
-  for(const y of [.90,1.55])rod(warmer,'Крепление',[x,y,0],[x,y,.071],.011,chrome);
- }
- for(const y of [.87,.97,1.10,1.28,1.42,1.57])rod(warmer,'Перекладина',[-.186,y,0],[.186,y,0],.012,chrome);
+ cabinetOrganizer(cabinet);
+ const warmer=group(root,'Полотенцесушитель',-3.86,0,4.264);
+ const bends=[[-.20,1.56],[.13,1.56],[.18,1.53],[.18,1.44],[.13,1.41],[-.045,1.41],[-.084,1.38],[-.084,1.27],[-.045,1.24],[.13,1.24],[.18,1.21],[.18,1.10],[.13,1.07],[-.20,1.07]];
+ const pipe=new T.CatmullRomCurve3(bends.map(([x,y])=>new T.Vector3(x,y,0)));
+ mesh(warmer,'Змеевик',new T.TubeGeometry(pipe,96,.013,12,false),chrome);
+ for(const y of [1.56,1.07])rod(warmer,'Подводка',[-.20,y,0],[-.20,y,.054],.017,chrome);
+ addBathroomDetails(root,controls);
  return {controls,mirrorFace};
 }
 

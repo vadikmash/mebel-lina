@@ -148,6 +148,7 @@ try{
  const interior=batch(model.root,new Set([...separate.map(key=>model[key]),...shelfGroups,...fixtureObjects,model.rug.group,model.sleeper.group,model.curtains.group,slot]));
  const rugDisplay=model.rug.group.clone();
  const television=makeTelevision();
+ const fixedFixtures=walkFixtures(model.root,[model.root],new Set([...shelfGroups,slot]));
  world.add(interior,...fixtureObjects,rugDisplay,bedDisplay,television.root,model.sleeper.group,model.curtains.group,...Object.values(visual));
  const rugOutline=createRugOutline();
  rugOutline.raycast=()=>false; // The selection overlay is never a walking interaction target.
@@ -172,13 +173,16 @@ try{
  const mirror=new Reflector(new T.PlaneGeometry(mirrorSize.depth,mirrorSize.height),{
   color:0xf1f5f4,textureWidth:512,textureHeight:768,clipBias:.001
  });
- mirror.rotation.y=Math.PI/2;
- mirror.position.copy(model.mirrorFace.position);
- mirror.position.x+=mirrorSize.width/2+.001;
- mirror.position.z*=-1;
+ const reflectiveNormal=new T.Vector3();
+ function alignMirror(){
+  const face=model.mirrorFace;
+  mirror.position.set(mirrorSize.width/2+.001,0,0);
+  face.localToWorld(mirror.position);
+  reflectiveNormal.set(1,0,0).transformDirection(face.matrixWorld);
+  mirror.rotation.y=Math.atan2(reflectiveNormal.x,reflectiveNormal.z);
+ }
  scene.add(world,outside.scene,mirror);
  const collision=createWalkCollision();
- const fixedFixtures=walkFixtures(model.root,[model.root],new Set([...shelfGroups,slot]));
  function updateWalkFixtures(){
   collision.setFixtures([...fixedFixtures,...walkFixtures(world,[...shelfDisplays,model.sleeper.group,television.root])]);
   movement.refreshCollision();
@@ -189,13 +193,38 @@ try{
  }
  const blindButtons=document.getElementById('blinds');
  for(const control of model.fixtureControls){
+  if(control.action==='enterTub'){
+   registerTarget(control.object,{
+    reach:1.9, // The bottom of the tub is beneath the standing player's eye level.
+    prompt:()=>movement.inTub()?'E — выйти из ванны':'E — залезть в ванну',
+    toggle:()=>movement.crossTubRim()
+   });
+   continue;
+  }
   let active=false;
-  control.apply(active);
+  control.apply(control.duration?0:active);
+  let flushing=false;
   const label=()=>active?control.on:control.off;
   const button=control.toolbar?document.createElement('button'):null;
   const toggle=()=>{
+   if(control.duration){
+    if(flushing)return;
+    flushing=true;
+    audio.playFlush();
+    const start=performance.now();
+    const animate=now=>{
+     const progress=Math.min(1,(now-start)/(1000*control.duration));
+     control.apply(progress);
+     paint();
+     if(progress<1)requestAnimationFrame(animate);
+     else flushing=false;
+    };
+    requestAnimationFrame(animate);
+    return;
+   }
    active=!active;
    control.apply(active);
+   if(control.sound==='tap')audio.setTap(control.object,active);
    if(button)button.textContent=label();
    actions.invalidateAim();
    renderer.shadowMap.needsUpdate=true;
@@ -317,6 +346,7 @@ try{
    walkCamera.rotateZ(walkPose.rotation.z);
   }
   const activeCamera=view==='walk'?walkCamera:view==='plan'?ortho:camera;
+  alignMirror();
   mirror.visible=view==='walk'&&walkCamera.position.distanceToSquared(mirror.position)<4;
   let sceneKind;
   if(view==='walk'&&picker){

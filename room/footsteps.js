@@ -8,6 +8,43 @@ export function footsteps(recordings) {
   let volume;
   let muted=false;
   let side=1;
+  let noiseBuffer;
+  const openTaps=new Set();
+  const streams=new Map();
+
+  function waterSource(frequency){
+    if(!noiseBuffer){
+      noiseBuffer=context.createBuffer(1,context.sampleRate*2,context.sampleRate);
+      const samples=noiseBuffer.getChannelData(0);
+      for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
+    }
+    const source=context.createBufferSource();
+    source.buffer=noiseBuffer;
+    source.loop=true;
+    const filter=context.createBiquadFilter();
+    filter.type='bandpass';filter.frequency.value=frequency;filter.Q.value=.55;
+    const gain=context.createGain();
+    source.connect(filter).connect(gain).connect(volume);
+    source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect()};
+    return {source,filter,gain};
+  }
+  function syncTaps(){
+    for(const [tap,stream] of streams){
+      if(openTaps.has(tap)&&!muted)continue;
+      stream.gain.gain.setTargetAtTime(0,context.currentTime,.018);
+      stream.source.stop(context.currentTime+.09);
+      streams.delete(tap);
+    }
+    if(!context||muted)return;
+    for(const tap of openTaps){
+      if(streams.has(tap))continue;
+      const stream=waterSource(2300);
+      stream.gain.gain.setValueAtTime(0,context.currentTime);
+      stream.gain.gain.linearRampToValueAtTime(.72,context.currentTime+.09);
+      stream.source.start(0,Math.random());
+      streams.set(tap,stream);
+    }
+  }
 
   function enable() {
     if(muted)return;
@@ -66,6 +103,24 @@ export function footsteps(recordings) {
   return {
     enable,
     play,
+    setTap(tap,open){
+      if(open){openTaps.add(tap);enable()}
+      else openTaps.delete(tap);
+      syncTaps();
+    },
+    playFlush(){
+      enable();
+      if(!context||muted)return;
+      const {source,filter,gain}=waterSource(930);
+      const now=context.currentTime;
+      filter.frequency.exponentialRampToValueAtTime(270,now+1.6);
+      filter.frequency.exponentialRampToValueAtTime(1500,now+2.55);
+      gain.gain.setValueAtTime(.001,now);
+      gain.gain.linearRampToValueAtTime(2.8,now+.14);
+      gain.gain.exponentialRampToValueAtTime(.65,now+1.65);
+      gain.gain.exponentialRampToValueAtTime(.001,now+2.59);
+      source.start(now);source.stop(now+2.6);
+    },
     playDoor(open){
       enable();
       const sample=buffers.get(open?'doorOpen':'doorClose')?.[0];
@@ -125,6 +180,7 @@ export function footsteps(recordings) {
       muted=next;
       if(volume)volume.gain.setTargetAtTime(muted?0:masterLevel,context.currentTime,.018);
       if(!muted)enable();
+      syncTaps();
     }
   };
 }
