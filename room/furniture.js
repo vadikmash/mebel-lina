@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
-import {bed,bookcase,couch,deskCenters,rackCenter} from './dimensions.js';
+import {bed,bookcase,couch,vacuum,deskCenters,rackCenter} from './dimensions.js';
 const mat=(name,color,roughness=.74,metalness=0)=>new T.MeshStandardMaterial({name,color,roughness,metalness});
 const white=mat('Белый гладкий','#f7f4ed'), metal=mat('Чёрный металл','#272321',.43,.5);
 const brass=mat('Латунь','#af793f',.36,.62), ceramic=mat('Керамика','#cb9b7b');
@@ -252,7 +252,71 @@ export function makeFurniture(root){
  return seats;
 }
 
-export function furnishLivingRoom(root,ceiling,tapestryMap){
+function bedsideBookcase(root,spinesMap){
+ const {x,z,width,depth}=bookcase;
+ // Shelf offsets are measured from the aisle edge towards the wall (negative room X).
+ const g=group(root,'Белый стеллаж у изножья',x+width/2,0,z);
+ const board=.018,height=1.86;
+ function shelfAt(y,left,right){
+  box(g,'Полка',-(left+right)/2,y-board/2,0,right-left,board,depth,white);
+ }
+ function dividerAt(x,base,top){
+  box(g,'Вертикальная панель',-x,(base+top)/2,0,board,top-base,depth,white);
+ }
+ for(const edge of [board/2,width-board/2])dividerAt(edge,0,height);
+ const left=board,right=width-board;
+ for(const y of [.028,.31,.89,height])shelfAt(y,left,right);
+ shelfAt(.60,left,.69);
+ shelfAt(1.21,.34,right);
+ shelfAt(1.54,left,.69);
+ dividerAt(.50,.028,.31-board);
+ dividerAt(.34,.31,.60-board);
+ dividerAt(.69,.31,.60);
+ dividerAt(.50,.60,.89-board);
+ dividerAt(.50,.89,1.21-board);
+ dividerAt(.34,1.21-board,1.54-board);
+ dividerAt(.69,1.21,1.54);
+ dividerAt(.50,1.54,height-board);
+
+ const printed=new T.MeshStandardMaterial({map:spinesMap,roughness:.83});
+ function volumes(start,base,span,count,h,prints){
+  const pitch=span/count;
+  for(let i=0;i<count;i++){
+   const w=pitch-.0014,bh=h*(.96+.04*Math.sin(i*1.7)),d=.16+.016*Math.cos(i);
+   const cx=-(start+(i+.5)*pitch),cy=base+bh/2,front=.123+.004*Math.sin(i);
+   box(g,'Том',cx,cy,front-d/2,w,bh,d,paper);
+   const cover=new T.PlaneGeometry(w,bh),uv=cover.attributes.uv;
+   const tile=prints[i%prints.length];
+   for(let j=0;j<uv.count;j++)uv.setX(j,(tile+.985-uv.getX(j)*.97)/10);
+   mesh(g,'Печатный корешок',cover,printed,cx,cy,front+.0003);
+  }
+ }
+ volumes(.026,1.54,.107,3,.285,[0,1,2]);
+ volumes(.136,1.54,.34,13,.235,[3,3,7,3]);
+ volumes(.518,1.54,.145,5,.217,[4]);
+ volumes(.355,1.21,.204,13,.172,[5]);
+ volumes(.561,1.21,.11,5,.19,[6,6,8]);
+ volumes(.864,1.21,.087,3,.32,[3,4]);
+ volumes(.031,.89,.45,14,.245,[7,3,8,2]);
+ volumes(.523,.89,.42,14,.237,[8,6,7,8]);
+ volumes(.030,.60,.26,9,.201,[9]);
+ volumes(.292,.60,.18,11,.199,[5,3]);
+ volumes(.36,.31,.30,9,.226,[7,6,8]);
+ for(const [x,y,n] of [[.17,1.135,7],[.453,1.382,3],[.605,.60,6]]){
+  const pile=group(g,'Стопка книг',-x,y,.028);
+  pile.scale.set(1.15,1.14,1.45);
+  stack(pile,0,0,0,n);
+ }
+ box(g,'Короб для хранения',-.22,.15,.018,.34,.244,.25,kraft);
+ basket(g,-.65,.028,.015);
+ plant(g,-.37,height,-.035,.85);
+ const consoleBody=mat('Корпус консоли','#292830');
+ box(g,'Игровая консоль в доке',-.73,height+.072,-.02,.155,.14,.026,consoleBody,.008);
+ box(g,'Док-станция',-.73,height+.040,.005,.14,.08,.048,metal,.006);
+ for(const side of [-1,1])box(g,'Контроллер',-.73+side*.083,height+.073,-.02,.023,.14,.027,colors[3],.009);
+}
+
+export function furnishLivingRoom(root,ceiling,tapestryMap,spinesMap){
  const seats=makeFurniture(root);
  const taupe=mat('Тауп · обивка','#947f78',.98);
  const blush=mat('Покрывало','#bba39a',.96);
@@ -265,27 +329,30 @@ export function furnishLivingRoom(root,ceiling,tapestryMap){
  box(bedGroup,'Сложенное покрывало',0,.476,.58,bed.width-.07,.055,.48,cotton,.026);
 
  const sofa=group(root,'Двухместный диван в сложенном виде',couch.x,0,couch.z);
- for(const x of [-.31,.31])for(const z of [-.60,.60])
-  box(sofa,'Ножка',x,.055,z,.055,.11,.055,kraftV,.006);
+ const armWidth=.11,cushionWidth=(couch.depth-2*armWidth)/2;
+ for(const x of [-.31,.31])for(const side of [-1,1])
+  box(sofa,'Ножка',x,.055,side*(couch.depth/2-.09),.055,.11,.055,kraftV,.006);
  box(sofa,'Основание',0,.225,0,couch.width,.29,couch.depth,taupe,.055);
- for(const z of [-.305,.305]){
-  box(sofa,'Сиденье',-.055,.413,z,.65,.15,.606,taupe,.055);
-  const back=box(sofa,'Подушка спинки',.265,.61,z,.19,.47,.61,taupe,.07);
+ for(const z of [-cushionWidth/2,cushionWidth/2]){
+  box(sofa,'Сиденье',-.055,.413,z,.65,.15,cushionWidth-.004,taupe,.055);
+  const back=box(sofa,'Подушка спинки',.265,.61,z,.19,.47,cushionWidth-.004,taupe,.07);
   back.rotation.z=-.12;
  }
- for(const z of [-1,1])box(sofa,'Подлокотник',0,.455,z*(couch.depth/2-.055),.78,.40,.11,taupe,.048);
+ for(const z of [-1,1])box(sofa,'Подлокотник',0,.455,z*(couch.depth-armWidth)/2,.78,.40,armWidth,taupe,.048);
 
- const divider=group(root,'Белый книжный стеллаж у изножья',bookcase.x,0,bookcase.z);
- for(const x of [-1,0,1])box(divider,'Стойка',x*(bookcase.width/2-.012),.92,0,.024,1.84,bookcase.depth,white);
- for(let row=0;row<=5;row++){
-  const y=.016+row*.36;
-  box(divider,'Полка',0,y,0,bookcase.width,.024,bookcase.depth,white);
-  if(row<5){
-   upright(divider,-.61,y+.012,.05,6,row);
-   stack(divider,.34,y+.012,.035,3);
-  }
- }
- plant(divider,-.38,1.828,0,.76);
+ const cleaner=group(root,'Вертикальный пылесос на станции',vacuum.x,0,vacuum.z);
+ const graphite=mat('Графитовый пластик','#29292c',.48);
+ const bin=mat('Дымчатый пылесборник','#565354',.28);
+ box(cleaner,'Основание станции',0,.025,0,vacuum.width,.05,vacuum.depth,graphite,.014);
+ box(cleaner,'Напольная щётка',-.045,.075,0,.16,.065,.23,graphite,.026);
+ rod(cleaner,'Штанга',[-.035,.10,0],[.055,.91,0],.014,metal);
+ rod(cleaner,'Моторный блок',[.055,.86,0],[.055,1.10,0],.041,graphite);
+ rod(cleaner,'Пылесборник',[-.013,.84,0],[-.013,.995,0],.043,bin);
+ box(cleaner,'Крышка фильтра',.008,1.005,0,.11,.045,.086,graphite,.016);
+ curve(cleaner,'Рукоятка',[[.055,1.08,0],[.05,1.17,0],[-.047,1.15,0],[-.053,1.08,0],[-.015,1.02,0]],.016,graphite);
+ rod(cleaner,'Держатель станции',[.125,.05,0],[.125,.56,0],.025,graphite);
+
+ bedsideBookcase(root,spinesMap);
  const textile=mat('Тёмно-синие портьеры','#393948',.97);
  textile.side=T.DoubleSide;
  rod(root,'Карниз',[-1.46,2.40,.11],[1.45,2.40,.11],.014,metal);

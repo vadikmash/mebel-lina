@@ -1,5 +1,5 @@
 import {
- balcony,balconyCeiling,balconyDepth,bed,bookcase,couch,deskCenters,doorLeaf,height,rackCenter,rooms,spawn,walkDoors,walls
+ balcony,balconyCeiling,balconyDepth,bed,bookcase,couch,vacuum,deskCenters,doorLeaf,height,rackCenter,rooms,spawn,walkDoors,walls
 } from './dimensions.js';
 
 import {createGait} from './gait.js';
@@ -23,7 +23,7 @@ function wallCollider({a,b,thickness}){
 }
 const lintels=walls.filter(wall=>wall.base>0).map(wall=>({...wallCollider(wall),head:wall.base}));
 const furniture=[
- bed,bookcase,couch,
+ bed,bookcase,couch,vacuum,
  ...deskCenters.map(z=>({x:1.297,z,width:.55,depth:1.20})),
  {x:1.442,z:rackCenter,width:.28,depth:.708},
  ...deskCenters.map((z,i)=>({x:.715,z:z+(i===0?.184:-.184),width:.50,depth:.50}))
