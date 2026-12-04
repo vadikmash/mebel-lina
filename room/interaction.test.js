@@ -6,7 +6,7 @@ import {doors,doorLeaf} from './dimensions.js';
 import {createDoorDisplay,doorwayTarget} from './interaction.js';
 import {createWalkCollision,stepWalk} from './walk.js';
 
-const interiorDoors=doors.filter(door=>door.targetOpening);
+const interiorDoors=doors.filter(door=>door.targetOpening&&!door.exterior);
 assert.equal(interiorDoors.length,2);
 
 function doorwayPoints({a:[ax,az],b:[bx,bz]}){
@@ -70,7 +70,7 @@ for(const door of interiorDoors){
 }
 
 
-for(const door of interiorDoors){
+for(const door of doors.filter(door=>door.targetOpening)){
  test(`${door.name} returns to its jamb on every close, in the scene and on the plan`,()=>{
   const [hinge,jamb]=doorLeaf({...door,angle:0});
   const dx=jamb[0]-hinge[0],dz=jamb[1]-hinge[1];

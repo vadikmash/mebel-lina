@@ -15,6 +15,7 @@ import {roomModel} from './room.js';
 import {makeTelevision} from './furniture.js';
 import {center,livingRug,onLivingRug,rooms} from './dimensions.js';
 import {createDoorDisplay,doorwayTarget,openingTarget} from './interaction.js';
+import {walkFixtures} from './walk-fixtures.js';
 import {createWalkCollision,walkingControls} from './walk.js';
 import {roomActions} from './room-actions.js';
 import {footsteps} from './footsteps.js';
@@ -33,7 +34,7 @@ const cameraSettings=document.getElementById('camera-settings');
 const eyeInput=document.getElementById('eye-level');
 const fieldInput=document.getElementById('field-of-view');
 const sound=document.getElementById('sound');
-const canvasLabel='Трёхмерная квартира. WASD или стрелки — движение, пробел — прыжок, H — насрать, E — взаимодействие.';
+const canvasLabel='Трёхмерная квартира. WASD или стрелки — движение, пробел — прыжок, H — навалить кучу, E — взаимодействие.';
 const connectBudget=setupBudget();
 const sceneStorageKey='mebel-lina.apartment';
 let saved={};
@@ -180,6 +181,11 @@ try{
  const doors={...saved.doors},curtains={};
  const collision=createWalkCollision({doors,sofaOpen:saved.sofaOpen===true});
  model.sleeper.setUnfolded(collision.sofaIsOpen());
+ const fixedFixtures=walkFixtures(model.root,[model.root],new Set([...shelfGroups,slot]));
+ function updateWalkFixtures(){
+  collision.setFixtures([...fixedFixtures,...walkFixtures(world,[...shelfDisplays,model.sleeper.group,television.root])]);
+  movement.refreshCollision();
+ }
  const targets=new Map();
  function registerTarget(group,target){
   group.traverse(object=>{if(object.isMesh)targets.set(object,target)});
@@ -347,6 +353,7 @@ try{
   },
   onSofaChange(open){
    model.sleeper.setUnfolded(open);
+   updateWalkFixtures();
    saveObjects({sofaOpen:open});
    redrawScene();
   },
@@ -644,7 +651,10 @@ try{
    committedBed=bedId;
    movement.selectBed(bedId);
   }
-  if(!preview)saveObjects();
+  if(!preview){
+   updateWalkFixtures();
+   saveObjects();
+  }
   if(preview)paint();
  },highlightPurchase);
  picker=furniturePicker({canvas,world,camera:walkCamera,objects:{...purchaseObjects,rug:[rugDisplay]},budget,

@@ -17,7 +17,9 @@ const livingEntry=3.72,nicheFront=4.68,nicheRight=-.92;
 export const closetFront=4.99;
 export const closetFaceThickness=.055;
 export const center={x:(hallLeft+balcony.right)/2,z:(length-balconyDepth)/2};
-export const spawn={x:-4.90,z:5.09,yaw:-1.47,pitch:-.05};
+export const spawn={x:-4.90,z:4.73,yaw:-1.47,pitch:-.05};
+const entranceLeft=-5.34,entranceRight=-4.47;
+export const entranceThreshold={a:[entranceLeft,length+.20],b:[entranceRight,length+.20],thickness:0};
 export const balconyWindow={left:-.87,right:balconyDoor.left,sill:.83,head:2.14};
 export const kitchenWindow={left:-3.86,right:-2.42,sill:.86,head:2.14};
 
@@ -44,9 +46,10 @@ export const openCouch={...couch,action:"Лечь на диван",lying:true,x:
 export const vacuum={x:1.35,z:4.72,width:.32,depth:.245};
 export const deskCenters=[.786,2.734];
 export const deskTop=.780;
-export const chairWallOffset=.705;
+export const chairWallOffset=.675;
 export const chairSeat=.5185;
 export const rackCenter=1.76;
+export const rack={x:1.442,z:rackCenter,width:.28,depth:.708,top:1.746};
 export const livingRug={x:.36,z:rackCenter,width:1.60,depth:2.40};
 export function onLivingRug({x,z},width=livingRug.width,depth=livingRug.depth){
  return Math.abs(x-livingRug.x)<width/2&&Math.abs(z-livingRug.z)<depth/2;
@@ -62,7 +65,7 @@ export const rooms=[
  {id:'bath',name:'Санузел',area:'2,6',label:[-3.49,3.34],finish:'tile',
   outline:[[kitchenLeft,bathBottom],[bathRight,bathBottom],bathCorner,bathShoulder,[kitchenLeft,bathTop]]},
  {id:'hall',name:'Коридор',area:'5,8',label:[-3.43,4.94],finish:'wood',
-  outline:[[hallLeft,hallReturn],[kitchenLeft,hallReturn],[kitchenLeft,bathTop],bathShoulder,bathCorner,[bathRight,kitchenDoorZ],[left,kitchenDoorZ],[left,length],[hallLeft,length]]},
+  outline:[[hallLeft,hallReturn],[kitchenLeft,hallReturn],[kitchenLeft,bathTop],bathShoulder,bathCorner,[bathRight,kitchenDoorZ],[left,kitchenDoorZ],[left,length],[entranceRight,length],entranceThreshold.b,entranceThreshold.a,[entranceLeft,length],[hallLeft,length]]},
  {id:'niche',name:'24–5',area:'0,5',label:[-1.26,5.17],finish:'wood',
   outline:[[left,nicheFront],[nicheRight,nicheFront],[nicheRight,length],[left,length]]},
  {id:'closet',name:'Встроенный шкаф',label:[.36,5.27],finish:'wood',
@@ -84,8 +87,8 @@ function windowWall(name,x1,x2,opening,door){
  wall('Перемычка',[opening.left,-.07],[end,-.07],{thickness:.14,base:opening.head,exterior:true});
 }
 exterior('Наружная правая стена',[right+.10,-.07],[right+.10,length+.10]);
-exterior('Задняя стена',[right+.20,length+.10],[-4.47,length+.10]);
-exterior('Стена у входа',[-5.34,length+.10],[hallLeft-.10,length+.10]);
+exterior('Задняя стена',[right+.20,length+.10],[entranceRight,length+.10]);
+exterior('Стена у входа',[entranceLeft,length+.10],[hallLeft-.10,length+.10]);
 exterior('Стена прихожей',[hallLeft-.10,length+.20],[hallLeft-.10,hallReturn-.10]);
 exterior('Стена прихожей',[hallLeft-.20,hallReturn-.10],[kitchenLeft-.10,hallReturn-.10]);
 exterior('Наружная стена кухни и санузла',[kitchenLeft-.10,hallReturn],[kitchenLeft-.10,-.07]);
@@ -103,7 +106,7 @@ wall('Стена шкафа 24–5',[nicheRight,nicheFront],[nicheRight,length])
 wall('Фасад встроенного шкафа',[nicheRight,closetFront],[right,closetFront],{thickness:closetFaceThickness});
 
 export const doors=[
- {id:'entrance',name:'Входная дверь',a:[-5.34,length+.10],b:[-4.47,length+.10],head:2.10,thickness:.20,exterior:true,angle:-Math.PI*.48,closed:true},
+ {id:'entrance',name:'Входная дверь',a:[entranceLeft,length+.10],b:[entranceRight,length+.10],head:2.10,thickness:.20,exterior:true,angle:-Math.PI*.48,closed:true,targetOpening:true},
  {id:'kitchen',name:'Дверь кухни',a:[left-.05,kitchenDoorZ],b:[-2.57,kitchenDoorZ],head:2.06,angle:Math.PI*.43,targetOpening:true,checkSweep:false},
  {id:'bathroom',name:'Дверь санузла',a:bathHinge,b:bathJamb,head:2.04,angle:Math.PI*.49,targetOpening:true,checkSweep:false},
  {id:'closet',name:'Дверца шкафа 24–5',a:[left,length],b:[left,nicheFront],head:2.07,angle:-Math.PI*.48,closed:true}
@@ -115,6 +118,8 @@ export const balconyDoorLeaf={
  head:balconyWindow.head,angle:Math.PI/2,leafThickness:.046,jamb:0
 };
 export const walkDoors=[...doors,balconyDoorLeaf];
+export const doorJambWidth=.055;
+export const woodDoorHandle={position:.87,width:.067,depth:.067};
 
 export function doorLeaf({a,b,angle=0,jamb=.033}){
  const bearing=Math.atan2(b[1]-a[1],b[0]-a[0]);
