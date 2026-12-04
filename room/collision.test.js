@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {Box3,Texture,Vector3} from 'three';
+import {OBB} from 'three/addons/math/OBB.js';
 import {balconyDoor,beds,bookcase,couch,spawn} from './dimensions.js';
 import {televisions,televisionPlacement} from './television.js';
 import {createWalkCollision,stepWalk} from './walk.js';
@@ -171,4 +172,55 @@ test('both end cupboard mirrors face the entrance and swing clear of each other'
  }
  const boxes=leaves.map(({leaf})=>new Box3().setFromObject(leaf,true));
  assert(!boxes[0].intersectsBox(boxes[1]));
+});
+
+test('corridor door leaves and hardware clear the walls, frames and furniture throughout their swing',async t=>{
+ const {root,partitions,exterior,doorModels}=await buildRoom(t);
+ function bounds(mesh){
+  mesh.geometry.computeBoundingBox();
+  const box=new OBB().fromBox3(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld);
+  mesh.geometry.boundingBox.getCenter(box.center).applyMatrix4(mesh.matrixWorld);
+  return box;
+ }
+ const obstacles=[];
+ for(const node of [partitions,exterior,...['Стеллаж с нижней тумбой','Стул с гнутой спинкой','Обувница со скамьёй','Антресоль над дверью кухни'].map(name=>root.getObjectByName(name))]){
+  node.traverse(mesh=>{if(mesh.isMesh)obstacles.push([mesh.name,bounds(mesh)])});
+ }
+ root.traverse(mesh=>{
+  if(mesh.isMesh&&['Дверная коробка','Верх дверной коробки','Боковой наличник','Верхний наличник','Верхний фасад ниши'].includes(mesh.name))
+   obstacles.push([mesh.name,bounds(mesh)]);
+ });
+ for(const {door,leaf,rotate} of doorModels.filter(model=>model.door.id!=='balcony')){
+  const steps=Math.ceil(Math.abs(door.angle)*180/Math.PI);
+  for(let i=0;i<=steps;i++){
+   rotate(door.angle*i/steps);
+   leaf.updateWorldMatrix(true,true);
+   leaf.traverse(mesh=>{
+    if(!mesh.isMesh)return;
+    const part=bounds(mesh);
+    for(const [name,obstacle] of obstacles){
+     assert(!part.intersectsOBB(obstacle),door.name+' / '+mesh.name+' intersects '+name+' at step '+i);
+    }
+   });
+  }
+ }
+});
+
+test('door faces have no overlapping front surfaces at the same depth',async t=>{
+ const {doorModels}=await buildRoom(t);
+ for(const {door,leaf} of doorModels.filter(({door})=>['entrance','kitchen','bathroom'].includes(door.id))){
+  const panels=leaf.children.filter(mesh=>['BoxGeometry','RoundedBoxGeometry'].includes(mesh.geometry.type));
+  const bounds=panels.map(mesh=>{
+   mesh.geometry.computeBoundingBox();
+   return mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrix);
+  });
+  for(let i=0;i<bounds.length;i++)for(let j=i+1;j<bounds.length;j++){
+   const a=bounds[i],b=bounds[j];
+   const overlap=axis=>Math.min(a.max[axis],b.max[axis])-Math.max(a.min[axis],b.min[axis]);
+   if(overlap('x')<.0001||overlap('y')<.0001)continue;
+   for(const side of ['min','max']){
+    assert(Math.abs(a[side].z-b[side].z)>.0005,door.name+' / '+panels[i].name+' overlaps '+panels[j].name);
+   }
+  }
+ }
 });

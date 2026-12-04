@@ -108,12 +108,12 @@ wall('Стена шкафа 24–5',[nicheRight,nicheFront],[nicheRight,length])
 wall('Фасад встроенного шкафа',[nicheRight,closetFront],[right,closetFront],{thickness:closetFaceThickness});
 
 export const doors=[
- {id:'entrance',name:'Входная дверь',a:[entranceLeft,length+.10],b:[entranceRight,length+.10],head:2.10,thickness:.20,exterior:true,angle:Math.PI*.48,closed:true,targetOpening:true},
- {id:'kitchen',name:'Дверь кухни',a:[left-.05,kitchenDoorZ],b:[-2.57,kitchenDoorZ],head:2.06,angle:Math.PI*.43,targetOpening:true,checkSweep:false},
- {id:'bathroom',name:'Дверь санузла',a:bathJamb,b:bathHinge,head:2.04,angle:Math.PI*.65,targetOpening:true,checkSweep:false},
+ {id:'entrance',leafThickness:.042,name:'Входная дверь',a:[entranceLeft,length+.10],b:[entranceRight,length+.10],head:2.10,thickness:.20,exterior:true,angle:Math.PI*.48,closed:true,targetOpening:true},
+ {id:'kitchen',leafThickness:.035,name:'Дверь кухни',a:[left-.05,kitchenDoorZ],b:[-2.57,kitchenDoorZ],head:2.06,angle:Math.PI*.43,targetOpening:true,checkSweep:false},
+ {id:'bathroom',hingeOffset:.050,leafThickness:.035,name:'Дверь санузла',a:bathJamb,b:bathHinge,head:2.04,angle:Math.PI*.65,targetOpening:true,checkSweep:false},
  ...[[length,-1],[nicheFront,1]].map(([hinge,side],i)=>({
   id:i?'closet-right':'closet',name:'Зеркальная дверца шкафа 24–5',mirrored:true,
-  a:[left,hinge],b:[left,(length+nicheFront)/2],jamb:.006,head:2.08,angle:side*Math.PI*.48,closed:true
+  a:[left,hinge],b:[left,(length+nicheFront)/2],hingeOffset:side*.036,hingeGap:.026,jamb:.006,head:2.08,angle:side*Math.PI*.45,closed:true
  }))
 ];
 for(const {name,a,b,head,thickness,exterior} of doors)wall('Перемычка · '+name,a,b,{thickness,base:head,exterior});
@@ -123,13 +123,13 @@ export const balconyDoorLeaf={
  head:balconyWindow.head,angle:Math.PI/2,leafThickness:.046,jamb:0
 };
 export const walkDoors=[...doors,balconyDoorLeaf];
-export const doorJambWidth=.055;
-export const woodDoorHandle={position:.87,width:.067,depth:.067};
+export const doorJambWidth=.025;
+export const woodDoorHandle={position:.87,width:.12,depth:.124};
 
-export function doorLeaf({a,b,angle=0,jamb=.033}){
+export function doorLeaf({a,b,angle=0,jamb=.038,hingeGap=jamb,hingeOffset=0}){
  const bearing=Math.atan2(b[1]-a[1],b[0]-a[0]);
  const direction=bearing+angle;
- const start=[a[0]+Math.cos(bearing)*jamb,a[1]+Math.sin(bearing)*jamb];
- const span=Math.hypot(b[0]-a[0],b[1]-a[1])-2*jamb;
+ const start=[a[0]+Math.cos(bearing)*hingeGap-Math.sin(bearing)*hingeOffset,a[1]+Math.sin(bearing)*hingeGap+Math.cos(bearing)*hingeOffset];
+ const span=Math.hypot(b[0]-a[0],b[1]-a[1])-hingeGap-jamb;
  return [start,[start[0]+Math.cos(direction)*span,start[1]+Math.sin(direction)*span]];
 }

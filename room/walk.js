@@ -69,9 +69,11 @@ function doorColliders(door,angle){
  const [a,b]=doorLeaf({...door,angle});
  const parts=[wallFootprint({a,b,thickness:door.leafThickness??.035})];
  if(doors.includes(door)){
-  const {position,width,depth}=woodDoorHandle;
+  const {position,width,depth}=door.mirrored?{position:.87,width:.012,depth:.041}:woodDoorHandle;
+  // The cupboard pull projects only from the mirrored side of the leaf.
+  const offset=door.mirrored?Math.sign(door.b[1]-door.a[1])*.041:0;
   const span=parts[0].span;
-  const point=distance=>[a[0]+(b[0]-a[0])*distance,a[1]+(b[1]-a[1])*distance];
+  const point=distance=>[a[0]+(b[0]-a[0])*distance-parts[0].uz*offset,a[1]+(b[1]-a[1])*distance+parts[0].ux*offset];
   parts.push(wallFootprint({a:point(position-width/(2*span)),b:point(position+width/(2*span)),thickness:depth}));
  }
  return parts;
