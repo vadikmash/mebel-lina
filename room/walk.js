@@ -1,6 +1,7 @@
 import {sharedFloor,fitsStairwell,floorElevation,streetDoors,ground,farWall} from './stair-layout.js';
-import {beds,hallBench,hallChair,kitchenChairs,chairWallOffset,width,bookcase,couch,openCouch,vacuum,deskCenters,chairSeat,rack,onLivingRug,balcony,balconyCeiling,balconyBack,balconyFront,doors,walkDoors,doorJambWidth,doorLeaf,height,rooms,spawn,walls,woodDoorHandle} from './dimensions.js';
+import {beds,hallBench,hallChair,kitchenChairs,chairWallOffset,width,bookcase,couch,openCouch,vacuum,deskCenters,chairSeat,onLivingRug,balcony,balconyCeiling,balconyBack,balconyFront,doors,walkDoors,doorJambWidth,doorLeaf,height,rooms,spawn,walls,woodDoorHandle} from './dimensions.js';
 import {desks,deskCenterX} from './desks.js';
+import {racks,rackFootprint} from './racks.js';
 
 import {createGait} from './gait.js';
 
@@ -30,8 +31,11 @@ const maxJumpHeight=1.05;
 const furniture=[
  ...kitchenChairs,
  ...deskCenters.map((z,i)=>({id:"chair-"+i,action:"Сесть в кресло",x:width/2-chairWallOffset,z:z+(i===0?.184:-.184),width:.50,depth:.50,top:chairSeat,label:'На кресле'})),
- hallChair,hallBench,couch,{...bookcase,top:1.86},{...vacuum,top:1.19},rack
+ hallChair,hallBench,couch,{...bookcase,top:1.86},{...vacuum,top:1.19}
 ];
+const rackObstacles=Object.fromEntries(Object.entries(racks).map(([id,rack])=>[
+ id,wallFootprint(furnitureFootprint(rackFootprint(rack)))
+]));
 const platform=item=>({...wallFootprint(furnitureFootprint(item)),item});
 const platformsByDesk=Object.fromEntries(Object.entries(desks).map(([id,desk])=>[
  id,deskCenters.map((z,i)=>platform({id:'desk-'+i,x:deskCenterX(desk),z,width:desk.depth,depth:desk.width,top:desk.height,label:'На столе'}))
@@ -88,6 +92,7 @@ export function createWalkCollision({doors:doorStates,sofaOpen=false}={}){
  const extended=platform(openCouch);
  let bedId='original';
  let deskPlatforms=platformsByDesk.original;
+ let rackObstacle=rackObstacles.original;
  let fixedFixtures=[],fixturePlatforms=[];
  function platformAt(x,z){
   let support=platformsByBed[bedId].find(platform=>touchesWall(x,z,platform))?.item;
@@ -124,6 +129,7 @@ export function createWalkCollision({doors:doorStates,sofaOpen=false}={}){
  return {
   setBed(id){bedId=id},
   setDesk(id){deskPlatforms=platformsByDesk[id]},
+  setRack(id){rackObstacle=rackObstacles[id]},
   setFixtures(fixtures){
    fixedFixtures=[];
    fixturePlatforms=[];
@@ -166,7 +172,7 @@ export function createWalkCollision({doors:doorStates,sofaOpen=false}={}){
    }
    if(touchesWall(x,z,bedHeads[bedId]))return false;
    if((platformAt(x,z)?.top??0)>Math.max(0,feet))return false;
-   if(!floorAt(x,z)||obstacles.some(wall=>touchesWall(x,z,wall)))return false;
+   if(!floorAt(x,z)||touchesWall(x,z,rackObstacle)||obstacles.some(wall=>touchesWall(x,z,wall)))return false;
    if(fixedFixtures.some(fixture=>fixture.bottom+1e-6<head&&fixture.top>feet+1e-6&&touchesWall(x,z,fixture)))return false;
    for(const [door,{parts}] of leaves)if(!streetDoors.includes(door)&&parts.some(part=>touchesWall(x,z,part)))return false;
    return true;
