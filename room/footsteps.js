@@ -76,6 +76,35 @@ export function footsteps(recordings) {
       player.onended=()=>player.disconnect();
       player.start();
     },
+    playGlazing(open) {
+      enable();
+      if (muted || !context || context.state === 'closed') return;
+      // A soft rolling scrape followed by the rollers settling against the stop.
+      const duration = open ? 0.43 : 0.49;
+      const buffer = context.createBuffer(1, Math.ceil(duration * context.sampleRate), context.sampleRate);
+      const samples = buffer.getChannelData(0);
+      let low = 0,
+        mid = 0;
+      const lowMix = 1 - Math.exp((-2 * Math.PI * 320) / context.sampleRate);
+      const midMix = 1 - Math.exp((-2 * Math.PI * 2100) / context.sampleRate);
+      for (let i = 0; i < samples.length; i++) {
+        const t = i / context.sampleRate,
+          phase = t / duration;
+        const noise = 2 * Math.random() - 1;
+        low += (noise - low) * lowMix;
+        mid += (noise - mid) * midMix;
+        const roll = Math.sin(Math.PI * phase) ** 1.4;
+        const texture = 0.8 + 0.2 * Math.cos(2 * Math.PI * 31 * t);
+        const stopTime = Math.max(0, t - duration + 0.07);
+        const stop = 0.13 * Math.sin(2 * Math.PI * 145 * stopTime) * Math.exp(-85 * stopTime);
+        samples[i] = 0.48 * (mid - low) * roll * texture + stop;
+      }
+      const player = context.createBufferSource();
+      player.buffer = buffer;
+      player.connect(volume);
+      player.onended = () => player.disconnect();
+      player.start();
+    },
     playPile(){
       enable();
       if(muted||!context)return;

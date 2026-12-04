@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
-import {beds,chairWallOffset,bookcase,couch,vacuum,deskCenters,deskTop,chairSeat,rackCenter,livingRug} from './dimensions.js';
+import {beds,chairWallOffset,bookcase,couch,sofaTravel,vacuum,deskCenters,deskTop,chairSeat,rackCenter,livingRug} from './dimensions.js';
 const mat=(name,color,roughness=.74,metalness=0)=>new T.MeshStandardMaterial({name,color,roughness,metalness});
 const white=mat('Белый гладкий','#f7f4ed'), metal=mat('Чёрный металл','#272321',.43,.5);
 const brass=mat('Латунь','#af793f',.36,.62), ceramic=mat('Керамика','#cb9b7b');
@@ -296,7 +296,7 @@ function bedsideBookcase(root,spinesMap){
  for(const side of [-1,1])box(g,'Контроллер',-.73+side*.083,height+.073,-.02,.023,.14,.027,colors[3],.009);
 }
 
-function foldedChair(root){
+function sleeperChair(root){
  const sofa=group(root,'Кресло-диван в сложенном виде',couch.x,0,couch.z);
  sofa.userData.furnitureId=couch.id;
  const cloth=mat('Обивка из велюра','#ab9085',.98);
@@ -314,15 +314,15 @@ function foldedChair(root){
  const seam=mat('Шов обивки','#8b7167',.96);
  const arm=.082,inside=couch.depth-2*arm;
  box(sofa,'Нижняя секция',-.01,.138,0,.745,.235,inside,cloth,.016);
- box(sofa,'Цельное сиденье',-.047,couch.top-.205/2,0,.706,.205,inside,cloth,.043);
+ const seat=box(sofa,'Цельное сиденье',-.047,couch.top-.205/2,0,.706,.205,inside,cloth,.043);
  for(const side of [-1,1]){
   box(sofa,'Подлокотник до пола',0,.315,side*(couch.depth-arm)/2,couch.width,.60,arm,cloth,.021);
  }
  const back=group(sofa,'Складная спинка',.275,.676,0);
  back.rotation.z=-.105;
- box(back,'Задняя складка',.067,.012,0,.046,.53,inside-.02,cloth,.014);
- box(back,'Лицевая секция',0,0,0,.119,.56,inside,cloth,.027);
- rod(back,'Поперечная строчка',[-.060,.064,-inside/2+.018],[-.060,.064,inside/2-.018],.0018,seam);
+ const rear=box(back,'Задняя складка',.067,.012,0,.046,.53,inside-.02,cloth,.014);
+ const face=box(back,'Лицевая секция',0,0,0,.119,.56,inside,cloth,.027);
+ const stitch=rod(back,'Поперечная строчка',[-.060,.064,-inside/2+.018],[-.060,.064,inside/2-.018],.0018,seam);
  for(const side of [-1,1]){
   const edge=side*inside/2;
   curve(back,'Тканевая петля',[[.024,.207,edge],[.029,.245,edge+side*.037],[.035,.225,edge+side*.065],[.032,.193,edge+side*.045],[.025,.180,edge]],.007,cloth);
@@ -340,6 +340,23 @@ function foldedChair(root){
   const cushion=mesh(sofa,'Декоративная подушка',pillow,blue,.11,.603,side*.327);
   cushion.rotation.set(side*.28,side*.19,-.37);
  }
+ const extension=group(sofa,'Выдвижная секция',-.047-sofaTravel+.706,0,0);
+ const middle=box(extension,'Средняя подушка',0,couch.top-.1025,0,.706,.205,inside,cloth,.035);
+ box(extension,'Выдвижное основание',-.32,.125,0,1.35,.245,inside-.05,cloth,.015);
+ const lowBack=box(sofa,'Низкая задняя спинка',couch.width/2-.05,couch.top+.10,0,.10,.34,inside,cloth,.026);
+ sofa.traverse(part=>{if(part.isMesh)part.userData.furnitureId='sofa-frame'});
+ for(const panel of [rear,face,lowBack])panel.userData.furnitureId='sofa-back';
+ for(const surface of [seat,middle,stitch])surface.userData.furnitureId=couch.id;
+ sofa.remove(extension,lowBack);
+ return {group:sofa,setUnfolded(open){
+  if(open)sofa.add(extension,lowBack);
+  else sofa.remove(extension,lowBack);
+  seat.position.x=-.047-(open?sofaTravel:0);
+  back.position.set(open?.026:.275,open?couch.top-.0595:.676,0);
+  back.rotation.z=open?-Math.PI/2:-.105;
+  sofa.name=open?'Кресло-диван в разложенном виде':'Кресло-диван в сложенном виде';
+ }};
+
 }
 
 function ceilingLamp(ceiling){
@@ -421,7 +438,7 @@ export function makeBeds(root){
 export function furnishLivingRoom(root,ceiling,tapestryMap,spinesMap,rugMap){
  makeFurniture(root);
  const rug=makeRug(root,rugMap);
- foldedChair(root);
+ const sleeper=sleeperChair(root);
 
  const cleaner=group(root,'Вертикальный пылесос на станции',vacuum.x,0,vacuum.z);
  const graphite=mat('Графитовый пластик','#29292c',.48);
@@ -454,7 +471,7 @@ export function furnishLivingRoom(root,ceiling,tapestryMap,spinesMap,rugMap){
  hanging.rotation.y=Math.PI/2;
 
  ceilingLamp(ceiling);
- return rug;
+ return {rug,sleeper};
 }
 
 export {box,group,mat,mesh,floorMats,plaster,white,linen,rod,texture};

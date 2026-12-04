@@ -140,9 +140,9 @@ try{
  slot.clear();
  slot.add(models[selectedBed]);
  bedDisplay.add(bedDisplays[selectedBed]);
- const interior=batch(model.root,new Set([...separate.map(key=>model[key]),...shelfGroups,model.rug.group,slot]));
+ const interior=batch(model.root,new Set([...separate.map(key=>model[key]),...shelfGroups,model.rug.group,model.sleeper.group,slot]));
  const rugDisplay=model.rug.group.clone();
- world.add(interior,rugDisplay,bedDisplay,...Object.values(visual));
+ world.add(interior,rugDisplay,bedDisplay,model.sleeper.group,...Object.values(visual));
  const rugOutline=createRugOutline();
  rugOutline.raycast=()=>false; // The selection overlay is never a walking interaction target.
  rugDisplay.add(rugOutline);
@@ -291,6 +291,12 @@ try{
   isOnRug:position=>onLivingRug(position,selectedRug.width/100,selectedRug.length/100),
   onCrouchChange(crouched){
    crouchButton.setAttribute('aria-pressed',String(crouched));
+  },
+  onSofaChange(open){
+   model.sleeper.setUnfolded(open);
+   actions.invalidateAim();
+   renderer.shadowMap.needsUpdate=true;
+   paint();
   },
   onDoorChange(door,angle){
    doorVisuals.get(door).update(angle);
@@ -448,6 +454,7 @@ try{
   actions.invalidateAim();
   const open=glazing.getAttribute('aria-pressed')!=='true';
   glazing.setAttribute('aria-pressed',String(open));
+  audio.playGlazing(open);
   for(const {panel,visual,x,travel} of sliders){
    visual.position.x=open?travel:0;
    panel.position.x=x+visual.position.x;
@@ -508,6 +515,7 @@ try{
   const message=document.getElementById('export-status');
   try{
    const exportRoot=model.root.clone(true);
+   exportRoot.add(model.sleeper.group.clone(true));
    exportRoot.scale.z=-1;
    const outlines=exportRoot.getObjectByName(model.plan.name);
    outlines?.removeFromParent();

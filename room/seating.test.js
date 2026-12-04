@@ -10,7 +10,8 @@ test('E rests on nearby targeted furniture from the floor and restores the stand
  browser.matchMedia=()=>({matches:false});
  const doc=new EventTarget();
  doc.querySelectorAll=()=>[];
- const globals={window:browser,document:doc,requestAnimationFrame:()=>1,cancelAnimationFrame:()=>{}};
+ let frame;
+ const globals={window:browser,document:doc,requestAnimationFrame:callback=>{frame=callback;return 1},cancelAnimationFrame:()=>{}};
  for(const [name,value] of Object.entries(globals)){
   const previous=Object.getOwnPropertyDescriptor(globalThis,name);
   Object.defineProperty(globalThis,name,{value,configurable:true});
@@ -20,7 +21,7 @@ test('E rests on nearby targeted furniture from the floor and restores the stand
  for(const [id,x,z,height,bedId='original'] of [
   ['bed',.25,beds.original.z,beds.original.top+.17],
   ['bed',.48,beds.kassiopeya.z,beds.kassiopeya.top+.17,'kassiopeya'],
-  ['sofa',.45,couch.z,couch.top+.76],
+  ['sofa',.45,couch.z+couch.depth/2+.2,couch.top+.76],
   ['chair-0',.18,deskCenters[0]+.184,chairSeat+.76],
   ['chair-1',.18,deskCenters[1]-.184,chairSeat+.76]
  ]){
@@ -28,14 +29,35 @@ test('E rests on nearby targeted furniture from the floor and restores the stand
   const camera=new Object3D();
   const collision=createWalkCollision();
   collision.setBed(bedId);
+  let target=id,hint;
   const walk=walkingControls({camera,collision,canvas:new EventTarget(),audio:{enable(){}},paint(){},
-   onHint(){},aim:()=>({id}),removePile:()=>false});
+   onHint:text=>{hint=text},aim:()=>({id:target}),removePile:()=>false,onSofaChange(){}});
   walk.start();
   const before=camera.position.clone();
   walk.interact();
   assert.equal(camera.position.y,height,id);
   walk.interact();
   assert.deepEqual(camera.position,before,id);
+  if(id==='sofa'){
+   target='sofa-frame';
+   walk.interact();
+   target='sofa';
+   frame(0);
+   assert.equal(hint,'E — лечь на диван');
+   const standing=camera.position.clone();
+   walk.interact();
+   frame(120);
+   assert.equal(hint,'E — встать');
+   assert.equal(camera.position.y,couch.top+.17);
+   assert(camera.position.x>couch.x && camera.rotation.x>0);
+   walk.interact();
+   assert.deepEqual(camera.position,standing);
+   target='sofa-frame';
+   walk.interact();
+   target='sofa';
+   frame(240);
+   assert.equal(hint,'E — сесть на диван');
+  }
   walk.stop();
  }
 });

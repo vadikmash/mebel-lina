@@ -55,7 +55,10 @@ export function roomActions(world,plan,camera,onChange,onPlaced=()=>{},openings=
    const proxy=proxies&&ray.intersectObjects(proxies.children)[0];
    if(proxy&&proxy.distance<=1.5&&(!hit||proxy.distance<hit.distance-.001))hit=proxy;
    const opening=hit&&hit.distance<=1.5?openings.get(hit.object):null;
-   cachedAim=hit?{opening,pile:piles.has(hit.object.parent),id:hit.object.userData.furnitureId}:null;
+   let id=hit?.object.userData.furnitureId;
+   // Back panels are thin along their local X axis, even when folded flat.
+   if(id==='sofa-back')id=Math.abs(hit.face.normal.x)>.7?'sofa':'sofa-frame';
+   cachedAim=hit?{opening,pile:piles.has(hit.object.parent),id}:null;
    return cachedAim;
   },
   removePile(){

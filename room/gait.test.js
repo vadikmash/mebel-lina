@@ -156,3 +156,18 @@ test('the balcony door blocks walking only when closed and cannot swing through 
   for(let i=0;i<25;i++)stepWalk(walker,0,-.025,0,collision);
   assert(walker.z<-.4);
 });
+
+test('unfolding the sleeper extends the walkable surface and clears space for the player',()=>{
+ const collision=createWalkCollision();
+ const player={x:.4,z:3.97};
+ assert(collision.canStand(player.x,player.z));
+ assert(collision.toggleSofa(player,0));
+ assert(collision.canStand(player.x,player.z));
+ assert(!collision.canStand(.4,3.97));
+ assert.equal(collision.platformAt(.4,3.97)?.id,'sofa');
+ // Within reach of both surfaces, the taller desktop still blocks a walker on the sofa.
+ assert.equal(collision.platformAt(1.25,3.30)?.top,deskTop);
+ assert(!collision.canStand(1.25,3.30,collision.platformAt(.4,3.97).top));
+ assert(collision.toggleSofa(player,0));
+ assert(collision.canStand(.4,3.97));
+});

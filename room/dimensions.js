@@ -28,13 +28,18 @@ export const beds={
 for(const bed of Object.values(beds)){
  bed.id='bed';
  bed.action='Лечь на кровать';
+ bed.lying=true;
+ bed.restYaw=Math.PI;
  bed.x=bedWallEdge+bed.width/2;
  bed.z=bedFoot-bed.depth/2;
  bed.mattressDepth=2;
 }
 export const bookcase={x:-1.04,z:2.60,width:.99,depth:.32};
 // Footprints use room axes. The sofa faces across the room, so its arm-to-arm width runs along Z.
-export const couch={id:"sofa",top:.4505,action:"Сесть на диван",x:1.16,z:3.97,width:.80,depth:1.17};
+export const couch={id:"sofa",top:.4505,action:"Сесть на диван",restYaw:Math.PI/2,x:1.16,z:3.97,width:.80,depth:1.17};
+// Two pull-out sections extend towards the centre of the room (negative X).
+export const sofaTravel=1.266;
+export const openCouch={...couch,action:"Лечь на диван",lying:true,x:couch.x-sofaTravel/2,width:couch.width+sofaTravel};
 export const vacuum={x:1.35,z:4.72,width:.32,depth:.245};
 export const deskCenters=[.786,2.734];
 export const deskTop=.780;
