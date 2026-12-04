@@ -53,9 +53,9 @@ button:focus-visible,a:focus-visible,canvas:focus-visible{outline:2px solid #8a6
 .caption{padding:10px 14px;color:var(--muted);font-size:13px}
 .details section{padding:16px 17px}
 .details section+section{border-top:1px solid var(--line)}
-.rug-picker{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 11px 9px;color:var(--ink);font-size:13px}
-.rug-picker select{font:inherit;color:inherit;background:#fffaf1;border:1px solid #d5bbab;border-radius:6px;padding:5px 8px;max-width:100%}
-.rug-picker select:focus-visible{outline:2px solid #8a604b}
+.budget-kind{display:block;font-weight:600;margin-bottom:2px}
+#rug-choice{display:block;font:inherit;color:inherit;background:#fffaf1;border:1px solid #d5bbab;border-radius:6px;padding:5px 8px;width:100%;margin-top:7px}
+#rug-choice:focus-visible{outline:2px solid #8a604b}
 .budget-items{list-style:none;padding:0;margin:0;font-size:13px}
 .budget-items li{border-bottom:1px solid var(--line);padding:7px 0}
 .budget-total{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:9px 0 4px;font-weight:600}
@@ -77,7 +77,6 @@ small{font-size:12px;color:var(--muted);display:block}
    <div role="group" aria-label="Режим просмотра"><button data-view="overview" aria-pressed="true">Обзор</button><button data-view="plan" aria-pressed="false">План</button><button data-view="walk" aria-pressed="false">Прогулка</button></div>
    <div><button id="glazing" aria-pressed="false" title="Сдвинуть створки остекления">Створки балкона</button><button id="mode" aria-pressed="false">Вечерний свет</button><button id="fullscreen" aria-keyshortcuts="F">На весь экран</button><button id="save">Скачать GLB</button></div>
   </div>
-  <label class="rug-picker" for="rug-choice">Ковёр в рабочей зоне <select id="rug-choice" disabled></select></label>
   <div id="viewport"><p id="scene-status" role="status">Загружается 3D-квартира…</p><div id="walk-hud" hidden><button id="action" aria-keyshortcuts="E" hidden><kbd>E</kbd> <span id="action-text"></span></button><div id="walk-help"><p id="walk-hint">WASD · клик — захват мыши</p><button id="crouch" aria-pressed="false"><kbd>Ctrl</kbd> <span>Присесть</span></button></div></div><div id="plan-labels" aria-label="Помещения на плане" hidden></div></div>
   <div id="walk-controls" hidden>
    <div role="group" aria-label="Движение"><button data-move="left" aria-label="Влево">←</button><button data-move="forward" aria-label="Вперёд">↑</button><button data-move="back" aria-label="Назад">↓</button><button data-move="right" aria-label="Вправо">→</button></div>
@@ -92,8 +91,12 @@ small{font-size:12px;color:var(--muted);display:block}
  <aside class="details">
   <section aria-labelledby="budget-title">
    <h2 id="budget-title">Смета рабочей зоны</h2>
-   <ul id="budget-items" class="budget-items"><li id="budget-rug"></li></ul>
-   <small id="rug-details"></small>
+   <ul id="budget-items" class="budget-items"><li id="budget-rug">
+    <label class="budget-kind" for="rug-choice">Ковёр</label>
+    <a id="rug-link"></a>
+    <small id="rug-details"></small>
+    <select id="rug-choice" disabled></select>
+   </li></ul>
    <p class="budget-total">Итого <output id="budget-total" for="rug-choice" aria-live="polite"></output></p>
    <small>Цены на <time datetime="2026-12-04">4 декабря 2026</time>. Без доставки и сборки.</small>
   </section>

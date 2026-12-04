@@ -15,12 +15,12 @@ export const rugs=[
 ];
 
 const furniture=[
- {name:'СТИЛЬ Ивис СП-001',quantity:2,price:24600,
+ {kind:'Стол',name:'СТИЛЬ Ивис СП-001',quantity:2,price:24600,
   url:'https://www.21vek.by/office_desks/001_styl_10566912.html',
   priceSource:'https://mebio.by/katalog/detskaya/pismennyie-stolyi/stol-pismennyij-ivis-sp-001-dub-kraft-zolotoj-belyij-gladkij-mk-stil.html'},
- {name:'DUBOVIK · карамельный дуб',quantity:4,price:12746,
+ {kind:'Настенная полка',name:'DUBOVIK · карамельный дуб',quantity:4,price:12746,
   url:'https://ozon.by/product/polka-120h20h2-sm-tsvet-karamelnyy-dub-derevyannaya-nastennaya-pryamaya-dubovik-2970617067/?at=1i6s1XXNM1zHvg-lQprtBXaP3YZ28K04'},
- {name:'Кортекс-мебель Дельта-10',quantity:1,price:16000,
+ {kind:'Стеллаж',name:'Кортекс-мебель Дельта-10',quantity:1,price:16000,
   url:'https://www.21vek.by/storage_systems/1071x175_korteks_mebel.html'}
 ];
 const currency=new Intl.NumberFormat('ru-BY',{style:'currency',currency:'BYN',currencyDisplay:'code'});
@@ -39,11 +39,15 @@ export function setupBudget(onSelect){
  const select=document.getElementById('rug-choice');
  const list=document.getElementById('budget-items');
  const rugItem=document.getElementById('budget-rug');
+ const rugLink=document.getElementById('rug-link');
  const rugDetails=document.getElementById('rug-details');
  const total=document.getElementById('budget-total');
  for(const item of furniture){
   const row=document.createElement('li');
-  row.append(link(item.name,item.url));
+  const kind=document.createElement('strong');
+  kind.className='budget-kind';
+  kind.textContent=item.kind;
+  row.append(kind,link(item.name,item.url));
   const price=document.createElement('small');
   price.textContent=item.quantity+' × '+money(item.price)+' = '+money(item.quantity*item.price);
   if(item.priceSource)price.append(' · ',link('цена Mebio',item.priceSource));
@@ -56,7 +60,8 @@ export function setupBudget(onSelect){
  function update(){
   const index=select.selectedIndex;
   const rug=rugs[index];
-  rugItem.replaceChildren(link(rug.name,rug.url),' · '+money(rug.price));
+  rugLink.textContent=rug.name;
+  rugLink.href=rug.url;
   rugDetails.textContent=rugSize(rug)+' · '+rug.description;
   total.textContent=money(furnitureTotal+rug.price);
   onSelect(rug,index);
