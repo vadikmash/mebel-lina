@@ -1,4 +1,4 @@
-import {sharedFloor,fitsStairwell,floorElevation,entryDoor,ground,farWall} from './stair-layout.js';
+import {sharedFloor,fitsStairwell,floorElevation,streetDoors,ground,farWall} from './stair-layout.js';
 import {beds,chairWallOffset,width,bookcase,couch,openCouch,vacuum,deskCenters,deskTop,chairSeat,rack,onLivingRug,balcony,balconyCeiling,balconyDepth,doors,walkDoors,doorJambWidth,doorLeaf,height,rooms,spawn,walls,woodDoorHandle} from './dimensions.js';
 
 import {createGait} from './gait.js';
@@ -133,14 +133,14 @@ export function createWalkCollision({doors:doorStates,sofaOpen=false}={}){
    const next=floorElevation(x,z,elevation);
    if(Math.abs(next-elevation)>.23||!fitsStairwell(x,z,elevation,radius))return false;
    if(sharedFloor(x,z)){
-    if(Math.abs(next-ground)<.3&&leaves.get(entryDoor).parts.some(part=>touchesWall(x,z,part)))return false;
+    if(Math.abs(next-ground)<.3&&streetDoors.some(door=>leaves.get(door).parts.some(part=>touchesWall(x,z,part))))return false;
     if(Math.abs(next)>.3)return true;
    }
    if(touchesWall(x,z,bedHeads[bedId]))return false;
    if((platformAt(x,z)?.top??0)>Math.max(0,feet))return false;
    if(!floorAt(x,z)||obstacles.some(wall=>touchesWall(x,z,wall)))return false;
    if(fixedFixtures.some(fixture=>fixture.bottom+1e-6<head&&touchesWall(x,z,fixture)))return false;
-   for(const [door,{parts}] of leaves)if(door!==entryDoor&&parts.some(part=>touchesWall(x,z,part)))return false;
+   for(const [door,{parts}] of leaves)if(!streetDoors.includes(door)&&parts.some(part=>touchesWall(x,z,part)))return false;
    return true;
   },
   isOpen(door){return leaves.get(door).angle!==0},
@@ -404,7 +404,7 @@ export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>fa
  }
  function focus(){
   const hit=aim();
-  const needsKey=hit?.opening===entryDoor&&position.z>farWall&&!collision.isOpen(entryDoor);
+  const needsKey=streetDoors.includes(hit?.opening)&&position.z>farWall&&!collision.isOpen(hit.opening);
   const sofaFrame=hit?.id==='sofa-frame';
   const item=collision.platformFor(sofaFrame?couch.id:hit?.id);
   const close=item&&canReach(item);

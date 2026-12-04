@@ -37,7 +37,7 @@ export function windowView(batch){
   finish('#587487','#e0bc79')
  ];
  const lawn=finish('#829472','#2e4544');
- box(lawn,0,-8.25,28,140,.4,92,street);
+ box(lawn,0,-8.25,8,140,.4,106,street);
  // Lower floors beneath the player's apartment occlude the rear walkway.
  box(side,-1.85,ground/2-streetLift,-2.84,7.8,-ground,5.68,street);
  addStreetLayout(street,box,finish);

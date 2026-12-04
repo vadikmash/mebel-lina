@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {doors,spawn} from './dimensions.js';
 import {createWalkCollision,stepWalk} from './walk.js';
-import {entryDoor,ground,storey,axis,farWall,levels} from './stair-layout.js';
+import {entryDoor,ground,storey,axis,farWall,levels,sections,sideWalk} from './stair-layout.js';
 
 test('walk from apartment 24 to the street and return through both doors',()=>{
  const collision=createWalkCollision(),p={...spawn};
@@ -41,4 +41,22 @@ test('walk from apartment 24 to the street and return through both doors',()=>{
   walkTo(left,turn);walkTo(right,turn);walkTo(right,landing);walkTo(left,landing);
  }
  walkTo(spawn.x,landing);walkTo(spawn.x,spawn.z);
+});
+
+test('all three intercom doors lead to separate stairwells from the shared courtyard',()=>{
+ const collision=createWalkCollision();
+ for(const {door,offset} of sections){
+  const x=axis+offset;
+  const p={x,z:farWall+1.75,elevation:ground};
+  assert(!collision.canStand(x,farWall,0,1.8,ground));
+  assert.equal(collision.toggleDoor(door,p),door.angle);
+  for(let i=0;i<100;i++)stepWalk(p,0,-.025,0,collision);
+  assert(p.z<farWall-.7);
+  assert.equal(p.elevation,ground);
+  for(let i=0;i<120;i++)stepWalk(p,0,.025,0,collision);
+  assert(p.z>farWall+2);
+  assert.equal(collision.toggleDoor(door,p),0);
+ }
+ for(let x=-sideWalk;x<=sideWalk;x+=.12)
+  assert(collision.canStand(x,13.2,0,1.8,ground));
 });

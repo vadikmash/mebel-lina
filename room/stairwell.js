@@ -3,10 +3,11 @@ import {box,group,mat,mesh,rod,texture} from './furniture.js';
 import {entryDoor,axis,farWall,ground,landingEnd,leftEnd,levels,nearWall,rightEnd,risers,storey,tread,turnStart} from './stair-layout.js';
 import {doorLeaf} from './dimensions.js';
 
-export function makeStairwell(batch){
+export function makeStairwell(batch,section){
  const shell=new T.Group();
- const enamel=mat('Масляная краска','#5e9fb7'),lime=mat('Побелка','#e5dfcb');
- const concrete=mat('Мозаичный бетон','#aaa398'),trim=mat('Окантовка ступеней','#ccc3af');
+ const first=17+section.index*16;
+ const enamel=mat('Масляная краска','#96b4a4'),lime=mat('Побелка','#e5dfcb');
+ const concrete=mat('Мозаичный бетон','#8c9193'),trim=mat('Окантовка ступеней','#ccc3af');
  concrete.map=texture(256,256,(ctx,w,h)=>{
   ctx.fillStyle='#dedbd4';ctx.fillRect(0,0,w,h);
   let seed=5;
@@ -17,7 +18,7 @@ export function makeStairwell(batch){
   }
  });
  concrete.map.wrapS=concrete.map.wrapT=T.RepeatWrapping;
- const iron=mat('Крашеная сталь','#395663'),wood=mat('Поручень','#79503a');
+ const iron=mat('Крашеная сталь','#395663'),wood=mat('Поручень','#4f5250');
  const slab=mat('Дерматин','#624237'),steel=mat('Сталь','#78827c');
  const lamp=mat('Матовое стекло','#fff5cd');lamp.emissive.set('#efcea2');
  const width=rightEnd-leftEnd;
@@ -33,13 +34,13 @@ export function makeStairwell(batch){
   face.position.set(x,y,z);face.rotation.y=angle;parent.add(face);
  }
  const frameWood=mat('Окрашенная столярка','#dbdacc');
- const baseboard=mat('Плинтус','#507f91');
+ const baseboard=mat('Плинтус','#505956');
  const rail=mat('Сталь ограждения','#416573');
  const asphalt=mat('Асфальт','#888989');
- const brick=mat('Силикатный кирпич','#ddd5bd');
+ const brick=mat('Силикатный кирпич','#e1e7eb');
  brick.map=texture(512,256,(c,w,h)=>{
-  c.fillStyle='#a79f8d';c.fillRect(0,0,w,h);
-  const tones=['#dcd7c6','#c9c4af','#d3cdb9','#ded7c3','#c6bdab'];
+  c.fillStyle='#aab0b3';c.fillRect(0,0,w,h);
+  const tones=['#d3d8dc','#d0d5da','#d5d9dd','#dce0e1','#cdd1d6'];
   for(let row=0;row<8;row++)for(let col=-1;col<5;col++){
    c.fillStyle=tones[Math.abs(row*17+col*13+row*col)%tones.length];
    c.fillRect(col*128+(row%2)*64+2,row*32+2,125,29);
@@ -107,7 +108,7 @@ export function makeStairwell(batch){
  for(const x of [leftEnd-.065,rightEnd+.065])block('Оштукатуренная стена',x,(top+ground)/2,
   (nearWall+farWall)/2,.25,top-ground,farWall-nearWall,lime);
  for(const [i,y] of levels.entries()){
-  const n=17+4*i;
+  const n=first+4*i;
   landing(nearWall,landingEnd,y);
   landing(turnStart,farWall,y-storey/2);
   flight(true,y);
@@ -122,11 +123,11 @@ export function makeStairwell(batch){
    sidePaint(x,turnStart,farWall,y-storey/2,y-storey/2);
   }
   // The actual apartment leaf opens through the back wall on floor two.
-  for(const [a,b] of y===0?[[leftEnd,-5.34],[-4.47,rightEnd]]:[[leftEnd,rightEnd]]){
+  for(const [a,b] of y===0&&section.index===0?[[leftEnd,-5.34],[-4.47,rightEnd]]:[[leftEnd,rightEnd]]){
    block('Стена площадки',(a+b)/2,y+storey/2,nearWall-.05,b-a,storey,.12,lime);
    block('Панель',(a+b)/2,y+.68,nearWall+.014,b-a,1.36,.008,enamel);
   }
-  if(y===0){
+  if(y===0&&section.index===0){
    block('Перемычка',-4.905,y+2.40,nearWall-.05,.87,.60,.12,lime);
    sign(shell,'24',-4.905,2.20,nearWall+.019,.14,.08);
   }else door(n+3,-4.905,nearWall+.026,y,0);
@@ -156,18 +157,46 @@ export function makeStairwell(batch){
  }
  facade(wl,wr,last,top-last);
  // Continue the brick facade on both sides of the stairwell. Recess each window.
- const pane=mat('Оконное стекло','#677e87',.22,.26);
+ const glass=['#73828a','#8e9798','#6f7a7f','#abb2af'].map(color=>mat('Оконное стекло',color,.35,.17));
+ const balconyPaint=[mat('Серая облицовка балкона','#8d989a'),mat('Выцветшая эмаль','#90a5af')];
+ const plinth=mat('Цементный цоколь','#666b6b');
+ function windowBay(cx,y,z,outward,w=1.24){
+  const h=1.35;
+  block('Оконная коробка',cx,y+1.505,z,w,h,.064,frameWood);
+  for(const side of [-1,1]){
+   const id=Math.abs(Math.round(cx*3+y*4)+side+section.index)%glass.length;
+   block('Стекло',cx+side*w*.237,y+1.505,z+outward*.038,w*.43,h-.10,.009,glass[id]);
+  }
+  block('Форточка',cx-w*.237,y+1.81,z+outward*.048,w*.44,.032,.018,frameWood);
+  block('Отлив',cx,y+.83,z+outward*.13,w+.09,.048,.29,steel);
+ }
+ function balconyBay(cx,y,variant){
+  const z=farWall+.48;
+  block('Балконная плита',cx,y+.04,z+.45,2.25,.13,1.02,concrete);
+  block('Экран балкона',cx,y+.52,z+.93,2.22,.84,.042,balconyPaint[variant%2]);
+  for(const side of [-1,1]){
+   block('Боковина',cx+side*1.1,y+.52,z+.46,.04,.84,.93,balconyPaint[variant%2]);
+   block('Боковой поручень',cx+side*1.1,y+1.01,z+.46,.035,.045,.93,rail);
+  }
+  block('Поручень',cx,y+1.01,z+.93,2.26,.045,.045,rail);
+  if(variant%3!==0){
+   for(const dx of [-1.08,-.36,.36,1.08])block('Балконная рама',cx+dx,y+1.70,z+.91,.042,1.42,.045,frameWood);
+   block('Верх рамы',cx,y+2.42,z+.91,2.2,.045,.055,frameWood);
+   block('Балконный козырёк',cx,y+2.47,z+.46,2.29,.055,1.03,steel);
+  }
+ }
  for(const [a,b] of [[-10,leftEnd],[rightEnd,9.85]]){
   const bays=Math.max(2,Math.round((b-a)/2.65)),bay=(b-a)/bays;
   facade(a,b,ground,levels[0]-ground);
+  block('Цоколь',(a+b)/2,ground+.23,farWall+.517,b-a,.46,.033,plinth);
   for(const y of levels){
    facade(a,b,y,.83);facade(a,b,y+2.18,storey-2.18);
    for(let i=0;i<bays;i++){
     const cx=a+(i+.5)*bay;
     facade(cx-bay/2,cx-.62,y+.83,1.35);facade(cx+.62,cx+bay/2,y+.83,1.35);
-    block('Окно квартиры',cx,y+1.505,farWall+.25,1.24,1.35,.055,pane);
-    block('Рама',cx,y+1.505,farWall+.31,.055,1.35,.055,frameWood);
-    block('Отлив',cx,y+.83,farWall+.45,1.33,.048,.22,steel);
+    windowBay(cx,y,farWall+.25,1);
+    if(i===bays-2&&bays>3&&y>=0)balconyBay(cx,y,Math.round(y/storey)+section.index+2);
+
    }
   }
  }
@@ -178,16 +207,25 @@ export function makeStairwell(batch){
   masonry(x,(ground+top)/2,farWall/2,.32,top-ground,farWall);
   // Upper and lower apartments enclose the existing second-floor cutaway.
   masonry((a+b)/2,storey+(top-storey)/2,.12,b-a,top-storey,.24);
+  const bays=Math.round((b-a)/2.65);
+  for(let i=0;i<bays;i++)for(const y of levels){
+   const cx=a+(i+.5)*(b-a)/bays;
+   if(y!==0||section.index!==0||cx<-5.8||cx>2.3)windowBay(cx,y,-.021,-1);
+  }
+  if(section.index!==0)masonry((a+b)/2,storey/2,.12,b-a,storey,.24);
   masonry((a+b)/2,ground/2,.12,b-a,-ground,.24);
  }
+ block('Карниз',-.075,top+.11,farWall+.24,19.85,.17,.76,concrete);
+ for(const x of [-7.8,5.8])masonry(x,top+.58,farWall*.56,.78,1.13,.53);
  block('Козырёк',doorX,lintel+.18,farWall+.95,2.06,.14,1.78,concrete);
- block('Тротуар у подъезда',0,ground-.084,(farWall+14)/2,25,.16,14-farWall,asphalt);
- sign(shell,'КВ. 17–32',doorX,lintel+.10,farWall+.515,.48,.12);
+ block('Тротуар у подъезда',-.075,ground-.084,(farWall+14)/2,19.85,.16,14-farWall,asphalt);
+ sign(shell,'ПОДЪЕЗД '+(section.index+2),doorX+.99,ground+1.77,farWall+.516,.47,.13);
+ sign(shell,'КВ. '+first+'–'+(first+15),doorX,lintel+.10,farWall+.515,.48,.12);
  for(let i=0;i<16;i++){
   const z=turnStart+.25+(i%4)*.24,y=ground+1.63-Math.floor(i/4)*.245;
   block('Почтовый ящик',leftEnd+.14,y,z,.15,.235,.23,steel);
   block('Щель для писем',leftEnd+.217,y+.06,z,.009,.021,.18,iron);
-  sign(shell,String(i+17),leftEnd+.218,y-.035,z,.072,.037,Math.PI/2);
+  sign(shell,String(i+first),leftEnd+.218,y-.035,z,.072,.037,Math.PI/2);
  }
  shell.updateMatrixWorld(true);
  const display=batch(shell);
@@ -211,5 +249,6 @@ export function makeStairwell(batch){
   sign(panel,'123456789С0В'[i],x,y,.037,.029,.022);
  }
  box(panel,'Считыватель ключа',0,-.116,.026,.067,.039,.018,iron);
+ display.position.x=section.offset;
  return {display,leaf,panel,rotate(angle){leaf.rotation.y=-angle}};
 }
