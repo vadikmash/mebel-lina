@@ -5,13 +5,14 @@ export function furniturePicker({canvas,world,camera,objects,budget,isWalking,on
  const menu=document.querySelector('#item-menu');
  const choices=menu.querySelector('#item-options');
  const pointer=new Vector2(),center=new Vector2();
- const ray=new Raycaster();
+ const ray=new Raycaster(undefined,undefined,0,2.4);
  const meshes=[];
  const kinds=new Map();
  for(const [kind,roots] of Object.entries(objects)){
   for(const root of roots)kinds.set(root,kind);
  }
  let inside=false,hovered,opened,restoreLock=false,frame=0;
+ let previewValue,anchor;
  function describe(panel,kind){
   const item=budget.describe(kind);
   for(const [selector,text] of [['.item-kind',item.kind],['.item-name',item.name],['.item-detail',item.details]]){
@@ -39,7 +40,8 @@ export function furniturePicker({canvas,world,camera,objects,budget,isWalking,on
    card.hidden=!kind;
    if(kind){
     describe(card,kind);
-    card.querySelector('.item-shortcut').textContent=budget.selector(kind)?'ПКМ · Выбрать вариант':'ПКМ · Карточка предмета';
+    const count=budget.selector(kind)?.options.length??1;
+    card.querySelector('.item-shortcut').textContent=count>1?'ПКМ · Выбрать из '+count+' вариантов':'Единственный вариант';
    }
   }
   return kind;
@@ -63,8 +65,26 @@ export function furniturePicker({canvas,world,camera,objects,budget,isWalking,on
  });
  canvas.addEventListener('pointerleave',()=>{inside=false;schedule()});
  document.addEventListener('pointerlockchange',()=>{inside=false;schedule()});
+ function preview(value){
+  if(value===previewValue)return;
+  previewValue=value;
+  budget.preview(opened,value);
+ }
+ function positionMenu(){
+  if(!opened)return;
+  const bounds=canvas.getBoundingClientRect();
+  const x=anchor.x*bounds.width,y=anchor.y*bounds.height;
+  function fit(point,size,limit){
+   const after=point+10,before=point-size-10;
+   return Math.max(6,Math.min(after+size<=limit-6?after:before,limit-size-6));
+  }
+  menu.style.left=fit(x,menu.offsetWidth,bounds.width)+'px';
+  menu.style.top=fit(y,menu.offsetHeight,bounds.height)+'px';
+ }
+ new ResizeObserver(positionMenu).observe(canvas);
  function close(){
   if(!opened)return;
+  preview(budget.selector(opened).value);
   opened=hovered=undefined;
   menu.hidden=card.hidden=true;
   canvas.focus({preventScroll:true});
@@ -77,25 +97,28 @@ export function furniturePicker({canvas,world,camera,objects,budget,isWalking,on
   if(opened)return;
   locate(event);
   const kind=refresh();
-  if(!kind)return;
+  const select=budget.selector(kind);
+  if(!select||select.options.length<2)return;
   opened=kind;
   restoreLock=document.pointerLockElement===canvas;
+  anchor=restoreLock?{x:.5,y:.5}:{x:(pointer.x+1)/2,y:(1-pointer.y)/2};
+  previewValue=select.value;
   onOpen();
   if(restoreLock)document.exitPointerLock();
   card.hidden=true;
-  const item=describe(menu,kind);
-  menu.querySelector('.item-note').textContent=item.note??'';
-  const select=budget.selector(kind);
-  choices.hidden=!select;
+  menu.querySelector('.item-name').textContent=budget.describe(kind).kind;
   choices.replaceChildren();
-  for(const option of select?.options??[]){
+  for(const option of select.options){
    const button=document.createElement('button');
    button.textContent=option.textContent;
    button.setAttribute('aria-pressed',String(option.selected));
+   button.onpointerenter=()=>preview(option.value);
+   button.onfocus=()=>preview(option.value);
    button.onclick=()=>{budget.choose(kind,option.value);close()};
    choices.append(button);
   }
   menu.hidden=false;
+  positionMenu();
   (choices.querySelector('[aria-pressed=true]')??menu.querySelector('button')).focus({preventScroll:true});
   onChange();
  }

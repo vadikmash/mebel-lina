@@ -136,7 +136,7 @@ try{
  const {slot,models}=model.bedModels;
  const bedDisplays=Object.fromEntries(Object.entries(models).map(([id,bed])=>[id,batch(bed)]));
  const bedDisplay=new T.Group();
- let selectedBed='original';
+ let selectedBed='original',committedBed=selectedBed;
  slot.clear();
  slot.add(models[selectedBed]);
  bedDisplay.add(bedDisplays[selectedBed]);
@@ -511,7 +511,7 @@ try{
  new ResizeObserver(resize).observe(viewport);
  renderer.shadowMap.needsUpdate=true;
  resize();setView('overview');
- const budget=setupBudget(({rug,rugIndex,shelf,bedId})=>{
+ const budget=setupBudget(({rug,rugIndex,shelf,bedId,preview})=>{
   selectedRug=rug;
   const {group,surface,edge}=model.rug;
   group.name='Ковёр '+rug.name;
@@ -546,7 +546,11 @@ try{
   }
   renderer.shadowMap.needsUpdate=true;
   actions.invalidateAim();
-  if(bedChanged)movement.selectBed(bedId);
+  if(!preview&&committedBed!==bedId){
+   committedBed=bedId;
+   movement.selectBed(bedId);
+  }
+  if(preview)paint();
  },highlightPurchase);
  picker=furniturePicker({canvas,world,camera:walkCamera,objects:{...purchaseObjects,rug:[rugDisplay]},budget,
   isWalking:()=>view==='walk',onChange:paint,onOpen:()=>movement.pause(true),

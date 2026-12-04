@@ -131,6 +131,12 @@ export function setupBudget(onSelect,onHighlight){
   row.addEventListener('focusin',event=>{focused=keyboard&&event.target.matches(':focus-visible')?row:null;highlight()});
   row.addEventListener('focusout',event=>{if(!row.contains(event.relatedTarget)){focused=null;highlight()}});
  }
+ function render(kind,value,preview=false){
+  const rugIndex=kind==='rug'?Number(value):rugSelect.selectedIndex;
+  const shelfIndex=kind==='shelf'?Number(value):shelfSelect.selectedIndex;
+  const bedId=kind==='bed'?value:bedSelect.value;
+  onSelect({rug:rugs[rugIndex],rugIndex,shelf:shelves[shelfIndex],bedId,preview});
+ }
  function update(){
   const index=rugSelect.selectedIndex,rug=rugs[index],shelf=shelves[shelfSelect.selectedIndex];
   for(const [row,item] of [[rugRow,rug],[shelfRow,shelf]]){
@@ -151,7 +157,7 @@ export function setupBudget(onSelect,onHighlight){
    +(bedId==='kassiopeya'?' · цена для 180 × 200 уточняется':'');
   totalLabel.textContent=bedId==='kassiopeya'?'Итого без кровати':'Итого';
   total.textContent=money(furnitureTotal+4*shelf.price+rug.price);
-  onSelect({rug,rugIndex:index,shelf,bedId});
+  render();
   highlight();
  }
  update();
@@ -173,6 +179,7 @@ export function setupBudget(onSelect,onHighlight){
    return {kind:item.kind,name:item.name,details:size+' см · '+money(item.price)};
   },
   selector:kind=>selectors[kind],
+  preview(kind,value){render(kind,value,true)},
   choose(kind,value){
    selectors[kind].value=value;
    update();

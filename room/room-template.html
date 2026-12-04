@@ -70,7 +70,10 @@ small{font-size:12px;color:var(--muted);display:block}
 .item-name{display:block;font:normal 21px/1.18 Georgia,serif;margin:4px 0 6px}
 .item-detail,.item-note{font-size:13px;color:var(--muted)}
 .item-shortcut{display:block;font-size:12px;margin-top:8px}
-#item-menu{display:flex;flex-direction:column;max-height:calc(100% - 32px)}
+#item-menu{right:auto;bottom:auto;display:flex;flex-direction:column;width:min(292px,calc(100% - 12px));max-height:min(310px,calc(100% - 12px));padding:12px;background:rgba(255,249,238,.74);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-color:#fff9}
+#item-menu .item-name{font-size:19px;margin-top:0}
+#item-menu .item-note{font-size:12px}
+#item-options button:hover,#item-options button:focus-visible{background:#fffaf0b8}
 #item-menu header{margin:0;padding-right:25px}
 #item-menu .item-note{margin-top:5px}
 #item-close{position:absolute;right:8px;top:8px;font-size:20px;line-height:1}
@@ -89,7 +92,7 @@ small{font-size:12px;color:var(--muted);display:block}
    <div><button id="glazing" aria-pressed="false" title="Сдвинуть створки остекления">Створки балкона</button><button id="mode" aria-pressed="false">Вечерний свет</button><button id="fullscreen" aria-keyshortcuts="F">На весь экран</button><button id="save">Скачать GLB</button></div>
   </div>
   <div id="viewport"><p id="scene-status" role="status"><a href="../dist/index.html">Открыть 3D-квартиру</a>. Если сборки ещё нет, выполните <code>npm run build</code> в папке проекта.</p><p id="walk-hint" role="status" hidden></p><div id="item-card" hidden><span class="item-kind"></span><strong class="item-name"></strong><p class="item-detail"></p><span class="item-shortcut"></span></div>
-   <section id="item-menu" role="dialog" aria-labelledby="item-name" hidden><button id="item-close" aria-label="Закрыть">×</button><header><span class="item-kind"></span><h2 class="item-name" id="item-name"></h2><p class="item-detail"></p><p class="item-note"></p></header><div id="item-options" aria-label="Варианты"></div></section>
+   <section id="item-menu" role="dialog" aria-labelledby="item-name" hidden><button id="item-close" aria-label="Закрыть">×</button><header><h2 class="item-name" id="item-name"></h2><p class="item-note">Наведите для примерки. Клик — выбрать, Esc — отменить.</p></header><div id="item-options" aria-label="Варианты"></div></section>
    <div id="plan-labels" aria-label="Помещения на плане" hidden></div></div>
   <div id="walk-controls" hidden>
    <div role="group" aria-label="Движение"><button data-move="left" aria-label="Влево">←</button><button data-move="forward" aria-label="Вперёд">↑</button><button data-move="back" aria-label="Назад">↓</button><button data-move="right" aria-label="Вправо">→</button></div>
@@ -102,7 +105,7 @@ small{font-size:12px;color:var(--muted);display:block}
   <div class="caption"><strong>Управление в прогулке</strong>
    <p>W/S — вперёд и назад, A/D — влево и вправо. Стрелки дублируют движение. Удерживайте Shift, чтобы ускориться, или Ctrl, чтобы присесть. Пробел — прыжок. Чтобы запрыгнуть на мебель, двигайтесь к ней во время прыжка. E открывает и закрывает дверь или створки балкона под прицелом.</p>
    <p>Наведите прицел на кресло или диван и нажмите E, чтобы сесть, либо на кровать, чтобы лечь. Повторное E — встать. H — оставить кучу под собой. Чтобы убрать её, наведите на неё прицел и нажмите E.</p>
-   <p>Наведите курсор или прицел на предмет из сметы. Правая кнопка мыши открывает его карточку и доступные варианты. Клик по сцене включает обзор мышью. F — полный экран, Esc — освободить мышь или выйти из прогулки. На сенсорном экране поворачивайте камеру перетаскиванием и используйте кнопки под сценой. Кнопка «Звук» управляет шагами и звуковыми эффектами.</p>
+   <p>Наведите курсор или прицел на предмет из сметы. Подойдите ближе. Если у предмета есть варианты, нажмите правую кнопку мыши для примерки. Клик по сцене включает обзор мышью. F — полный экран, Esc — освободить мышь или выйти из прогулки. На сенсорном экране поворачивайте камеру перетаскиванием и используйте кнопки под сценой. Кнопка «Звук» управляет шагами и звуковыми эффектами.</p>
    <span id="walk-feedback" role="status"></span> <span id="export-status" role="status"></span></div>
  </section>
  <aside class="details">
