@@ -1,4 +1,4 @@
-import {beds,chairWallOffset,width,bookcase,couch,vacuum,deskCenters,deskTop,chairSeat,rackCenter,onLivingRug,balcony,balconyCeiling,balconyDepth,walkDoors,doorLeaf,height,rooms,spawn,walls} from './dimensions.js';
+import {beds,chairWallOffset,width,bookcase,couch,openCouch,vacuum,deskCenters,deskTop,chairSeat,rackCenter,onLivingRug,balcony,balconyCeiling,balconyDepth,walkDoors,doorLeaf,height,rooms,spawn,walls} from './dimensions.js';
 
 import {createGait} from './gait.js';
 
@@ -56,8 +56,11 @@ function doorCollider(door,angle){
 }
 
 export function createWalkCollision(){
+ let sofaOpen=false;
+ const extended=platform(openCouch);
  let bedId='original';
  function platformAt(x,z){
+  if(sofaOpen&&touchesWall(x,z,extended))return openCouch;
   return platformsByBed[bedId].find(platform=>touchesWall(x,z,platform))?.item;
  }
  const leaves=new Map(walkDoors.map(door=>{
@@ -68,7 +71,19 @@ export function createWalkCollision(){
  return {
   setBed(id){bedId=id},
   platformAt,
-  platformFor(id){return platformsByBed[bedId].find(({item})=>item.id===id)?.item},
+  sofaIsOpen(){return sofaOpen},
+  toggleSofa(position,feet){
+   // Step clear of the pull-out section if operating it from directly in front.
+   if(!sofaOpen&&feet<couch.top&&touchesWall(position.x,position.z,extended)){
+    const clearX=openCouch.x-openCouch.width/2-radius-.01;
+    for(let x=position.x;x>clearX;x-=.04)if(!this.canStand(x,position.z,feet))return false;
+    if(!this.canStand(clearX,position.z,feet))return false;
+    position.x=clearX;
+   }
+   sofaOpen=!sofaOpen;
+   return true;
+  },
+  platformFor(id){if(sofaOpen&&id===couch.id)return openCouch;return platformsByBed[bedId].find(({item})=>item.id===id)?.item},
   canStand(x,z,feet=0){
    const head=bedHeads[bedId];
    if(head&&touchesWall(x,z,head))return false;
@@ -103,7 +118,7 @@ export function stepWalk(position,dx,dz,feet=0,collision=defaultCollision){
  if(collision.canStand(position.x,position.z+dz,feet))position.z+=dz;
 }
 
-export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,collision=defaultCollision,onDoorChange,onExit,onLockChange,placePile,removePile,aim,onHint,onCrouchChange=()=>{}}){
+export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,collision=defaultCollision,onDoorChange,onSofaChange,onExit,onLockChange,placePile,removePile,aim,onHint,onCrouchChange=()=>{}}){
  const activeKeys=new Set();
  const movementKeys=new Map([
   ['KeyW','forward'],['ArrowUp','forward'],['KeyS','back'],['ArrowDown','back'],
@@ -144,7 +159,7 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
   syncCrouch();
  }
  function cameraHeight(){
-  if(standingPose)return standingPose.item.top+(standingPose.item.id==='bed'?.17:.76);
+  if(standingPose)return standingPose.item.top+(standingPose.item.lying?.17:.76);
   const standingEye=eyeLevel-crouchOffset;
   // Feet tuck up more than the head rises. Keep that ratio constant throughout the arc.
   const headTravel=Math.min(.45,(ceiling-.10-standingEye)/(ceiling-.60));
@@ -171,7 +186,7 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
   const elapsed=last===null?0:Math.min((time-last)/1000,.5);
   last=time;
   if(time>=nextHint){
-   const {pile,item,opening}=focus();
+   const {pile,item,opening,sofaFrame}=focus();
    let message='';
    if(opening!==blockedDoor)blockedDoor=null;
    if(pile)message='E — убрать кучу';
@@ -181,6 +196,7 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
     else if(opening.kind==='glazing')message=opening.prompt();
     else message=collision.isOpen(opening)?'E — закрыть дверь':'E — открыть дверь';
    }
+   else if(sofaFrame&&!airborne)message=collision.sofaIsOpen()?'E — сложить диван':'E — разложить диван';
    else if(item&&!airborne){
     if(item.action)message='E — '+item.action.toLowerCase();
    }
@@ -263,10 +279,11 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
  }
  function focus(){
   const hit=aim();
-  const item=collision.platformFor(hit?.id);
+  const sofaFrame=hit?.id==='sofa-frame';
+  const item=collision.platformFor(sofaFrame?couch.id:hit?.id);
   const close=item&&Math.hypot(Math.max(0,Math.abs(position.x-item.x)-item.width/2),
    Math.max(0,Math.abs(position.z-item.z)-item.depth/2))<=1.05;
-  return {opening:hit?.opening,pile:hit?.pile,item:close?item:null};
+  return {sofaFrame:close&&sofaFrame,opening:hit?.opening,pile:hit?.pile,item:close?item:null};
  }
  function interact(){
   if(!running)return;
@@ -291,14 +308,24 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
     }
     return;
    }
+   if(target.sofaFrame){
+    if(collision.toggleSofa(position,feet)){
+     camera.position.x=position.x;
+     camera.position.z=position.z;
+     velocityX=velocityZ=0;
+     onSofaChange(collision.sofaIsOpen());
+    }
+    return;
+   }
    const item=target.item??collision.platformAt(position.x,position.z);
    if(!item?.action)return;
    standingPose={yaw,pitch,item};
    setCrouched(false);
    velocityX=velocityZ=roll=0;
-   yaw=item.id==='bed'?Math.PI:item===couch?Math.PI/2:-Math.PI/2;
-   pitch=item.id==='bed'?.45:-.08;
-   camera.position.set(item.x,cameraHeight(),item.z-(item.id==='bed'?.66:0));
+   yaw=item.restYaw??-Math.PI/2;
+   pitch=item.lying?.45:-.08;
+   const headOffset=item.lying?.66:0;
+   camera.position.set(item.x+Math.sin(yaw)*headOffset,cameraHeight(),item.z+Math.cos(yaw)*headOffset);
   }
   look();
   paint();
