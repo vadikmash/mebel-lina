@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createGait} from './gait.js';
-import {canStand,stepWalk} from './walk.js';
-import {balconyDoor,length,spawn,width} from './dimensions.js';
+import {canStand,createWalkCollision,stepWalk} from './walk.js';
+import {balconyDoor,balconyDoorLeaf,length,spawn,width} from './dimensions.js';
 
 test('footfalls follow walked distance and quiet down when standing still',()=>{
   const gait=createGait();
@@ -90,4 +90,20 @@ test('walking stops at partitions, closet fronts, glazing and the entrance',()=>
   const living={x:-.9,z:3.26};
   walk(living,-.025,0,80);
   assert(living.x>-1.45);
+});
+
+
+test('the balcony door blocks walking only when closed and cannot swing through the player',()=>{
+  const collision=createWalkCollision();
+  const x=(balconyDoor.left+balconyDoor.right)/2;
+  const walker={x,z:.38};
+  assert(collision.isOpen(balconyDoorLeaf));
+  assert.equal(collision.toggleDoor(balconyDoorLeaf,{x:x+.15,z:-.15}),null);
+  assert(collision.isOpen(balconyDoorLeaf));
+  assert.equal(collision.toggleDoor(balconyDoorLeaf,walker),0);
+  for(let i=0;i<60;i++)stepWalk(walker,0,-.025,collision);
+  assert(walker.z>.15);
+  assert.equal(collision.toggleDoor(balconyDoorLeaf,walker),balconyDoorLeaf.angle);
+  for(let i=0;i<25;i++)stepWalk(walker,0,-.025,collision);
+  assert(walker.z<-.4);
 });

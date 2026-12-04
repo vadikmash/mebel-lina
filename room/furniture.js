@@ -140,7 +140,7 @@ function artwork(g,x,y,z,w,h,variant,angle=0){
 }
 function chair(root,x,z,m,woodLegs){
  const g=group(root,'Мягкое кресло',x,.006,z);g.rotation.y=woodLegs?-.13:.17;
- const seat=box(g,'Сиденье',0,.46,0,.47,.105,.43,m,.059);
+ box(g,'Сиденье',0,.46,0,.47,.105,.43,m,.059);
  const back=box(g,'Мягкая спинка',0,.672,.203,.495,.407,.105,m,.049);back.rotation.x=.13;
  for(const x of [-.21,.21]) {
   const arm=box(g,'Подлокотник',x,.572,.087,.078,.18,.296,m,.037);arm.rotation.x=-.14;
@@ -152,6 +152,7 @@ function chair(root,x,z,m,woodLegs){
    rod(g,'Луч крестовины',[0,.10,0],[ex,.035,ez],.014,metal);
    sphere(g,'Ролик',ex,.024,ez,.025,.024,.021,metal)}
  }
+ return g;
 }
 function lamp(g,x,y,z,m){
  lathe(g,'Основание лампы',x,y,z,[[0,0],[.076,0],[.074,.016],[.045,.024],[0,.025]],m);
@@ -211,6 +212,7 @@ function rug(root){
  surface.rotation.x=-Math.PI/2;surface.castShadow=false;
 }
 export function makeFurniture(root){
+ const seats=[];
  const run=group(root,'Рабочая зона у правой стены',1.60,0,rackCenter);
  run.rotation.y=-Math.PI/2;
  for(const side of [-1,1]){
@@ -230,7 +232,7 @@ export function makeFurniture(root){
   laptop(run,xx-side*.216,.78,.399);
   vase(run,xx-side*.409,.78,.153,.87);
   plant(run,xx+side*.412,.78,.445,.40);
-  chair(run,xx-side*.184,.885,mat('Обивка кресла',side<0?'#687052':'#d9c2a8',.95),side>0);
+  seats.push(chair(run,xx-side*.184,.885,mat('Обивка кресла',side<0?'#687052':'#d9c2a8',.95),side>0));
  }
  const r=rack(run);
  for(let row=0;row<5;row++){
@@ -247,10 +249,11 @@ export function makeFurniture(root){
  vase(r,-.145,1.746,.026,1.04);
  const textile=group(run,'Ковёр',0,0,-.19);
  rug(textile);
+ return seats;
 }
 
 export function furnishLivingRoom(root,ceiling,tapestryMap){
- makeFurniture(root);
+ const seats=makeFurniture(root);
  const taupe=mat('Тауп · обивка','#947f78',.98);
  const blush=mat('Покрывало','#bba39a',.96);
  const cotton=mat('Хлопок','#e4dfd1',.98);
@@ -306,6 +309,7 @@ export function furnishLivingRoom(root,ceiling,tapestryMap){
   box(fixture,'Световая панель',x,-.015,z,.236,.032,.236,light,.015);
   box(fixture,'Центр плафона',x,-.033,z,.175,.006,.175,white,.01);
  }
+ return seats;
 }
 
 export {box,group,mat,mesh,floorMats,plaster,white,linen,rod,texture};

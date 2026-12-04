@@ -1,4 +1,6 @@
-import {bed,bookcase,couch,deskCenters,rackCenter,balcony,balconyCeiling,balconyDepth,balconyLeaf,doors,doorLeaf,height,rooms,spawn,walls} from './dimensions.js';
+import {
+ balcony,balconyCeiling,balconyDepth,bed,bookcase,couch,deskCenters,doorLeaf,height,rackCenter,rooms,spawn,walkDoors,walls
+} from './dimensions.js';
 
 import {createGait} from './gait.js';
 import {footsteps} from './footsteps.js';
@@ -15,11 +17,11 @@ function inOutline(x,z,outline){
 }
 
 const floorAt=(x,z)=>rooms.find(room=>inOutline(x,z,room.outline));
-function wallFootprint({a,b,thickness}){
+function wallCollider({a,b,thickness}){
  const dx=b[0]-a[0],dz=b[1]-a[1],span=Math.hypot(dx,dz);
  return {a,span,wide:thickness/2,ux:dx/span,uz:dz/span};
 }
-const lintels=walls.filter(wall=>wall.base>0).map(wall=>({...wallFootprint(wall),head:wall.base}));
+const lintels=walls.filter(wall=>wall.base>0).map(wall=>({...wallCollider(wall),head:wall.base}));
 const furniture=[
  bed,bookcase,couch,
  ...deskCenters.map(z=>({x:1.297,z,width:.55,depth:1.20})),
@@ -31,14 +33,14 @@ const obstacles=[
   a:[x,z-depth/2],b:[x,z+depth/2],thickness:width
  })),
  ...walls.filter(wall=>wall.base===0),
- ...doors.map(door=>{
-  const [a,b]=doorLeaf(door);
-  return {a,b,thickness:.035};
- }),
- {a:[balconyLeaf.x,balconyLeaf.z],b:[balconyLeaf.x,balconyLeaf.z-balconyLeaf.span],thickness:.041},
  {a:[balcony.left,-balconyDepth],b:[balcony.right,-balconyDepth],thickness:.088},
  ...[balcony.left,balcony.right].map(x=>({a:[x,-balconyDepth],b:[x,-.16],thickness:.088}))
-].map(wallFootprint);
+].map(wallCollider);
+
+function doorCollider(door,angle){
+ const [a,b]=doorLeaf({...door,angle});
+ return wallCollider({a,b,thickness:door.leafThickness??.035});
+}
 
 function touchesWall(x,z,{a,span,wide,ux,uz}){
  const dx=x-a[0],dz=z-a[1];
@@ -48,16 +50,43 @@ function touchesWall(x,z,{a,span,wide,ux,uz}){
  return endGap**2+sideGap**2<radius**2;
 }
 
-export function canStand(x,z){
- return Boolean(floorAt(x,z))&&!obstacles.some(wall=>touchesWall(x,z,wall));
+export function createWalkCollision(){
+ const leaves=new Map(walkDoors.map(door=>{
+  const angle=door.closed?0:door.angle;
+  return [door,{angle,wall:doorCollider(door,angle)}];
+ }));
+
+ return {
+  canStand(x,z){
+   if(!floorAt(x,z)||obstacles.some(wall=>touchesWall(x,z,wall)))return false;
+   for(const {wall} of leaves.values())if(touchesWall(x,z,wall))return false;
+   return true;
+  },
+  isOpen(door){return leaves.get(door).angle!==0},
+  toggleDoor(door,{x,z}){
+   const {angle}=leaves.get(door);
+   const next=angle===0?door.angle:0;
+   // Check the whole swing for the player's collision radius.
+   const steps=Math.ceil(Math.abs(next-angle)/.035);
+   for(let i=0;i<=steps;i++){
+    if(touchesWall(x,z,doorCollider(door,angle+(next-angle)*i/steps)))return null;
+   }
+   leaves.set(door,{angle:next,wall:doorCollider(door,next)});
+   return next;
+  }
+ };
 }
 
-export function stepWalk(position,dx,dz){
- if(canStand(position.x+dx,position.z))position.x+=dx;
- if(canStand(position.x,position.z+dz))position.z+=dz;
+const defaultCollision=createWalkCollision();
+export const canStand=defaultCollision.canStand;
+export function stepWalk(position,dx,dz,collision=defaultCollision){
+ if(collision.canStand(position.x+dx,position.z))position.x+=dx;
+ if(collision.canStand(position.x,position.z+dz))position.z+=dz;
 }
 
-export function walkingControls({canvas,camera,paint,footstepSamples,onExit,onLockChange}){
+export function walkingControls({
+ canvas,camera,paint,footstepSamples,collision,onDoorChange,onCrouchChange,onExit,onLockChange
+}){
  const activeKeys=new Set();
  const movementKeys=new Map([
   ['KeyW','forward'],['ArrowUp','forward'],['KeyS','back'],['ArrowDown','back'],
@@ -68,7 +97,8 @@ export function walkingControls({canvas,camera,paint,footstepSamples,onExit,onLo
  const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
  const position={x:spawn.x,z:spawn.z};
  let yaw=0,pitch=0,running=false,drag=null,frame=0,last=null;
- let eyeLevel=defaultEyeLevel;
+ let eyeLevel=defaultEyeLevel,posedHeight=eyeLevel;
+ let crouched=false,seatedFrom=null,target=null,blockedDoor=null;
  let velocityX=0,velocityZ=0,airborne=false,roll=0,animated=false,dragged=false;
  const heldTouch=new Set();
  const isLocked=()=>document.pointerLockElement===canvas;
@@ -76,7 +106,51 @@ export function walkingControls({canvas,camera,paint,footstepSamples,onExit,onLo
  function look(){
   camera.rotation.set(pitch,yaw,roll,'YXZ');
  }
+ function setCrouched(next){
+  crouched=next;
+  onCrouchChange(next);
+ }
+ function toggleCrouch(){
+  if(running&&!seatedFrom&&!airborne)setCrouched(!crouched);
+ }
+ function prompt(next){
+  target=next;
+  if(blockedDoor!==target)blockedDoor=null;
+  if(seatedFrom)return 'Встать';
+  if(!target||airborne)return '';
+  if(target?.kind==='seat')return 'Сесть';
+  if(target===blockedDoor)return 'Отойдите от двери';
+  return collision.isOpen(target)?'Закрыть дверь':'Открыть дверь';
+ }
+ function interact(){
+  if(!running||airborne)return;
+  if(seatedFrom){
+   Object.assign(position,seatedFrom);
+   seatedFrom=null;
+  }else if(target?.kind==='seat'){
+   seatedFrom={...position};
+   Object.assign(position,{x:target.x,z:target.z});
+   yaw=target.yaw;
+   pitch=-.05;
+   setCrouched(false);
+  }else if(target){
+   const angle=collision.toggleDoor(target,position);
+   blockedDoor=angle===null?target:null;
+   if(angle!==null)onDoorChange(target,angle);
+   paint();
+   return;
+  }else return;
+  velocityX=velocityZ=roll=0;
+  gait.reset();
+  camera.position.x=position.x;
+  camera.position.z=position.z;
+  look();
+  paint();
+ }
  function reset(){
+  setCrouched(false);
+  seatedFrom=target=blockedDoor=null;
+  posedHeight=eyeLevel;
   position.x=spawn.x;position.z=spawn.z;
   camera.position.set(position.x,eyeLevel,position.z);
   yaw=spawn.yaw;
@@ -91,10 +165,15 @@ export function walkingControls({canvas,camera,paint,footstepSamples,onExit,onLo
   if(!running)return;
   const dt=last===null?0:Math.min((time-last)/1000,.05);
   last=time;
-  const forward=Number(has('forward'))-Number(has('back'));
-  const sideways=Number(has('left'))-Number(has('right'));
-  const sprinting=activeKeys.has('ShiftLeft')||activeKeys.has('ShiftRight');
-  const speed=sprinting?2.16:1.39;
+  const forward=seatedFrom?0:Number(has('forward'))-Number(has('back'));
+  const sideways=seatedFrom?0:Number(has('left'))-Number(has('right'));
+  const sprinting=!crouched&&(activeKeys.has('ShiftLeft')||activeKeys.has('ShiftRight'));
+  const speed=crouched?.68:sprinting?2.16:1.39;
+  const desiredHeight=seatedFrom?eyeLevel-.53:crouched?eyeLevel-.55:eyeLevel;
+  const changingHeight=Math.abs(desiredHeight-posedHeight)>.001;
+  posedHeight=changingHeight&&!reducedMotion.matches
+   ?posedHeight+(desiredHeight-posedHeight)*(1-Math.exp(-dt*17))
+   :desiredHeight;
   const norm=Math.max(1,Math.hypot(forward,sideways));
   const sin=Math.sin(yaw),cos=Math.cos(yaw);
   // The viewer mirrors the plan's Z axis when rendering the first-person camera.
@@ -105,14 +184,15 @@ export function walkingControls({canvas,camera,paint,footstepSamples,onExit,onLo
   velocityZ+=(targetZ-velocityZ)*smoothing;
   const prevX=position.x,prevZ=position.z;
   if(Math.hypot(velocityX,velocityZ)>.009){
-   stepWalk(position,velocityX*dt,velocityZ*dt);
+   stepWalk(position,velocityX*dt,velocityZ*dt,collision);
   }
   const distance=Math.hypot(position.x-prevX,position.z-prevZ);
+  if(distance>0)blockedDoor=null;
   const floor=floorAt(position.x,position.z);
   let ceiling=floor?.id==='balcony'?balconyCeiling:height;
   for(const lintel of lintels)
    if(touchesWall(position.x,position.z,lintel))ceiling=Math.min(ceiling,lintel.head);
-  const motion=gait.tick(dt,distance,sprinting,Math.max(0,ceiling-eyeLevel-.10));
+  const motion=gait.tick(dt,distance,sprinting,Math.max(0,ceiling-posedHeight-.10));
   airborne=motion.airborne;
   if(motion.impact){
    const onRug=position.x>-.44&&position.x<1.16&&position.z>.61&&position.z<2.91;
@@ -121,10 +201,10 @@ export function walkingControls({canvas,camera,paint,footstepSamples,onExit,onLo
   const scale=reducedMotion.matches?.10:1;
   const lateral=motion.sway*scale;
   const cameraOffset=(motion.bob-motion.landing)*scale;
-  const transitioning=distance>0||airborne||Math.abs(cameraOffset)>.00025||Math.abs(lateral)>.00025;
+  const transitioning=changingHeight||distance>0||airborne||Math.abs(cameraOffset)>.00025||Math.abs(lateral)>.00025;
   if(transitioning||animated){
    const ground=position.z<-.15?-.005:0;
-   camera.position.set(position.x-cos*lateral,eyeLevel+ground+motion.height+cameraOffset,position.z+sin*lateral);
+   camera.position.set(position.x-cos*lateral,posedHeight+ground+motion.height+cameraOffset,position.z+sin*lateral);
    roll=motion.roll*scale;
    look();
    paint();
@@ -138,7 +218,7 @@ export function walkingControls({canvas,camera,paint,footstepSamples,onExit,onLo
   look();paint();
  }
  function jump(){
-  if(!running)return;
+  if(!running||crouched||seatedFrom)return;
   audio.enable();
   if(gait.jump())airborne=true;
  }
@@ -159,6 +239,11 @@ export function walkingControls({canvas,camera,paint,footstepSamples,onExit,onLo
    return;
   }
   if(e.target?.closest?.('input, textarea, select, [contenteditable=true]'))return;
+  if(e.code==='KeyE'||e.code==='KeyC'){
+   e.preventDefault();
+   if(!e.repeat)(e.code==='KeyE'?interact:toggleCrouch)();
+   return;
+  }
   if(e.code==='Space'&&!e.target?.closest?.('button')){
    e.preventDefault();
    if(!e.repeat)jump();
@@ -220,9 +305,13 @@ export function walkingControls({canvas,camera,paint,footstepSamples,onExit,onLo
  return {
   reset,
   jump,
+  interact,
+  toggleCrouch,
+  prompt,
   capture:requestLock,
   setEyeLevel(next){
    camera.position.y+=next-eyeLevel;
+   posedHeight+=next-eyeLevel;
    eyeLevel=next;
    if(running)paint();
   },

@@ -2,9 +2,8 @@ export const width=3.20;
 export const length=5.58;
 export const height=2.50;
 export const balconyDepth=.80;
-export const balconyDoor={left:.30,right:1.04};
-export const balconyLeaf={x:balconyDoor.right-.035,z:.022,span:.665};
 export const balconyCeiling=2.36;
+export const balconyDoor={left:.30,right:1.04};
 export const balcony={left:-1.22,right:1.78};
 
 const left=-width/2,right=width/2;
@@ -76,17 +75,22 @@ wall('Стена шкафа 24–5',[nicheRight,nicheFront],[nicheRight,length])
 wall('Фасад встроенного шкафа',[nicheRight,closetFront],[right,closetFront],{thickness:.055});
 
 export const doors=[
- {name:'Входная дверь',a:[-5.34,length+.10],b:[-4.47,length+.10],head:2.10,thickness:.20,exterior:true},
+ {name:'Входная дверь',a:[-5.34,length+.10],b:[-4.47,length+.10],head:2.10,thickness:.20,exterior:true,angle:-Math.PI*.48,closed:true},
  {name:'Дверь кухни',a:[left-.05,kitchenDoorZ],b:[-2.57,kitchenDoorZ],head:2.06,angle:Math.PI*.43},
  {name:'Дверь санузла',a:bathHinge,b:bathJamb,head:2.04,angle:Math.PI*.49},
- {name:'Дверца шкафа 24–5',a:[left,length],b:[left,nicheFront],head:2.07,angle:-Math.PI*.025}
+ {name:'Дверца шкафа 24–5',a:[left,length],b:[left,nicheFront],head:2.07,angle:-Math.PI*.48,closed:true}
 ];
 for(const {name,a,b,head,thickness,exterior} of doors)wall('Перемычка · '+name,a,b,{thickness,base:head,exterior});
 
-export function doorLeaf({a,b,angle=0}){
+export const balconyDoorLeaf={
+ name:'Балконная дверь',a:[balconyDoor.right-.035,.022],b:[balconyDoor.right-.700,.022],
+ head:balconyWindow.head,angle:Math.PI/2,leafThickness:.046,jamb:0
+};
+export const walkDoors=[...doors,balconyDoorLeaf];
+
+export function doorLeaf({a,b,angle=0,jamb=.033}){
  const bearing=Math.atan2(b[1]-a[1],b[0]-a[0]);
  const direction=bearing+angle;
- const jamb=.033;
  const start=[a[0]+Math.cos(bearing)*jamb,a[1]+Math.sin(bearing)*jamb];
  const span=Math.hypot(b[0]-a[0],b[1]-a[1])-2*jamb;
  return [start,[start[0]+Math.cos(direction)*span,start[1]+Math.sin(direction)*span]];
