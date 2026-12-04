@@ -52,11 +52,14 @@ for(const door of interiorDoors){
   }
 
   assert(collision.isOpen(door));
-  assert.equal(collision.toggleDoor(door,at(.55)),null);
-  assert.equal(collision.toggleDoor(door,at(-.55)),0);
+  assert.equal(collision.toggleDoor(door,at(0)),null);
+  const fromHall=at(-.55);
+  for(let i=0;i<44;i++)stepWalk(fromHall,nx*.025,nz*.025,collision);
+  assert(side(fromHall)>.4);
+  assert.equal(collision.toggleDoor(door,fromHall),0);
   assert(crossFrom(-1)>0);
   assert(crossFrom(1)>0);
-  assert.equal(collision.toggleDoor(door,at(1.05)),door.angle);
+  assert.equal(collision.toggleDoor(door,fromHall),door.angle);
   assert(crossFrom(-1)<-.3);
   assert(crossFrom(1)<-.3);
  });

@@ -196,7 +196,7 @@ export function roomModel(tapestryMap,spinesMap){
   if(moving){
    const handle=i===1?panelWidth-.065:.065;
    box(panel,'Ручка створки',handle,1.26,.027,.020,.11,.025,aluminum,.004);
-   sliders.push({panel,x,travel:(i===1?-1:1)*(panelWidth-.046)});
+   sliders.push({panel,x,width:panelWidth,bottom:glazingBottom,top:glazingTop,travel:(i===1?-1:1)*(panelWidth-.046)});
   }
  }
  for(const x of [balcony.left,balcony.right]){

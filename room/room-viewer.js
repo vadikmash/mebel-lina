@@ -6,7 +6,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import bookSpinesUrl from './book-spines.jpg';
 import tapestryUrl from './tapestry.jpg';
 import {roomModel} from './room.js';
-import {doorwayTarget, visibleTarget} from './interaction.js';
+import {doorwayTarget,openingTarget,visibleTarget} from './interaction.js';
 import {center,rooms} from './dimensions.js';
 import {createWalkCollision,walkingControls} from './walk.js';
 import {recordings} from './recordings.js';
@@ -26,6 +26,7 @@ const cameraSettings=document.getElementById('camera-settings');
 const eyeInput=document.getElementById('eye-level');
 const fieldInput=document.getElementById('field-of-view');
 const sound=document.getElementById('sound');
+const glazing=document.getElementById('glazing');
 const canvasLabel='Трёхмерная квартира. В режиме прогулки используйте WASD или стрелки.';
 
 function batch(source,skip){
@@ -86,7 +87,7 @@ try{
  const visual=Object.fromEntries(separate.filter(key=>key!=='balconyGroup').map(key=>[key,batch(model[key],leaves)]));
  const movingPanels=new Set(model.sliders.map(({panel})=>panel));
  visual.balconyGroup=batch(model.balconyGroup,movingPanels);
- const sliders=model.sliders.map(({panel,x,travel})=>({panel,visual:batch(panel),x,travel}));
+ const sliders=model.sliders.map(slider=>({...slider,visual:batch(slider.panel)}));
  for(const slider of sliders)visual.balconyGroup.add(slider.visual);
  const world=new T.Group();
  world.scale.z=-1;
@@ -108,6 +109,21 @@ try{
   registerTarget(display,{kind:'seat',x,z,yaw:Math.atan2(-forward.x,-forward.z)});
   return display;
  });
+ const glazingAction={
+  kind:'glazing',
+  prompt:()=>glazing.getAttribute('aria-pressed')==='true'?'Закрыть створки балкона':'Открыть створки балкона',
+  toggle:toggleGlazing
+ };
+ const glazingTargets=[];
+ for(const {panel,x,width,bottom,top,visual:display} of sliders){
+  const z=panel.position.z;
+  const opening=openingTarget([x,z],[x+width,z],bottom,top);
+  world.add(opening);
+  targets.set(opening,glazingAction);
+  registerTarget(display,glazingAction);
+  glazingTargets.push(opening,display);
+ }
+
  const doorVisuals=new Map();
  const doorwayTargets=[];
  for(const {door,leaf,outline,rotate} of model.doorModels){
@@ -131,7 +147,7 @@ try{
  const ray=new T.Raycaster();
  const screenCenter=new T.Vector2();
  const actionDistance=1.5;
- const interactive=[...seats,...[...doorVisuals.values()].map(({displayLeaf})=>displayLeaf),...doorwayTargets];
+ const interactive=[...seats,...[...doorVisuals.values()].map(({displayLeaf})=>displayLeaf),...doorwayTargets,...glazingTargets];
  const blockers=[visual.exterior,visual.partitions,visual.openings,visual.balconyGroup,interior];
  function aimedTarget(){
   const {x,z}=walkCamera.position;
@@ -317,8 +333,7 @@ try{
   renderer.shadowMap.needsUpdate=true;
   paint();
  };
- const glazing=document.getElementById('glazing');
- glazing.onclick=()=>{
+ function toggleGlazing(){
   const open=glazing.getAttribute('aria-pressed')!=='true';
   glazing.setAttribute('aria-pressed',String(open));
   for(const {panel,visual,x,travel} of sliders){
@@ -327,7 +342,8 @@ try{
   }
   renderer.shadowMap.needsUpdate=true;
   paint();
- };
+ }
+ glazing.onclick=toggleGlazing;
  const fullscreen=document.getElementById('fullscreen');
  if(!viewport.requestFullscreen)fullscreen.hidden=true;
  async function leaveFullscreen(){

@@ -66,12 +66,16 @@ export function createWalkCollision(){
   toggleDoor(door,{x,z}){
    const {angle}=leaves.get(door);
    const next=angle===0?door.angle:0;
-   // Check the whole swing for the player's collision radius.
-   const steps=Math.ceil(Math.abs(next-angle)/.035);
-   for(let i=0;i<=steps;i++){
-    if(touchesWall(x,z,doorCollider(door,angle+(next-angle)*i/steps)))return null;
+   const nextWall=doorCollider(door,next);
+   if(touchesWall(x,z,nextWall))return null;
+   // Kitchen and bathroom doors change position immediately, so only their final leaf needs clearance.
+   if(door.checkSweep!==false){
+    const steps=Math.ceil(Math.abs(next-angle)/.035);
+    for(let i=0;i<steps;i++){
+     if(touchesWall(x,z,doorCollider(door,angle+(next-angle)*i/steps)))return null;
+    }
    }
-   leaves.set(door,{angle:next,wall:doorCollider(door,next)});
+   leaves.set(door,{angle:next,wall:nextWall});
    return next;
   }
  };
@@ -119,7 +123,8 @@ export function walkingControls({
   if(blockedDoor!==target)blockedDoor=null;
   if(seatedFrom)return 'Встать';
   if(!target||airborne)return '';
-  if(target?.kind==='seat')return 'Сесть';
+  if(target.kind==='seat')return 'Сесть';
+  if(target.kind==='glazing')return target.prompt();
   if(target===blockedDoor)return 'Отойдите от двери';
   return collision.isOpen(target)?'Закрыть дверь':'Открыть дверь';
  }
@@ -134,6 +139,9 @@ export function walkingControls({
    yaw=target.yaw;
    pitch=-.05;
    setCrouched(false);
+  }else if(target?.kind==='glazing'){
+   target.toggle();
+   return;
   }else if(target){
    const angle=collision.toggleDoor(target,position);
    blockedDoor=angle===null?target:null;
