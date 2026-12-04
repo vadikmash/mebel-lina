@@ -218,7 +218,6 @@ try{
   },
   onCrouchChange(crouched){
    crouchButton.setAttribute('aria-pressed',String(crouched));
-   crouchButton.querySelector('span').textContent=crouched?'Встать':'Присесть';
   },
   onExit:()=>{
    setView('overview');
@@ -313,7 +312,20 @@ try{
   movement.jump();
  };
  actionButton.onclick=()=>{movement.interact();canvas.focus({preventScroll:true})};
- crouchButton.onclick=()=>{movement.toggleCrouch();canvas.focus({preventScroll:true})};
+ crouchButton.onpointerdown=e=>{
+  if(e.button!==0)return;
+  e.preventDefault();
+  crouchButton.setPointerCapture(e.pointerId);
+  movement.holdCrouch(e.pointerId,true);
+ };
+ crouchButton.onlostpointercapture=e=>movement.holdCrouch(e.pointerId,false);
+ crouchButton.onkeydown=e=>{
+  if(e.code==='Space'||e.code==='Enter'){e.preventDefault();movement.holdCrouch('button',true)}
+ };
+ crouchButton.onkeyup=e=>{
+  if(e.code==='Space'||e.code==='Enter')movement.holdCrouch('button',false);
+ };
+ crouchButton.onblur=()=>movement.holdCrouch('button',false);
  eyeInput.oninput=()=>{
   movement.setEyeLevel(Number(eyeInput.value)/100);
   document.getElementById('eye-value').value=eyeInput.value+' см';
