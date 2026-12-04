@@ -2,8 +2,9 @@ export const width=3.20;
 export const length=5.58;
 export const height=2.50;
 export const balconyDepth=.80;
-export const balconyCeiling=2.36;
 export const balconyDoor={left:.30,right:1.04};
+export const balconyLeaf={x:balconyDoor.right-.035,z:.022,span:.665};
+export const balconyCeiling=2.36;
 export const balcony={left:-1.22,right:1.78};
 
 const left=-width/2,right=width/2;
@@ -19,14 +20,20 @@ export const spawn={x:-4.90,z:5.09,yaw:-1.47,pitch:-.05};
 export const balconyWindow={left:-.87,right:balconyDoor.left,sill:.83,head:2.14};
 export const kitchenWindow={left:-3.86,right:-2.42,sill:.86,head:2.14};
 
-export const bed={x:-.83,z:1.32,width:1.38,depth:2.04};
+export const bed={id:"bed",action:"Лечь на кровать",x:-.83,z:1.32,width:1.38,depth:2.04,top:.455};
 export const bookcase={x:-1.04,z:2.52,width:.99,depth:.32};
 // Footprints use room axes. The sofa faces across the room, so its arm-to-arm width runs along Z.
-export const couch={x:1.16,z:3.97,width:.80,depth:1.17};
+export const couch={id:"sofa",top:.4505,action:"Сесть на диван",x:1.16,z:3.97,width:.80,depth:1.17};
 export const vacuum={x:1.35,z:4.72,width:.32,depth:.245};
 export const deskCenters=[.786,2.734];
+export const deskTop=.780;
+export const chairSeat=.5185;
 export const rackCenter=1.76;
 export const livingRug={x:.36,z:rackCenter,width:1.60,depth:2.40};
+export function onLivingRug({x,z},width=livingRug.width,depth=livingRug.depth){
+ return Math.abs(x-livingRug.x)<width/2&&Math.abs(z-livingRug.z)<depth/2;
+}
+
 
 // The footprints meet along partitions so floor, ceiling and walking share the same outline.
 export const rooms=[

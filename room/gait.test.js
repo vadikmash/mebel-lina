@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createGait} from './gait.js';
 import {canStand,createWalkCollision,stepWalk} from './walk.js';
-import {balconyDoor,balconyDoorLeaf,length,spawn,width} from './dimensions.js';
+import {balconyDoor,balconyDoorLeaf,bed,chairSeat,deskTop,length,spawn,width} from './dimensions.js';
 
 test('footfalls follow walked distance and quiet down when standing still',()=>{
   const gait=createGait();
@@ -20,9 +20,9 @@ test('jump rises, lands once and can be repeated after landing',()=>{
   assert(gait.jump());
   assert(gait.tick(0,0,false).airborne);
   assert(!gait.jump());
-  const frames=Array.from({length:90},()=>gait.tick(1/120,.016,false));
+  const frames=Array.from({length:120},()=>gait.tick(1/120,.016,false));
   const peak=Math.max(...frames.map(frame=>frame.height));
-  assert(peak>.33&&peak<.35);
+  assert(peak>1.13&&peak<1.15);
   assert.equal(frames.filter(frame=>frame.impact==='land').length,1);
   assert(frames.every(frame=>frame.height>=0));
   assert(frames.filter(frame=>frame.airborne).every(frame=>frame.impact===null));
@@ -92,6 +92,39 @@ test('walking stops at partitions, closet fronts, glazing and the entrance',()=>
   assert(living.x>-1.45);
 });
 
+test('furniture blocks movement below its top and supports landing and stepping off',()=>{
+  for(const [x,z,dx,top] of [
+    [.01,bed.z,-.015,bed.top],
+    [.32,.97,.015,chairSeat],
+    [.32,2.55,.015,chairSeat],
+    [.88,.37,.015,deskTop],
+    [.88,3.18,.015,deskTop]
+  ]){
+    const position={x,z};
+    walk(position,dx,0,20);
+    assert(Math.abs(position.x-x)<.05);
+    const gait=createGait();
+    assert(gait.jump(5.15));
+    let feet=0;
+    for(let i=0;i<80;i++){
+      if(Math.abs(position.x-x)<.43)stepWalk(position,dx,0,feet);
+      const support=canStand(position.x,z)?0:top;
+      feet=gait.tick(1/90,Math.abs(dx),false,1.9,support).height;
+    }
+    assert.equal(feet,top);
+    assert(canStand(position.x,z,feet));
+    assert(!canStand(position.x,z));
+    for(let i=0;i<60&&!canStand(position.x,z);i++)stepWalk(position,-dx,0,feet);
+    assert(canStand(position.x,z));
+    const fall=gait.tick(1/90,0,false,1.9,0);
+    assert(fall.airborne&&fall.height<top);
+    assert(!gait.jump());
+    const landing=Array.from({length:60},()=>gait.tick(1/90,0,false));
+    assert.equal(landing.filter(frame=>frame.impact==='land').length,1);
+    assert.equal(landing.at(-1).height,0);
+  }
+  assert(!canStand(1.63,1.1,deskTop));
+});
 
 test('the balcony door blocks walking only when closed and cannot swing through the player',()=>{
   const collision=createWalkCollision();
@@ -101,9 +134,9 @@ test('the balcony door blocks walking only when closed and cannot swing through 
   assert.equal(collision.toggleDoor(balconyDoorLeaf,{x:x+.15,z:-.15}),null);
   assert(collision.isOpen(balconyDoorLeaf));
   assert.equal(collision.toggleDoor(balconyDoorLeaf,walker),0);
-  for(let i=0;i<60;i++)stepWalk(walker,0,-.025,collision);
+  for(let i=0;i<60;i++)stepWalk(walker,0,-.025,0,collision);
   assert(walker.z>.15);
   assert.equal(collision.toggleDoor(balconyDoorLeaf,walker),balconyDoorLeaf.angle);
-  for(let i=0;i<25;i++)stepWalk(walker,0,-.025,collision);
+  for(let i=0;i<25;i++)stepWalk(walker,0,-.025,0,collision);
   assert(walker.z<-.4);
 });

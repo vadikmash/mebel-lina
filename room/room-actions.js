@@ -1,0 +1,71 @@
+import * as T from 'three';
+
+export function roomActions(world,plan,camera,onChange,onPlaced=()=>{},openings=new Map(),proxies=null){
+ const ray=new T.Raycaster(undefined,undefined,0,10);
+ const center=new T.Vector2();
+ const normalMatrix=new T.Matrix3();
+ const up=new T.Vector3(0,1,0);
+ const surfaces=world.children.filter(group=>group!==plan&&group!==proxies);
+ const piles=new Set();
+ const lastView=new T.Matrix4();
+ let cachedAim;
+ const geometry=new T.SphereGeometry(1,20,12);
+ const material=new T.MeshStandardMaterial({color:'#66391e',roughness:.88});
+
+ function target(){
+  return ray.intersectObjects(surfaces,true)[0];
+ }
+
+ return {
+  placePile(x,y,z){
+   ray.ray.origin.set(x,y,z);
+   ray.ray.direction.set(0,-1,0);
+   const hit=target();
+   if(!hit?.normal)return 'Под ногами нет поверхности';
+   if(piles.has(hit.object.parent))return 'Здесь уже есть куча';
+   const pile=new T.Group();
+   for(const [x,y,z,w,h,d] of [
+    [0,.025,0,.097,.028,.074],
+    [-.010,.055,-.008,.074,.032,.060],
+    [.013,.083,-.008,.052,.030,.044],
+    [.022,.110,.004,.026,.025,.023]
+   ]){
+    const piece=new T.Mesh(geometry,material);
+    piece.position.set(x,y,z);
+    piece.scale.set(w,h,d);
+    piece.castShadow=piece.receiveShadow=true;
+    pile.add(piece);
+   }
+   const normal=hit.normal.clone().applyNormalMatrix(normalMatrix.getNormalMatrix(hit.object.matrixWorld));
+   pile.position.copy(hit.point).addScaledVector(normal,.005);
+   pile.quaternion.setFromUnitVectors(up,normal);
+   hit.object.attach(pile);
+   piles.add(pile);
+   cachedAim=undefined;
+   onChange();
+   onPlaced();
+   return 'Куча под ногами';
+  },
+  invalidateAim(){cachedAim=undefined},
+  aim(){
+   if(cachedAim!==undefined&&lastView.equals(camera.matrixWorld))return cachedAim;
+   lastView.copy(camera.matrixWorld);
+   ray.setFromCamera(center,camera);
+   let hit=target();
+   const proxy=proxies&&ray.intersectObjects(proxies.children)[0];
+   if(proxy&&proxy.distance<=1.5&&(!hit||proxy.distance<hit.distance-.001))hit=proxy;
+   const opening=hit&&hit.distance<=1.5?openings.get(hit.object):null;
+   cachedAim=hit?{opening,pile:piles.has(hit.object.parent),id:hit.object.userData.furnitureId}:null;
+   return cachedAim;
+  },
+  removePile(){
+   ray.setFromCamera(center,camera);
+   const pile=target()?.object.parent;
+   if(!piles.delete(pile))return false;
+   cachedAim=undefined;
+   pile.removeFromParent();
+   onChange();
+   return true;
+  }
+ };
+}

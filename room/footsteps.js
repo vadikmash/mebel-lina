@@ -76,6 +76,22 @@ export function footsteps(recordings) {
       player.onended=()=>player.disconnect();
       player.start();
     },
+    playPile(){
+      enable();
+      if(muted||!context)return;
+      const tone=context.createOscillator(), envelope=context.createGain();
+      const now=context.currentTime;
+      tone.type='triangle';
+      tone.frequency.setValueAtTime(175,now);
+      tone.frequency.exponentialRampToValueAtTime(48,now+.20);
+      envelope.gain.setValueAtTime(.001,now);
+      envelope.gain.exponentialRampToValueAtTime(1.7,now+.012);
+      envelope.gain.exponentialRampToValueAtTime(.001,now+.24);
+      tone.connect(envelope).connect(volume);
+      tone.onended=()=>{tone.disconnect();envelope.disconnect()};
+      tone.start(now);
+      tone.stop(now+.25);
+    },
     setMuted(next){
       muted=next;
       if(volume)volume.gain.setTargetAtTime(muted?0:masterLevel,context.currentTime,.018);

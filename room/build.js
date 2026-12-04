@@ -5,6 +5,8 @@ import {build} from 'esbuild';
 
 const output=resolve(process.argv[2]??'dist/index.html');
 const template=await readFile(new URL('./room-template.html',import.meta.url),'utf8');
+const entry=/<script data-room-entry>[\s\S]*?<\/script>/;
+if(!entry.test(template))throw new Error('Room template is missing its entry script.');
 const result=await build({
   entryPoints:[fileURLToPath(new URL('./room-viewer.js',import.meta.url))],
   bundle:true,
@@ -14,5 +16,5 @@ const result=await build({
 });
 const bundle=result.outputFiles[0].text.replace(/<\/script/gi,'<\\/script');
 await mkdir(dirname(output),{recursive:true});
-await writeFile(output,template.replace('/* BUNDLE */',()=>bundle));
+await writeFile(output,template.replace(entry,()=>'<script>'+bundle+'</script>'));
 console.log(output);

@@ -1,5 +1,5 @@
 const gravity = 11.6;
-const takeoffSpeed = 2.82;
+const takeoffSpeed = 5.15;
 
 export function createGait() {
   let phase = 0;
@@ -8,19 +8,22 @@ export function createGait() {
   let verticalSpeed = 0;
   let landing = 0;
   let gaitOffset = 0;
+  let grounded = true;
 
   return {
     reset() {
       phase = strength = height = verticalSpeed = landing = gaitOffset = 0;
+      grounded = true;
     },
-    jump() {
-      if (height > 0 || verticalSpeed > 0) return false;
-      verticalSpeed = takeoffSpeed;
+    jump(speed = takeoffSpeed) {
+      if (!grounded) return false;
+      verticalSpeed = speed;
+      grounded = false;
       return true;
     },
-    tick(dt, distance, sprinting, clearance = Infinity) {
+    tick(dt, distance, sprinting, clearance = Infinity, floor = 0) {
       let impact = null;
-      const airborne = height > 0 || verticalSpeed > 0;
+      const airborne = !grounded || height > floor;
       if (airborne) {
         height += verticalSpeed * dt - .5 * gravity * dt * dt;
         verticalSpeed -= gravity * dt;
@@ -28,12 +31,16 @@ export function createGait() {
           height = clearance;
           verticalSpeed = Math.min(0, verticalSpeed);
         }
-        if (height <= 0 && verticalSpeed <= 0) {
-          height = verticalSpeed = 0;
+        if (height <= floor && verticalSpeed <= 0) {
+          height = floor;
+          verticalSpeed = 0;
           landing = 1;
           impact = 'land';
         }
+      } else {
+        height = floor;
       }
+      grounded = height <= floor && verticalSpeed <= 0;
 
       if (!airborne && distance > 0) {
         // Advance the gait only when the collision solver actually moved us.
@@ -51,7 +58,7 @@ export function createGait() {
       if (impact !== 'land') landing *= Math.exp(-dt * 15);
       return {
         height,
-        airborne: height > 0 || verticalSpeed > 0,
+        airborne: !grounded,
         bob: -Math.cos(angle * 2) * gaitOffset * (sprinting ? .033 : .022),
         sway: sway * .016,
         roll: sway * .012,

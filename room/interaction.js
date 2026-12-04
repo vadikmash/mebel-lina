@@ -17,14 +17,6 @@ export function doorwayTarget(door){
  return openingTarget(a,b,0,door.head);
 }
 
-export function visibleTarget(ray,interactive,blockers,range){
- ray.far=range;
- const [hit]=ray.intersectObjects(interactive);
- if(!hit)return null;
- ray.far=hit.distance-.001;
- return ray.intersectObjects(blockers).length?null:hit.object;
-}
-
 export function createDoorDisplay({leaf,outline,rotate}){
  const displayLeaf=leaf.clone(),displayOutline=outline.clone();
  return {displayLeaf,displayOutline,update(angle){
