@@ -24,3 +24,12 @@ export function visibleTarget(ray,interactive,blockers,range){
  ray.far=hit.distance-.001;
  return ray.intersectObjects(blockers).length?null:hit.object;
 }
+
+export function createDoorDisplay({leaf,outline,rotate}){
+ const displayLeaf=leaf.clone(),displayOutline=outline.clone();
+ return {displayLeaf,displayOutline,update(angle){
+  rotate(angle);
+  displayLeaf.quaternion.copy(leaf.quaternion);
+  displayOutline.quaternion.copy(outline.quaternion);
+ }};
+}
