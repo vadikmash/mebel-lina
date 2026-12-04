@@ -231,7 +231,7 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
    else if(standingPose)message='E — встать';
    else if(opening&&!airborne){
     if(opening===blockedDoor)message='Отойдите от двери';
-    else if(opening.kind==='glazing')message=opening.prompt();
+    else if(opening.prompt)message=opening.prompt();
     else message=collision.isOpen(opening)?'E — закрыть дверь':'E — открыть дверь';
    }
    else if(sofaFrame&&!airborne)message=collision.sofaIsOpen()?'E — сложить диван':'E — разложить диван';
@@ -333,7 +333,7 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
    if(airborne)return;
    const target=focus();
    if(target.opening){
-    if(target.opening.kind==='glazing')target.opening.toggle();
+    if(target.opening.toggle)target.opening.toggle();
     else{
      const angle=collision.toggleDoor(target.opening,position);
      blockedDoor=angle===null?target.opening:null;

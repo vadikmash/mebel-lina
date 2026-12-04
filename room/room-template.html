@@ -71,6 +71,7 @@ small{font-size:12px;color:var(--muted);display:block}
  <section class="viewer" aria-label="Интерактивная 3D-квартира">
   <div class="toolbar">
    <div role="group" aria-label="Режим просмотра"><button data-view="overview" aria-pressed="true">Обзор</button><button data-view="plan" aria-pressed="false">План</button><button data-view="walk" aria-pressed="false">Прогулка</button></div>
+   <div role="group" aria-label="Шторы"><button type="button" data-curtain="left" disabled>Закрыть левую штору</button><button type="button" data-curtain="right" disabled>Закрыть правую штору</button></div>
    <div><button id="glazing" aria-pressed="false" title="Сдвинуть створки остекления">Створки балкона</button><button id="mode" aria-pressed="false">Вечерний свет</button><button id="fullscreen" aria-keyshortcuts="F">На весь экран</button><button id="save">Скачать GLB</button></div>
   </div>
   <div id="viewport"><p id="scene-status" role="status"><a href="../dist/index.html">Открыть 3D-квартиру</a>. Если сборки ещё нет, выполните <code>npm run build</code> в папке проекта.</p><p id="walk-hint" role="status" hidden></p><div id="plan-labels" aria-label="Помещения на плане" hidden></div></div>
@@ -83,7 +84,7 @@ small{font-size:12px;color:var(--muted);display:block}
    <label>Угол обзора <input id="field-of-view" type="range" min="47" max="68" value="49"><output id="fov-value" for="field-of-view">49°</output></label>
   </div>
   <div class="caption"><strong>Управление в прогулке</strong>
-   <p>W/S — вперёд и назад, A/D — влево и вправо. Стрелки дублируют движение. Удерживайте Shift, чтобы ускориться, или Ctrl, чтобы присесть. Пробел — прыжок. Чтобы запрыгнуть на мебель, двигайтесь к ней во время прыжка. E открывает и закрывает дверь или створки балкона под прицелом.</p>
+   <p>W/S — вперёд и назад, A/D — влево и вправо. Стрелки дублируют движение. Удерживайте Shift, чтобы ускориться, или Ctrl, чтобы присесть. Пробел — прыжок. Чтобы запрыгнуть на мебель, двигайтесь к ней во время прыжка. E открывает и закрывает дверь, штору или створки балкона под прицелом.</p>
    <p>Наведите прицел на кресло или сложенный диван и нажмите E, чтобы сесть. На кровати и разложенном диване E позволяет лечь. Повторное E — встать. Наведите прицел на подлокотник, корпус, петлю или декоративную подушку дивана и нажмите E, чтобы разложить или сложить его. H — оставить кучу под собой. Чтобы убрать её, наведите на неё прицел и нажмите E.</p>
    <p>Клик по сцене включает обзор мышью. F — полный экран, Esc — освободить мышь или выйти из прогулки. На сенсорном экране поворачивайте камеру перетаскиванием и используйте кнопки под сценой. Кнопка «Звук» управляет шагами и звуковыми эффектами.</p>
    <span id="walk-feedback" role="status"></span> <span id="export-status" role="status"></span></div>
