@@ -125,7 +125,8 @@ export function walkingControls({canvas,camera,paint,notch,collision,onExit,onLo
   if(!running||e.metaKey||e.ctrlKey||e.altKey)return;
   if(e.code==='Escape'){
    clearKeys();
-   if(!isLocked())onExit();
+   if(isLocked())document.exitPointerLock();
+   else onExit();
    return;
   }
   if(e.target?.closest?.('input, textarea, select, [contenteditable=true]'))return;
@@ -143,7 +144,11 @@ export function walkingControls({canvas,camera,paint,notch,collision,onExit,onLo
  document.addEventListener('keyup',e=>activeKeys.delete(e.code));
  window.addEventListener('blur',clearKeys);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)clearKeys()});
- document.addEventListener('pointerlockchange',()=>onLockChange(isLocked()));
+ document.addEventListener('pointerlockchange',()=>{
+  const locked=isLocked();
+  if(!locked){clearKeys();drag=null;}
+  onLockChange(locked);
+ });
  document.addEventListener('mousemove',e=>{if(running&&isLocked())changeLook(e.movementX,e.movementY)});
  canvas.addEventListener('pointerdown',e=>{
   if(!running||isLocked()||e.button!==0)return;
@@ -183,6 +188,7 @@ export function walkingControls({canvas,camera,paint,notch,collision,onExit,onLo
  return {
   reset,
   jump,
+  capture:requestLock,
   setEyeLevel(next){
    camera.position.y+=next-eyeLevel;
    eyeLevel=next;

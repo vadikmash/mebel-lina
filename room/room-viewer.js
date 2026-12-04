@@ -126,7 +126,7 @@ try{
  const ortho=new T.OrthographicCamera(-1,1,1,-1,.025,30);
  const orbit=new OrbitControls(camera,canvas);
  orbit.minDistance=2.2;orbit.maxDistance=20;orbit.maxPolarAngle=Math.PI*.48;orbit.enablePan=false;
- let view='overview',evening=false,initialized=false;
+ let view='overview',evening=false,initialized=false,fullscreenWalk=false;
  function setVisibility(){
   const v=visual,c=camera.position;
   const newState={
@@ -156,10 +156,17 @@ try{
  }
  const movement=walkingControls({
   canvas,camera:walkPose,paint,notch:model.notch,collision:model.collision,
-  onExit:()=>setView('overview'),
+  onExit:()=>{
+   setView('overview');
+   if(document.fullscreenElement===viewer)document.exitFullscreen().catch(()=>{});
+  },
   onLockChange(locked){
-   hint.textContent=locked?'WASD · пробел — прыжок · Esc — курсор':'WASD или стрелки · пробел — прыжок';
+   const wasLocked=viewport.classList.contains('is-locked');
+   hint.textContent=locked?'WASD · пробел — прыжок · Esc — выход':'Клик — обзор мышью · пробел — прыжок';
    viewport.classList.toggle('is-locked',locked);
+   if(wasLocked&&!locked&&fullscreenWalk&&document.fullscreenElement===viewer){
+    document.exitFullscreen().catch(()=>{});
+   }
   }
  });
  function fitOverview(){
@@ -222,8 +229,17 @@ try{
   paint();
  }
  orbit.addEventListener('change',()=>{if(view==='overview'&&initialized)paint()});
- document.querySelectorAll('[data-view]').forEach(button=>button.onclick=()=>setView(button.dataset.view));
- document.getElementById('reset').onclick=()=>movement.reset();
+ function desktopActivation(event){
+  return event.pointerType!=='touch'&&window.matchMedia('(any-pointer: fine)').matches;
+ }
+ document.querySelectorAll('[data-view]').forEach(button=>button.onclick=event=>{
+  setView(button.dataset.view);
+  if(view==='walk'&&desktopActivation(event))movement.capture();
+ });
+ document.getElementById('reset').onclick=()=>{
+  movement.reset();
+  canvas.focus({preventScroll:true});
+ };
  document.getElementById('jump').onclick=()=>{
   canvas.focus({preventScroll:true});
   movement.jump();
@@ -247,13 +263,30 @@ try{
  };
  const fullscreen=document.getElementById('fullscreen');
  if(!viewer.requestFullscreen)fullscreen.hidden=true;
- fullscreen.onclick=async()=>{
+ fullscreen.onclick=async event=>{
   try{
-   if(document.fullscreenElement)await document.exitFullscreen();
-   else await viewer.requestFullscreen();
-  }catch{document.getElementById('export-status').textContent='Полноэкранный режим недоступен.'}
+   if(document.fullscreenElement){
+    if(document.pointerLockElement===canvas)document.exitPointerLock();
+    await document.exitFullscreen();
+    return;
+   }
+   if(view!=='walk')setView('walk');
+   fullscreenWalk=desktopActivation(event);
+   // Fullscreen consumes the same gesture, so capture the mouse first.
+   if(fullscreenWalk)movement.capture();
+   await viewer.requestFullscreen();
+  }catch{
+   fullscreenWalk=false;
+   document.getElementById('export-status').textContent='Полноэкранный режим недоступен.';
+  }
  };
- document.addEventListener('fullscreenchange',()=>fullscreen.textContent=document.fullscreenElement?'Свернуть':'На весь экран');
+ document.addEventListener('fullscreenchange',()=>{
+  fullscreen.textContent=document.fullscreenElement?'Свернуть':'На весь экран';
+  if(!document.fullscreenElement){
+   fullscreenWalk=false;
+   if(document.pointerLockElement===canvas)document.exitPointerLock();
+  }
+ });
  const save=document.getElementById('save');
  save.onclick=async()=>{
   save.disabled=true;
