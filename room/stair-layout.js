@@ -8,6 +8,7 @@ export const entryDoor={id:'street',name:'Дверь подъезда',a:[axis-.
  head:2.08,angle:Math.PI*.49,closed:true,leafThickness:.065};
 export const sectionWidth=19.85,houseLeft=-10-sectionWidth,houseRight=9.85+sectionWidth;
 export const sideWalk=houseRight+1.5,rearWalk=13;
+export const yardTrees=[[-27,20,5.4],[-14,17,4.8],[5.3,17.2,5.7],[24.8,20.5,5.4],[-22,31,5.8],[29,34,6.1]];
 export const sections=[-1,0,1].map((index)=>{
  const offset=index*sectionWidth;
  const door=index===0?entryDoor:{...entryDoor,id:'street-'+(index+2),
@@ -46,6 +47,7 @@ export function fitsStairwell(x,z,previous,radius){
  const inside=sharedFloor(x,z)===indoors;
  const local=localX(x);
  if(!inside){
+  if(z>15&&yardTrees.some(([tx,tz])=>Math.hypot(x-tx,z-tz)<.14+radius))return false;
   if(z>=farWall&&z<farWall+.51+radius&&x>houseLeft-radius&&x<houseRight+radius)
    return local>entryDoor.a[0]+radius&&local<entryDoor.b[0]-radius;
   return true;

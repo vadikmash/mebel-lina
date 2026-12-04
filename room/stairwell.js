@@ -33,6 +33,7 @@ export function makeStairwell(batch,section){
   const face=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map}));
   face.position.set(x,y,z);face.rotation.y=angle;parent.add(face);
  }
+ const roofMetal=mat('Фальцевая кровля','#656d70');
  const frameWood=mat('Окрашенная столярка','#dbdacc');
  const baseboard=mat('Плинтус','#505956');
  const rail=mat('Сталь ограждения','#416573');
@@ -150,6 +151,8 @@ export function makeStairwell(batch,section){
  for(const level of levels.slice(1)){
   const sill=level-storey/2+.78,head=sill+1.52;
   facade(wl,wr,last,sill-last);
+  const glazing=new T.MeshBasicMaterial({color:'#94aab6',transparent:true,opacity:.18,depthWrite:false});
+  block('Оконное стекло лестницы',axis,(sill+head)/2,farWall+.31,openingWidth,head-sill,.01,glazing);
   block('Подоконник',axis,sill,farWall+.19,openingWidth+.12,.07,.63,frameWood);
   for(const x of [wl+.035,axis,wr-.035])block('Оконная коробка',x,(sill+head)/2,farWall+.33,.064,head-sill,.09,frameWood);
   for(const y of [sill,head-.35,head])block('Оконный переплёт',axis,y,farWall+.33,openingWidth,.06,.09,frameWood);
@@ -196,27 +199,35 @@ export function makeStairwell(batch,section){
     facade(cx-bay/2,cx-.62,y+.83,1.35);facade(cx+.62,cx+bay/2,y+.83,1.35);
     windowBay(cx,y,farWall+.25,1);
     if(i===bays-2&&bays>3&&y>=0)balconyBay(cx,y,Math.round(y/storey)+section.index+2);
-
    }
   }
  }
- // Close the sides and roof of the wings visible from the courtyard.
- for(const [a,b] of [[-10,leftEnd-.18],[rightEnd+.18,9.85]]){
-  masonry((a+b)/2,top+.035,farWall/2,b-a,.16,farWall);
-  const x=a===-10?a:b;
-  masonry(x,(ground+top)/2,farWall/2,.32,top-ground,farWall);
-  // Upper and lower apartments enclose the existing second-floor cutaway.
-  masonry((a+b)/2,storey+(top-storey)/2,.12,b-a,top-storey,.24);
-  const bays=Math.round((b-a)/2.65);
-  for(let i=0;i<bays;i++)for(const y of levels){
-   const cx=a+(i+.5)*(b-a)/bays;
-   if(y!==0||section.index!==0||cx<-5.8||cx>2.3)windowBay(cx,y,-.021,-1);
+ // The existing apartment supplies its own street-facing wall on floor two.
+ const frontA=-10,frontB=9.85;
+ for(const y of levels){
+  const spans=y===0&&section.index===0?[[frontA,-4.33],[1.80,frontB]]:[[frontA,frontB]];
+  for(const [a,b] of spans){
+   masonry((a+b)/2,y+storey/2,.12,b-a,storey,.24);
+   const count=Math.max(1,Math.round((b-a)/2.65));
+   for(let i=0;i<count;i++)windowBay(a+(i+.5)*(b-a)/count,y,-.021,-1);
   }
-  if(section.index!==0)masonry((a+b)/2,storey/2,.12,b-a,storey,.24);
-  masonry((a+b)/2,ground/2,.12,b-a,-ground,.24);
+ }
+ masonry((frontA+frontB)/2,(ground+levels[0])/2,.12,frontB-frontA,levels[0]-ground,.24);
+ if(section.index!==0){
+  const side=Math.sign(section.index),end=side<0?frontA:frontB;
+  masonry(end,(ground+top)/2,farWall/2,.32,top-ground,farWall);
+  for(const y of levels)for(const z of [2.4,8.2]){
+   block('Рама торцевого окна',end+side*.17,y+1.50,z,.05,1.35,1.24,frameWood);
+   for(const dz of [-.29,.29])block('Стекло',end+side*.201,y+1.50,z+dz,.012,1.23,.52,glass[1]);
+  }
+ }
+ const ridgeZ=farWall/2,pitch=.12;
+ for(const direction of [-1,1]){
+  const roof=block('Скат крыши',-.075,top+.23+ridgeZ*pitch/2,ridgeZ+direction*ridgeZ/2,19.86,.11,ridgeZ+.68,roofMetal);
+  roof.rotation.x=direction*Math.atan(pitch);
  }
  block('Карниз',-.075,top+.11,farWall+.24,19.85,.17,.76,concrete);
- for(const x of [-7.8,5.8])masonry(x,top+.58,farWall*.56,.78,1.13,.53);
+ for(const x of [-7.8,5.8])masonry(x,top+.98,farWall*.56,.78,1.57,.53);
  block('Козырёк',doorX,lintel+.18,farWall+.95,2.06,.14,1.78,concrete);
  block('Тротуар у подъезда',-.075,ground-.084,(farWall+14)/2,19.85,.16,14-farWall,asphalt);
  sign(shell,'ПОДЪЕЗД '+(section.index+2),doorX+.99,ground+1.77,farWall+.516,.47,.13);

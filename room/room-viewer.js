@@ -418,7 +418,7 @@ try{
   return {item,point:new T.Vector3(x,0,-z)};
  });
  const camera=new T.PerspectiveCamera(42,1,.025,40);
- const walkCamera=new T.PerspectiveCamera(Number(fieldInput.value),1,.023,100);
+ const walkCamera=new T.PerspectiveCamera(Number(fieldInput.value),1,.023,180);
  const walkPose=new T.Object3D();
  const walkDirection=new T.Vector3();
  const ortho=new T.OrthographicCamera(-1,1,1,-1,.025,30);

@@ -1,4 +1,4 @@
-import {sideWalk,rearWalk} from './stair-layout.js';
+import {sideWalk,rearWalk,sections,axis} from './stair-layout.js';
 import * as T from 'three';
 
 export function addStreetLayout(street,box,finish){
@@ -28,6 +28,8 @@ export function addStreetLayout(street,box,finish){
  // Side and rear walks connect the frontage around the apartment block.
  for(const x of [-sideWalk,sideWalk])strip(paving,x,(5.55-rearWalk)/2,2.4,rearWalk+5.55,-7.87);
  strip(verge,0,-26,2*sideWalk+3,28,-7.89);
+ for(const {offset} of sections)strip(paving,axis+offset,-19.2,1.50,12.6,-7.875);
+ strip(paving,0,-26,2*sideWalk+2.4,1.65,-7.875);
  strip(paving,0,-rearWalk,2*sideWalk+2.4,2.4,-7.87);
  strip(asphalt,0,(roadNear+roadFar)/2,140,roadFar-roadNear,roadSurface);
  curbAlong(-69,69,roadNear);
