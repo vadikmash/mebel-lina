@@ -171,7 +171,7 @@ export function roomModel(tapestryMap,spinesMap,rugMap){
 
  const kitchenFrame=group(openings,'Кухонное окно');
  const {left:kl,right:kr,sill:ks,head:kh}=kitchenWindow;
- alongX(kitchenFrame,kl-.018,kr+.018,.025,ks,.036,.20,sill,'Кухонный подоконник');
+ alongX(kitchenFrame,kl-.018,kr+.11,.067,ks,.039,.27,white,'Кухонный подоконник');
  for(const y of [ks+.023,kh-.023])alongX(kitchenFrame,kl,kr,-.045,y);
  const km=(kl+kr)/2;
  for(const x of [kl+.02,km,kr-.02])upright(kitchenFrame,x,-.045,ks,kh);

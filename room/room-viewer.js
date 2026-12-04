@@ -181,16 +181,48 @@ try{
   group.traverse(object=>{if(object.isMesh)targets.set(object,target)});
  }
  for(const action of model.kitchen.actions){
-  registerTarget(action.target,{prompt:action.prompt,toggle(){
+  const target=action.target;
+  let frame=0;
+  registerTarget(target,{prompt:action.prompt,toggle(){
+   cancelAnimationFrame(frame);
+   const from=target.position.clone(),orientation=target.quaternion.clone();
    action.toggle();
-   measureWalkFixtures();
-   if(!movement.hasClearance()){
-    action.toggle();
+   const to=target.position.clone(),rotation=target.quaternion.clone();
+   function renderChange(){
+    actions.invalidateAim();
+    renderer.shadowMap.needsUpdate=true;
+    paint();
+   }
+   if(from.equals(to)&&orientation.equals(rotation)){renderChange();return}
+   function pose(t){
+    target.position.lerpVectors(from,to,t);
+    target.quaternion.slerpQuaternions(orientation,rotation,t);
     measureWalkFixtures();
    }
-   actions.invalidateAim();
-   renderer.shadowMap.needsUpdate=true;
-   paint();
+   // Check the sweep as well as the final position before accepting an opening.
+   for(let i=1;i<=10;i++){
+    pose(i/10);
+    if(!movement.hasClearance()){
+     action.toggle();
+     pose(0);
+     renderChange();
+     return;
+    }
+   }
+   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){renderChange();return}
+   pose(0);
+   const start=performance.now();
+   let last=0;
+   function advance(now){
+    const t=Math.min(1,(now-start)/280);
+    const progress=t*t*(3-2*t);
+    pose(progress);
+    if(!movement.hasClearance()){pose(last);renderChange();return}
+    last=progress;
+    renderChange();
+    if(t<1)frame=requestAnimationFrame(advance);
+   }
+   frame=requestAnimationFrame(advance);
   }});
  }
  const tvTurn=document.getElementById('tv-turn');

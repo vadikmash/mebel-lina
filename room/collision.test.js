@@ -115,3 +115,26 @@ test('the furnished kitchen leaves a walking route to both blinds',async t=>{
  blinds[0].toggle();
  assert.equal(blinds[0].target.getObjectByName('Полотно').scale.y,1);
 });
+
+test('kitchen fronts slide, lift and swing on their photographed hinges',async t=>{
+ const {kitchen}=await buildRoom(t);
+ function travel(name,localPoint){
+  const action=kitchen.actions.find(({target})=>target.name===name);
+  const position=()=>action.target.localToWorld(localPoint.clone());
+  const closed=position();
+  action.toggle();
+  const travel=position().sub(closed);
+  action.toggle();
+  assert(position().distanceTo(closed)<1e-8,name);
+  return travel;
+ }
+ const drawer=travel('Выдвижной ящик',new Vector3());
+ assert(drawer.x>.3&&Math.abs(drawer.z)<1e-8);
+ const flap=travel('шкаф над вытяжкой',new Vector3(0,-.39,0));
+ assert(flap.x>.38&&flap.y>.38);
+ const left=travel('левую дверцу · шкаф под мойкой',new Vector3(0,0,.32));
+ const right=travel('правую дверцу · шкаф под мойкой',new Vector3(0,0,-.32));
+ assert(left.x>.30&&right.x>.30&&left.z<0&&right.z>0);
+ const fridge=travel('холодильник',new Vector3(0,0,-.60));
+ assert(fridge.x<-.55&&fridge.z<-.55);
+});

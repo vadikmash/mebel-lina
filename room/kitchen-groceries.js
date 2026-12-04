@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {box,group,mat,mesh,texture} from './furniture.js';
+import {box,group,mat,mesh,rod,texture} from './furniture.js';
 
 const cream=mat('Сливочная керамика','#faf0d7',.36);
 const blue=mat('Синяя глазурь','#39566a',.26);
@@ -54,31 +54,81 @@ function plates(parent,x,y,z,count){
   [[0,0],[.065,0],[.103,.013],[.103,.017],[.075,.008],[0,.008]],i%3===0?blue:cream);
 }
 
-export function stockKitchenShelves(dining,run){
- const lower=1.5155,upper=1.8555;
- for(const [z,r,h,name,color] of [
-  [-1.79,.070,.19,'Грэчка','#8c654a'],[-1.60,.064,.16,'Проса','#b89a48'],
-  [-1.43,.059,.17,'Рыс','#cebf9e'],[-1.27,.056,.14,'Чай','#5e5840']
- ]){
-  const grain=mat(name,color,.5);
-  grain.map=texture(96,96,(ctx,w,h)=>{
-   ctx.fillStyle='#fffbef';ctx.fillRect(0,0,w,h);
-   for(let i=0;i<680;i++){
-    ctx.fillStyle=i%3?'#dacaa9':'#b49d7d';
-    ctx.fillRect((i*37+i*i*3)%w,(i*17+Math.floor(i/11)*13)%h,2,1.5);
-   }
-  });
-  jar(dining,.105,lower,z,r,h,grain,name,'КРУПЫ І ГАРБАТА','#574631');
+export function stockKitchenShelves([lower,upper],run){
+ const glass=new T.MeshStandardMaterial({color:'#aebeb0',transparent:true,opacity:.36,roughness:.18,depthWrite:false});
+ const wire=mat('Проволока бугельного замка','#847e70',.30,.65);
+ const grainMap=texture(128,128,(c,w,h)=>{
+  c.fillStyle='#efe6d5';c.fillRect(0,0,w,h);
+  let seed=127;
+  function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+  for(let i=0;i<2000;i++){
+   c.fillStyle=i%3?'#d6bf96':'#977e5f';
+   c.fillRect(random()*w,random()*h,2.4,1.3);
+  }
+ });
+ for(const shelf of [lower,upper]){
+  for(const [i,z] of [-.47,-.335,-.20,-.065].entries()){
+   const h=[.183,.145,.186,.146][i],r=.060;
+   const vessel=group(shelf,'Бугельная банка',.092,.012,z);
+   const grain=mat('Крупа',['#9f7753','#64452e','#dbcfac','#e0c799'][(i+(shelf===upper?1:0))%4]);grain.map=grainMap;
+   turned(vessel,'Крупа',0,0,0,[[0,.003],[r-.006,.003],[r-.006,h*(i%2?.74:.61)],[0,h*(i%2?.74:.61)]],grain);
+   turned(vessel,'Стекло',0,0,0,[[0,0],[r,0],[r,h-.024],[r*.89,h-.013],[r*.89,h]],glass);
+   turned(vessel,'Крышка',0,h-.006,0,[[r*.93,0],[r*.95,.009],[0,.009]],glass);
+   turned(vessel,'Обод',0,h-.023,0,[[r,-.002],[r,.002]],wire);
+   for(const side of [-1,1])rod(vessel,'Скоба',[r,h-.019,side*.012],[r+.003,h-.052,side*.009],.0018,wire);
+   rod(vessel,'Замок',[r+.003,h-.052,-.009],[r+.003,h-.052,.009],.002,wire);
+  }
+  for(let i=0;i<3;i++){
+   box(shelf,'Контейнер',.096,.037+i*.049,.077,.13,.048,.12,i===1?paper:blue,.005);
+   box(shelf,'Крышка',.096,.062+i*.049,.077,.135,.006,.125,tin,.002);
+  }
  }
- mug(dining,.10,lower,-1.06,cream);
- mug(dining,.10,lower,-.92,blue);
- plates(dining,.108,upper,-1.77,5);
- for(const [z,title,detail,color] of [[-1.54,'Кава','МОЛАТАЯ','#5d3828'],[-1.37,'Чай','ТРАВЯНЫ','#4f7055']])
-  pack(dining,.10,upper,z,.132,.17,.10,title,detail,color);
- turned(dining,'Кувшин',.10,upper,-1.15,[[0,0],[.057,0],[.068,.085],[.044,.15],[.046,.185],[.040,.185],[.039,.16]],cream);
- mug(dining,.10,upper,-.94,berry);
- for(const z of [.16,.40,1.31,1.55,1.93,2.18])plates(run,.16,1.574,z,4);
+ for(const [z,color,h] of [[.20,'#899956',.14],[.29,'#c7af91',.17],[.39,'#9b7955',.19]])
+  box(upper,'Пакет',.09,.012+h/2,z,.085,h,.081,mat('Бумага пакета',color),.009).rotation.x=.045;
+ turned(upper,'Бутылка',.09,.012,.49,[[0,0],[.035,0],[.035,.13],[.015,.17],[.015,.208],[0,.208]],green);
+ pack(lower,.09,.012,.188,.078,.131,.079,'Чай','ТРАВЯНЫ','#718449');
+ const oak=mat('Дерево чайной подставки','#a67746');
+ for(const z of [.266,.348,.43])box(lower,'Стенка подставки',.095,.110,z,.12,.196,.011,oak);
+ box(lower,'Крышка подставки',.095,.208,.348,.12,.014,.177,oak);
+ for(let i=0;i<11;i++)for(const z of [.305,.389])box(lower,'Пакетик чая',.095,.025+i*.013,z,.10,.009,.064,i%2?green:paper);
+ turned(lower,'Ваза',.078,.012,.492,[[0,0],[.031,0],[.032,.073],[.013,.11],[.012,.154]],glass);
+ for(let i=0;i<7;i++){
+  const end=[.077+Math.sin(i*2)*.033,.274+.019*Math.cos(i),.492+Math.cos(i*2)*.032];
+  rod(lower,'Сухоцвет',[.078,.061,.492],end,.0018,oak);
+  mesh(lower,'Соцветие',new T.IcosahedronGeometry(.009,0),paper,...end);
+ }
+ pack(run,.15,1.824,.70,.13,.146,.11,'Фільтры','ДЛЯ КАВЫ','#9f785c');
+ for(const z of [.87,1.01])
+  turned(run,'Бутылка масла',.17,1.824,z,[[0,0],[.04,0],[.04,.10],[.017,.13],[.017,.155],[0,.155]],green);
+ const pot=turned(run,'Кастрюля',.26,.4865,.27,[[0,0],[.106,0],[.113,.095],[.111,.098],[.105,.093],[.099,.006],[0,.006]],tin);
+ for(const side of [-1,1])box(pot,'Ручка кастрюли',0,.080,side*.119,.07,.015,.033,tin,.004);
+ turned(run,'Ведро под мойкой',.27,.104,2.18,[[0,0],[.094,0],[.12,.27],[.114,.27],[.09,.01],[0,.01]],blue);
+ for(const z of [.16,.40,1.31,1.55])plates(run,.16,1.574,z,4);
  for(const z of [.12,.29,.45,1.27,1.46,1.65,1.90,2.09,2.26])mug(run,.15,1.8935,z,blue);
+ for(let i=0;i<12;i++){
+  const z=1.80+i*.045;
+  rod(run,'Прут сушилки',[.045,1.59,z],[.274,1.59,z],.0025,tin);
+  rod(run,'Держатель тарелки',[.245,1.59,z],[.245,1.66,z-.014],.0025,tin);
+  if(i%2===0){
+   const plate=group(run,'Тарелка в сушилке',.15,1.69,z);
+   plate.rotation.x=1.43;plates(plate,0,0,0,1);
+  }
+ }
+}
+
+export function stockFridgeDoor(leaf){
+ const clear=new T.MeshStandardMaterial({color:'#c6d9df',transparent:true,opacity:.36,roughness:.15,depthWrite:false});
+ box(leaf,'Внутренняя обшивка',-.017,0,-.305,.016,1.20,.57,cream,.008);
+ for(const [i,y] of [-.52,-.13,.28].entries()){
+  box(leaf,'Дно балкона',-.078,y,-.305,.103,.012,.53,cream);
+  box(leaf,'Прозрачный бортик',-.13,y+.047,-.305,.006,.093,.53,clear);
+  for(const z of [-.568,-.042])box(leaf,'Торец балкона',-.078,y+.047,z,.105,.093,.006,clear);
+  for(const z of [-.46,-.34,-.21]){
+   const h=i===0?.19:i===1?.13:.084;
+   turned(leaf,'Приправы',-.077,y+.006,z,[[0,0],[.031,0],[.032,h*.70],[.016,h*.83],[.016,h],[0,h]],i===1?berry:green);
+   turned(leaf,'Пробка',-.077,y+h,z,[[.018,0],[.018,.012],[0,.012]],tin);
+  }
+ }
 }
 
 export function stockFridge(fridge){
