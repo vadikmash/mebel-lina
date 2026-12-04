@@ -132,16 +132,24 @@ try{
  });
  const shelfMaterial=shelfGroups[0].children[0].material.clone();
  const grain=shelfMaterial.map;
- const interior=batch(model.root,new Set([...separate.map(key=>model[key]),...shelfGroups,model.rug.group]));
+ const {slot,models}=model.bedModels;
+ const bedDisplays=Object.fromEntries(Object.entries(models).map(([id,bed])=>[id,batch(bed)]));
+ const bedDisplay=new T.Group();
+ let selectedBed='original';
+ slot.clear();
+ slot.add(models[selectedBed]);
+ bedDisplay.add(bedDisplays[selectedBed]);
+ const interior=batch(model.root,new Set([...separate.map(key=>model[key]),...shelfGroups,model.rug.group,slot]));
  const rugDisplay=model.rug.group.clone();
- world.add(interior,rugDisplay,...Object.values(visual));
+ world.add(interior,rugDisplay,bedDisplay,...Object.values(visual));
  const rugOutline=createRugOutline();
  rugOutline.raycast=()=>false; // The selection overlay is never a walking interaction target.
  rugDisplay.add(rugOutline);
  const purchaseObjects={
   desk:interior.children.filter(mesh=>mesh.userData.budgetKind==='desk'),
   rack:interior.children.filter(mesh=>mesh.userData.budgetKind==='rack'),
-  shelf:shelfDisplays
+  shelf:shelfDisplays,
+  bed:[bedDisplay]
  };
  for(const display of shelfDisplays)display.children[0].material=shelfMaterial;
  let highlightedKind,outline;
@@ -494,14 +502,14 @@ try{
  new ResizeObserver(resize).observe(viewport);
  renderer.shadowMap.needsUpdate=true;
  resize();setView('overview');
- setupBudget((rug,index,shelf)=>{
+ setupBudget(({rug,rugIndex,shelf,bedId})=>{
   selectedRug=rug;
   const {group,surface,edge}=model.rug;
   group.name='Ковёр '+rug.name;
   group.scale.set(rug.width/100/livingRug.width,1,rug.length/100/livingRug.depth);
   rugDisplay.scale.copy(group.scale);
   surface.material.name=rug.name;
-  surface.material.map=rugMaps[index];
+  surface.material.map=rugMaps[rugIndex];
   edge.material.color.set(rug.edge);
   shelfMaterial.name=shelf.name;
   shelfMaterial.map=shelf.wood?grain:null;
@@ -519,8 +527,17 @@ try{
     brackets.visible=Boolean(shelf.brackets);
    }
   }
+  const bedChanged=bedId!==selectedBed;
+  if(bedChanged){
+   selectedBed=bedId;
+   slot.clear();
+   slot.add(models[bedId]);
+   bedDisplay.clear();
+   bedDisplay.add(bedDisplays[bedId]);
+  }
   renderer.shadowMap.needsUpdate=true;
   actions.invalidateAim();
+  if(bedChanged)movement.selectBed(bedId);
  },highlightPurchase);
 }catch(error){status.hidden=false;status.textContent='Для просмотра квартиры нужен браузер с WebGL.';console.error(error)}
 }

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createGait} from './gait.js';
 import {canStand,createWalkCollision,stepWalk} from './walk.js';
-import {balconyDoor,balconyDoorLeaf,bed,chairSeat,deskTop,length,spawn,width} from './dimensions.js';
+import {balconyDoor,balconyDoorLeaf,beds,chairSeat,deskTop,length,spawn,width} from './dimensions.js';
 
 test('footfalls follow walked distance and quiet down when standing still',()=>{
   const gait=createGait();
@@ -43,20 +43,27 @@ function walk(position,dx,dz,steps){
   for(let i=0;i<steps;i++)stepWalk(position,dx,dz);
 }
 
-test('the living room connects the corridor and balcony through open passages',()=>{
+for(const id of Object.keys(beds))test('the living room connects the corridor and balcony with '+id,()=>{
+  const collision=createWalkCollision();
+  collision.setBed(id);
+  const {canStand}=collision;
+  function walk(position,dx,dz,steps){
+    for(let i=0;i<steps;i++)stepWalk(position,dx,dz,0,collision);
+  }
+  assert.equal(canStand(.38,1.32),id==='original');
   assert(canStand(spawn.x,spawn.z));
   const entry={x:-2.50,z:4.32};
   walk(entry,.025,0,70);
   assert(entry.x>-.8);
   assert(!canStand(1.43,1.1));
-  assert(!canStand(.72,.90));
-  assert(canStand(.14,.90));
+  assert(!canStand(.90,.90));
+  assert(canStand(.48,.90));
   assert(!canStand(-.83,1.32));
   assert(!canStand(-.83,2.52));
   assert(!canStand(1.16,4.08));
 
   const x=(balconyDoor.left+balconyDoor.right)/2;
-  walk(entry,(.16-entry.x)/40,0,40);
+  walk(entry,(.48-entry.x)/40,0,40);
   walk(entry,0,-.025,160);
   assert(entry.z<.35);
   walk(entry,(x-entry.x)/25,0,25);
@@ -93,28 +100,32 @@ test('walking stops at partitions, closet fronts, glazing and the entrance',()=>
 });
 
 test('furniture blocks movement below its top and supports landing and stepping off',()=>{
-  for(const [x,z,dx,top] of [
-    [.01,bed.z,-.015,bed.top],
-    [.32,.97,.015,chairSeat],
-    [.32,2.55,.015,chairSeat],
+  for(const [x,z,dx,top,bedId='original'] of [
+    [.25,beds.original.z,-.015,beds.original.top],
+    [.48,beds.kassiopeya.z,-.015,beds.kassiopeya.top,'kassiopeya'],
+    [.48,.97,.015,chairSeat],
+    [.48,2.55,.015,chairSeat],
     [.88,.37,.015,deskTop],
     [.88,3.18,.015,deskTop]
   ]){
+    const collision=createWalkCollision();
+    collision.setBed(bedId);
+    const {canStand}=collision;
     const position={x,z};
-    walk(position,dx,0,20);
+    for(let i=0;i<20;i++)stepWalk(position,dx,0,0,collision);
     assert(Math.abs(position.x-x)<.05);
     const gait=createGait();
     assert(gait.jump());
     let feet=0;
     for(let i=0;i<80;i++){
-      if(Math.abs(position.x-x)<.43)stepWalk(position,dx,0,feet);
+      if(Math.abs(position.x-x)<.32)stepWalk(position,dx,0,feet,collision);
       const support=canStand(position.x,z)?0:top;
       feet=gait.tick(1/90,Math.abs(dx),false,1.9,support).height;
     }
     assert.equal(feet,top);
     assert(canStand(position.x,z,feet));
     assert(!canStand(position.x,z));
-    for(let i=0;i<60&&!canStand(position.x,z);i++)stepWalk(position,-dx,0,feet);
+    for(let i=0;i<60&&!canStand(position.x,z);i++)stepWalk(position,-dx,0,feet,collision);
     assert(canStand(position.x,z));
     const fall=gait.tick(1/90,0,false,1.9,0);
     assert(fall.airborne&&fall.height<top);

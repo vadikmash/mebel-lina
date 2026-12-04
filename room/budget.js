@@ -1,3 +1,4 @@
+import {beds} from './dimensions.js';
 import folkgreen from './folk-green.jpg';
 import naomi from './naomi.jpg';
 import dali from './dali.jpg';
@@ -64,6 +65,8 @@ const currency=new Intl.NumberFormat('ru-BY',{style:'currency',currency:'BYN',cu
 const money=cents=>currency.format(cents/100);
 const furnitureTotal=furniture.reduce((sum,{price,quantity})=>sum+price*quantity,0);
 const rugSize=rug=>rug.width+' × '+rug.length+' см';
+const bedSize=bed=>Math.round(bed.mattressWidth*100)+' × '+Math.round(bed.mattressDepth*100)+' см';
+const kassiopeyaUrl='https://bestmebelshop.by/catalog/krovati/krovat-s-3-yashchikami-kassiopeya-19-bms/';
 
 function link(text,url){
  const anchor=document.createElement('a');
@@ -78,6 +81,9 @@ export function setupBudget(onSelect,onHighlight){
  const shelfRow=document.getElementById('budget-shelf');
  const rugSelect=document.getElementById('rug-choice');
  const shelfSelect=document.getElementById('shelf-choice');
+ const bedRow=document.getElementById('budget-bed');
+ const bedSelect=document.getElementById('bed-choice');
+ const totalLabel=document.getElementById('budget-total-label');
  const total=document.getElementById('budget-total');
  for(const item of furniture){
   const row=document.createElement('li');
@@ -94,6 +100,9 @@ export function setupBudget(onSelect,onHighlight){
  }
  for(const [select,options] of [[rugSelect,rugs],[shelfSelect,shelves]]){
   options.forEach((item,index)=>select.add(new Option(item.name+' · '+money(item.price),index)));
+ }
+ for(const [id,bed] of Object.entries(beds))bedSelect.add(new Option(bed.name+' · '+bedSize(bed),id));
+ for(const select of [rugSelect,shelfSelect,bedSelect]){
   select.addEventListener('change',()=>{
    hovered=null;
    focused=null;
@@ -131,8 +140,18 @@ export function setupBudget(onSelect,onHighlight){
   }
   rugRow.querySelector('small').textContent=[rugSize(rug),rug.description].filter(Boolean).join(' · ');
   shelfRow.querySelector('small').textContent=[shelf.width,shelf.depth,shelf.height].join(' × ')+' см · 4 × '+money(shelf.price)+' = '+money(4*shelf.price)+(shelf.note?' · '+shelf.note:'');
+  const bedId=bedSelect.value,bed=beds[bedId];
+  const bedLink=bedRow.querySelector('a');
+  const bedDetails=bedRow.querySelector('small');
+  bedLink.textContent=bed.name;
+  if(bedId==='kassiopeya')bedLink.href=kassiopeyaUrl;
+  else bedLink.removeAttribute('href');
+  const bedFrame=[bed.width,bed.depth,bed.height].map(m=>Math.round(m*100)).join(' × ');
+  bedDetails.textContent='Спальное место '+bedSize(bed)+' · корпус '+bedFrame+' см'
+   +(bedId==='kassiopeya'?' · цена для 180 × 200 уточняется':'');
+  totalLabel.textContent=bedId==='kassiopeya'?'Итого без кровати':'Итого';
   total.textContent=money(furnitureTotal+4*shelf.price+rug.price);
-  onSelect(rug,index,shelf);
+  onSelect({rug,rugIndex:index,shelf,bedId});
   highlight();
  }
  update();
