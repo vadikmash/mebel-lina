@@ -3,6 +3,7 @@ import {Raycaster,Vector2} from 'three';
 export function furniturePicker({canvas,world,camera,objects,budget,isWalking,onChange,onOpen,onClose}){
  const card=document.querySelector('#item-card');
  const menu=document.querySelector('#item-menu');
+ const cursor=document.querySelector('#item-cursor');
  const current=menu.querySelector('#item-current');
  const choices=menu.querySelector('#item-options');
  const pointer=new Vector2(),center=new Vector2();
@@ -12,8 +13,8 @@ export function furniturePicker({canvas,world,camera,objects,budget,isWalking,on
  for(const [kind,roots] of Object.entries(objects)){
   for(const root of roots)kinds.set(root,kind);
  }
- let inside=false,hovered,opened,restoreLock=false,frame=0;
- let previewValue,anchor,scrollFrame=0,lastScrollTime=0,scrollPointer;
+ let inside=false,hovered,opened,virtual=false,frame=0;
+ let cursorPoint,activeButton,previewValue,anchor,scrollFrame=0,lastScrollTime=0,scrollPointer;
  const clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
  function describe(panel,kind){
   const item=budget.describe(kind);
@@ -75,7 +76,11 @@ export function furniturePicker({canvas,world,camera,objects,budget,isWalking,on
   locate(event);schedule();
  });
  canvas.addEventListener('pointerleave',()=>{inside=false;schedule()});
- document.addEventListener('pointerlockchange',()=>{inside=false;schedule()});
+ document.addEventListener('pointerlockchange',()=>{
+  inside=false;
+  if(virtual&&document.pointerLockElement!==canvas)close();
+  schedule();
+ });
  function preview(value){
   if(value===previewValue)return;
   previewValue=value;
@@ -83,6 +88,19 @@ export function furniturePicker({canvas,world,camera,objects,budget,isWalking,on
  }
  function positionMenu(){
   if(!opened)return;
+  if(virtual){
+   const rect=canvas.getBoundingClientRect();
+   const x=rect.left+rect.width/2,y=rect.top+rect.height/2;
+   menu.style.maxHeight=Math.min(325,rect.height)+'px';
+   menu.style.left=x-menu.offsetWidth/2+'px';
+   menu.style.top=y-menu.offsetHeight/2+'px';
+   const selected=choices.querySelector('[aria-pressed=true]');
+   const row=selected.getBoundingClientRect();
+   choices.scrollTop+=row.top+row.height/2-y;
+   cursorPoint={x,y};
+   moveCursor(0,0);
+   return;
+  }
   const {x,y}=anchor;
   const above=y>innerHeight/2;
   menu.classList.toggle('above',above);
@@ -114,25 +132,59 @@ export function furniturePicker({canvas,world,camera,objects,budget,isWalking,on
   if(before===choices.scrollTop){stopScroll();return}
   lastScrollTime=time;
   const button=document.elementFromPoint(scrollPointer.x,scrollPointer.y)?.closest('button');
-  if(choices.contains(button))preview(button.value);
+  if(virtual)highlightButton(button);
+  else if(choices.contains(button))preview(button.value);
   scrollFrame=requestAnimationFrame(scroll);
  }
- choices.addEventListener('pointermove',event=>{
-  if(event.pointerType==='touch')return;
-  scrollPointer={x:event.clientX,y:event.clientY};
+ function trackScroll(x,y){
+  scrollPointer={x,y};
   if(!speed())stopScroll();
   else if(!scrollFrame)scrollFrame=requestAnimationFrame(scroll);
+ }
+ choices.addEventListener('pointermove',event=>{
+  if(!virtual&&event.pointerType!=='touch')trackScroll(event.clientX,event.clientY);
  });
- choices.addEventListener('pointerleave',stopScroll);
+ choices.addEventListener('pointerleave',()=>{if(!virtual)stopScroll()});
+ function highlightButton(button){
+  activeButton?.classList.remove('under-cursor');
+  activeButton=button&&menu.contains(button)?button:null;
+  activeButton?.classList.add('under-cursor');
+  if(activeButton?.hasAttribute('aria-pressed'))preview(activeButton.value);
+ }
+ function moveCursor(dx,dy){
+  cursorPoint.x=clamp(cursorPoint.x+dx,0,innerWidth-1);
+  cursorPoint.y=clamp(cursorPoint.y+dy,0,innerHeight-1);
+  const {x,y}=cursorPoint;
+  cursor.style.left=x+'px';
+  cursor.style.top=y+'px';
+  const hit=document.elementFromPoint(x,y);
+  highlightButton(hit?.closest('button'));
+  if(choices.contains(hit))trackScroll(x,y);
+  else stopScroll();
+ }
+ document.addEventListener('mousemove',event=>{
+  if(virtual)moveCursor(event.movementX,event.movementY);
+ });
+ canvas.addEventListener('wheel',event=>{
+  if(!virtual)return;
+  event.preventDefault();
+  const unit=event.deltaMode===1?18:event.deltaMode===2?choices.clientHeight:1;
+  choices.scrollTop+=event.deltaY*unit;
+  moveCursor(0,0);
+ },{passive:false});
  function close(){
   if(!opened)return;
   preview(budget.selector(opened).value);
   stopScroll();
   opened=hovered=undefined;
+  if(virtual)cursor.hidePopover?.();
+  cursor.hidden=true;
+  virtual=false;
+  activeButton=null;
   menu.hidePopover?.();
   menu.hidden=card.hidden=true;
   canvas.focus({preventScroll:true});
-  onClose(restoreLock);
+  onClose();
   onChange();
  }
  function open(event){
@@ -144,32 +196,41 @@ export function furniturePicker({canvas,world,camera,objects,budget,isWalking,on
   const select=budget.selector(kind);
   if(!select||select.options.length<2)return;
   opened=kind;
-  restoreLock=document.pointerLockElement===canvas;
-  // Locked mouse events keep the client coordinates of the native cursor.
-  // Unlocking returns the cursor there, even when the reticle is elsewhere.
+  virtual=document.pointerLockElement===canvas;
+  menu.classList.toggle('aim-menu',virtual);
+  menu.classList.remove('above');
   anchor={x:event.clientX,y:event.clientY};
   previewValue=select.value;
   onOpen();
-  if(restoreLock)document.exitPointerLock();
   card.hidden=true;
   menu.setAttribute('aria-label',budget.describe(kind).kind+' · варианты');
   current.replaceChildren();
   choices.replaceChildren();
-  for(const option of select.options){
+  const options=Array.from(select.options);
+  if(virtual){
+   // Wrap the existing catalogue order around the current row.
+   const start=(select.selectedIndex+options.length-Math.floor(options.length/2))%options.length;
+   options.push(...options.splice(0,start));
+  }
+  for(const option of options){
    const button=document.createElement('button');
    button.textContent=option.textContent;
    button.value=option.value;
    button.setAttribute('aria-pressed',String(option.selected));
-   button.onpointerenter=()=>preview(option.value);
+   button.onpointerenter=()=>{if(!virtual)preview(option.value)};
    button.onfocus=()=>preview(option.value);
    button.onclick=()=>{budget.choose(kind,option.value);close()};
-   (option.selected?current:choices).append(button);
+   (option.selected&&!virtual?current:choices).append(button);
   }
   menu.hidden=false;
   menu.showPopover?.();
+  if(virtual){
+   cursor.hidden=false;
+   cursor.showPopover?.();
+  }
   choices.scrollTop=0;
+  menu.querySelector('[aria-pressed=true]').focus({preventScroll:true});
   positionMenu();
-  current.querySelector('button').focus({preventScroll:true});
   onChange();
  }
  canvas.addEventListener('pointerdown',event=>{if(event.button===2)open(event)});
@@ -177,7 +238,7 @@ export function furniturePicker({canvas,world,camera,objects,budget,isWalking,on
  menu.addEventListener('contextmenu',event=>event.preventDefault());
  menu.querySelector('#item-close').onclick=close;
  document.addEventListener('fullscreenchange',()=>{
-  if(opened&&!document.fullscreenElement){restoreLock=false;close()}
+  if(opened&&!document.fullscreenElement)close()
  });
  document.addEventListener('keydown',event=>{
   if(!opened)return;
@@ -191,6 +252,15 @@ export function furniturePicker({canvas,world,camera,objects,budget,isWalking,on
   event.stopPropagation();
  },true);
  document.addEventListener('pointerdown',event=>{
+  if(virtual){
+   event.preventDefault();
+   event.stopPropagation();
+   if(event.button===0){
+    if(activeButton)activeButton.click();
+    else if(!menu.contains(document.elementFromPoint(cursorPoint.x,cursorPoint.y)))close();
+   }
+   return;
+  }
   if(opened&&!menu.contains(event.target)){
    if(canvas===event.target){event.preventDefault();event.stopPropagation()}
    close();

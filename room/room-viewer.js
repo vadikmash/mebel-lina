@@ -565,7 +565,7 @@ try{
  },highlightPurchase);
  picker=furniturePicker({canvas,world,camera:walkCamera,objects:{...purchaseObjects,rug:[rugDisplay]},budget,
   isWalking:()=>view==='walk',onChange:paint,onOpen:()=>movement.pause(true),
-  onClose(restoreLock){movement.pause(false);if(restoreLock)movement.capture()}
+  onClose:()=>movement.pause(false)
  });
 }catch(error){status.hidden=false;status.textContent='Для просмотра квартиры нужен браузер с WebGL.';console.error(error)}
 }
