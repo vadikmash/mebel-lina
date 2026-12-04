@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Object3D} from 'three';
-import {beds,spawn} from './dimensions.js';
+import {balconyDoorLeaf,beds,doorLeaf,spawn} from './dimensions.js';
 import {createWalkCollision,defaultEyeLevel,walkingControls} from './walk.js';
 
 test('walking resumes after changing views and reloading, with an explicit reset to the entrance',t=>{
@@ -34,10 +34,14 @@ test('walking resumes after changing views and reloading, with an explicit reset
  for(let i=0;i<=24;i++)frame(i*1000/120);
  doc.dispatchEvent(Object.assign(new Event('keyup'),{code:'KeyW'}));
  doc.dispatchEvent(Object.assign(new Event('mousemove'),{movementX:70,movementY:25}));
+ const key=[...storage.keys()][0];
+ for(let i=25;i<=72;i++)frame(i*1000/120);
+ const checkpoint=JSON.parse(storage.get(key));
+ assert(checkpoint.x>spawn.x+.20,'Walking progress is saved before leaving the view');
+ assert.equal(checkpoint.yaw,spawn.yaw+70*.0023);
  walk.stop();
  assert(camera.position.x>spawn.x+.20);
  assert(camera.rotation.y>spawn.yaw);
- const key=[...storage.keys()][0];
  const saved=JSON.parse(storage.get(key));
  walk.start();
  const resumed=pose(camera);
@@ -67,6 +71,20 @@ test('walking resumes after changing views and reloading, with an explicit reset
  assert(bedPose[1]>defaultEyeLevel);
  frame(0);
  assert.deepEqual(pose(onBed.camera),bedPose);
+
+ const [a,b]=doorLeaf(balconyDoorLeaf);
+ const doorway={x:(a[0]+b[0])/2,z:(a[1]+b[1])/2,yaw:.45,pitch:-.12};
+ const collision=createWalkCollision();
+ assert(!collision.canStand(doorway.x,doorway.z));
+ assert.equal(collision.toggleDoor(balconyDoorLeaf,spawn),0);
+ assert(collision.canStand(doorway.x,doorway.z));
+ storage.set(key,JSON.stringify(doorway));
+ const nearDoor=createWalk();
+ nearDoor.walk.start();
+ const restored=nearDoor.camera.position;
+ assert(Math.hypot(restored.x-doorway.x,restored.z-doorway.z)<.5,'Restores nearby if a door blocks the saved spot');
+ assert(createWalkCollision().canStand(restored.x,restored.z));
+ assert.deepEqual(pose(nearDoor.camera).slice(3),[doorway.pitch,doorway.yaw]);
 
  storage.set(key,JSON.stringify({...spawn,x:1000}));
  const blocked=createWalk();

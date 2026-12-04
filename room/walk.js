@@ -4,6 +4,7 @@ import {createGait} from './gait.js';
 
 const radius=.135;
 const walkPoseKey='mebel-lina.walk-pose';
+const walkSaveInterval=500;
 export const defaultEyeLevel=1.72;
 function inOutline(x,z,outline){
  let inside=false;
@@ -147,7 +148,7 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
  let savedPose=readWalkPose();
  let yaw=0,pitch=0,running=false,drag=null,frame=0,last=null;
  let paused=false;
- let nextHint=0,blockedDoor=null;
+ let nextHint=0,nextSave=0,blockedDoor=null;
  let eyeLevel=defaultEyeLevel,crouchOffset=0,crouched=false;
  const crouchInputs=new Set();
  let velocityX=0,velocityZ=0,airborne=false,roll=0,animated=false,dragged=false;
@@ -185,7 +186,10 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
   return standingEye+feet*headTravel;
  }
  function savePose(){
-  savedPose={...position,yaw:standingPose?.yaw??yaw,pitch:standingPose?.pitch??pitch};
+  const {x,z}=position;
+  const heading=standingPose?.yaw??yaw,tilt=standingPose?.pitch??pitch;
+  if(savedPose?.x===x&&savedPose.z===z&&savedPose.yaw===heading&&savedPose.pitch===tilt)return;
+  savedPose={x,z,yaw:heading,pitch:tilt};
   try{window.localStorage.setItem(walkPoseKey,JSON.stringify(savedPose))}
   catch{} // Keep the pose in memory when storage is disabled.
  }
@@ -209,13 +213,30 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
   restorePose(spawn);
   savePose();
  }
+ function restoreAt(x,z,floor){
+  const support=collision.platformAt(x,z)?.top??(floor.id==='balcony'?-.005:0);
+  if(!collision.canStand(x,z,support))return false;
+  restorePose({...savedPose,x,z},support);
+  return true;
+ }
  function resume(){
-  if(savedPose){
-   const {x,z}=savedPose;
-   const support=collision.platformAt(x,z)?.top??(floorAt(x,z)?.id==='balcony'?-.005:0);
-   if(collision.canStand(x,z,support)){
-    restorePose(savedPose,support);
-    return;
+  if(!savedPose)return reset();
+  const {x,z}=savedPose;
+  const floor=floorAt(x,z);
+  if(!floor)return reset();
+  if(restoreAt(x,z,floor))return;
+
+  // A door can swing back into the saved spot when the scene reloads.
+  // Search outward within the same room so a wall cannot move the player into another room.
+  for(let ring=1;ring<=10;ring++){
+   const distance=ring*.05;
+   for(let direction=0;direction<16;direction++){
+    const angle=direction*Math.PI/8;
+    const nearbyX=x+distance*Math.cos(angle),nearbyZ=z+distance*Math.sin(angle);
+    if(floorAt(nearbyX,nearbyZ)===floor&&restoreAt(nearbyX,nearbyZ,floor)){
+     savePose();
+     return;
+    }
    }
   }
   reset();
@@ -250,6 +271,10 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
     if(step(elapsed/steps))changed=true;
    }
    if(changed)paint();
+  }
+  if(time>=nextSave){
+   savePose();
+   nextSave=time+walkSaveInterval;
   }
   frame=requestAnimationFrame(tick);
  }
@@ -484,7 +509,7 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
    if(running)paint();
   },
   setMuted:next=>audio.setMuted(next),
-  start(){running=true;last=null;nextHint=0;audio.enable();resume();frame=requestAnimationFrame(tick)},
+  start(){running=true;last=null;nextHint=nextSave=0;audio.enable();resume();frame=requestAnimationFrame(tick)},
   stop(){
    if(running)savePose();
    running=false;drag=null;cancelAnimationFrame(frame);clearKeys();
