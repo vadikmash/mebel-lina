@@ -183,7 +183,7 @@ try{
  for(const action of model.kitchen.actions){
   const target=action.target;
   let frame=0;
-  registerTarget(target,{prompt:action.prompt,toggle(){
+  const interaction={prompt:action.prompt,toggle(){
    cancelAnimationFrame(frame);
    const from=target.position.clone(),orientation=target.quaternion.clone();
    action.toggle();
@@ -227,7 +227,9 @@ try{
     if(t<1)frame=requestAnimationFrame(advance);
    }
    frame=requestAnimationFrame(advance);
-  }});
+  }};
+  registerTarget(target,interaction);
+  if(action.button)registerTarget(action.button,interaction);
  }
  const tvTurn=document.getElementById('tv-turn');
  const televisionAction={
