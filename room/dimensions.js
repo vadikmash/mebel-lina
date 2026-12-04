@@ -123,9 +123,10 @@ export const doors=[
 ];
 for(const {name,a,b,head,thickness,exterior} of doors)wall('Перемычка · '+name,a,b,{thickness,base:head,exterior});
 
+// The right-hinged leaf stops just short of the desk inside the living room.
 export const balconyDoorLeaf={
  id:'balcony',name:'Балконная дверь',a:[balconyDoor.right-.035,.022],b:[balconyDoor.right-.700,.022],
- head:balconyWindow.head,angle:Math.PI/2,leafThickness:.046,jamb:0
+ head:balconyWindow.head,angle:-Math.PI*83/180,leafThickness:.046,jamb:0
 };
 export const walkDoors=[...doors,balconyDoorLeaf,...streetDoors];
 export const doorJambWidth=.025;

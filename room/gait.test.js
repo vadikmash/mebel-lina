@@ -115,7 +115,7 @@ test('furniture blocks movement below its top and supports landing and stepping 
     [.88,.37,.015,deskTop],
     [.88,3.18,.015,deskTop]
   ]){
-    const collision=createWalkCollision();
+    const collision=createWalkCollision({doors:{balcony:false}});
     collision.setBed(bedId);
     const {canStand}=collision;
     const position={x,z};
@@ -144,19 +144,23 @@ test('furniture blocks movement below its top and supports landing and stepping 
   assert(!canStand(1.63,1.1,deskTop));
 });
 
-test('the balcony door blocks walking only when closed and cannot swing through the player',()=>{
+test('the balcony door swings into the living room and leaves a passage in both directions',()=>{
   const collision=createWalkCollision();
-  const x=(balconyDoor.left+balconyDoor.right)/2;
-  const walker={x,z:.38};
+  const x=balconyDoor.left+.21;
+  const walker={x,z:1};
   assert(collision.isOpen(balconyDoorLeaf));
-  assert.equal(collision.toggleDoor(balconyDoorLeaf,{x:x+.15,z:-.15}),null);
+  assert.equal(collision.toggleDoor(balconyDoorLeaf,{x:x+.15,z:.35}),null);
   assert(collision.isOpen(balconyDoorLeaf));
   assert.equal(collision.toggleDoor(balconyDoorLeaf,walker),0);
   for(let i=0;i<60;i++)stepWalk(walker,0,-.025,0,collision);
   assert(walker.z>.15);
+  // Step out of the inward swing before pulling the leaf open.
+  for(let i=0;i<32;i++)stepWalk(walker,0,.025,0,collision);
   assert.equal(collision.toggleDoor(balconyDoorLeaf,walker),balconyDoorLeaf.angle);
-  for(let i=0;i<25;i++)stepWalk(walker,0,-.025,0,collision);
+  for(let i=0;i<64;i++)stepWalk(walker,0,-.025,0,collision);
   assert(walker.z<-.4);
+  for(let i=0;i<64;i++)stepWalk(walker,0,.025,0,collision);
+  assert(walker.z>.8);
 });
 
 test('the apartment door opens onto the second-floor landing',()=>{
