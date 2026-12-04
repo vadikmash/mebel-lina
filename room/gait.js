@@ -1,22 +1,20 @@
-const jumpHeight = 1.14;
-const riseTime = .32;
-const fallTime = .24;
-const takeoffSpeed = 2 * jumpHeight / riseTime;
-const riseGravity = takeoffSpeed / riseTime;
-const fallGravity = 2 * jumpHeight / (fallTime * fallTime);
+const jumpHeight = 1.06;
+const gravity = 24;
+const takeoffSpeed = Math.sqrt(2 * gravity * jumpHeight);
 
 export function createGait() {
   let phase = 0;
   let strength = 0;
   let height = 0;
   let verticalSpeed = 0;
-  let landing = 0;
+  let landingTime = Infinity;
   let gaitOffset = 0;
   let grounded = true;
 
   return {
     reset() {
-      phase = strength = height = verticalSpeed = landing = gaitOffset = 0;
+      phase = strength = height = verticalSpeed = gaitOffset = 0;
+      landingTime = Infinity;
       grounded = true;
     },
     jump() {
@@ -29,13 +27,8 @@ export function createGait() {
       let impact = null;
       const airborne = !grounded || height > floor;
       if (airborne) {
-        // Split the frame at the apex so its timing is independent of the frame rate.
-        const rising = Math.min(dt, Math.max(verticalSpeed, 0) / riseGravity);
-        height += verticalSpeed * rising - .5 * riseGravity * rising * rising;
-        verticalSpeed -= riseGravity * rising;
-        const falling = dt - rising;
-        height += verticalSpeed * falling - .5 * fallGravity * falling * falling;
-        verticalSpeed -= fallGravity * falling;
+        height += verticalSpeed * dt - .5 * gravity * dt * dt;
+        verticalSpeed -= gravity * dt;
         if (height > clearance) {
           height = clearance;
           verticalSpeed = Math.min(0, verticalSpeed);
@@ -43,7 +36,7 @@ export function createGait() {
         if (height <= floor && verticalSpeed <= 0) {
           height = floor;
           verticalSpeed = 0;
-          landing = 1;
+          landingTime = 0;
           impact = 'land';
         }
       } else {
@@ -64,14 +57,16 @@ export function createGait() {
       gaitOffset += (strength - gaitOffset) * (1 - Math.exp(-dt * 18));
       const angle = phase * Math.PI;
       const sway = Math.sin(angle) * gaitOffset;
-      if (impact !== 'land') landing *= Math.exp(-dt * 15);
+      if (impact !== 'land') landingTime += dt;
+      const landingPhase = landingTime / .055;
+      const landing = landingPhase < 12 ? landingPhase * Math.exp(1 - landingPhase) : 0;
       return {
         height,
         airborne: !grounded,
         bob: -Math.cos(angle * 2) * gaitOffset * (sprinting ? .033 : .022),
         sway: sway * .016,
         roll: sway * .012,
-        landing: landing * .041,
+        landing: landing * .025,
         impact
       };
     }

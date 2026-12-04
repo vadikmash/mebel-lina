@@ -145,12 +145,10 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
  }
  function cameraHeight(){
   if(standingPose)return standingPose.item.top+(standingPose.item.id==='bed'?.17:.76);
-  const desired=eyeLevel-crouchOffset+feet;
-  const limit=ceiling-.10;
-  // Ease toward the ceiling so the view keeps moving through the apex.
-  const margin=.35;
-  const excess=desired-(limit-margin);
-  return excess<=0?desired:limit-margin*Math.exp(-excess/margin);
+  const standingEye=eyeLevel-crouchOffset;
+  // Feet tuck up more than the head rises. Keep that ratio constant throughout the arc.
+  const headTravel=Math.min(.45,(ceiling-.10-standingEye)/(ceiling-.60));
+  return standingEye+feet*headTravel;
  }
  function reset(){
   position.x=spawn.x;position.z=spawn.z;
@@ -170,7 +168,7 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
  }
  function tick(time){
   if(!running)return;
-  const dt=last===null?0:Math.min((time-last)/1000,.05);
+  const elapsed=last===null?0:Math.min((time-last)/1000,.5);
   last=time;
   if(time>=nextHint){
    const {pile,item,opening}=focus();
@@ -189,10 +187,17 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
    onHint(message);
    nextHint=time+120;
   }
-  if(standingPose){
-   frame=requestAnimationFrame(tick);
-   return;
+  if(!standingPose){
+   const steps=Math.max(1,Math.ceil(elapsed*120));
+   let changed=false;
+   for(let i=0;i<steps;i++){
+    if(step(elapsed/steps))changed=true;
+   }
+   if(changed)paint();
   }
+  frame=requestAnimationFrame(tick);
+ }
+ function step(dt){
   syncCrouch();
   const desiredOffset=crouched?.55:0;
   const changingHeight=Math.abs(desiredOffset-crouchOffset)>.001;
@@ -230,14 +235,14 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
   const lateral=motion.sway*scale;
   const cameraOffset=(motion.bob-motion.landing)*scale;
   const transitioning=changingHeight||distance>0||airborne||Math.abs(cameraOffset)>.00025||Math.abs(lateral)>.00025;
-  if(transitioning||animated){
+  const changed=transitioning||animated||motion.impact==='land';
+  if(changed){
    camera.position.set(position.x-cos*lateral,Math.min(cameraHeight()+cameraOffset,ceiling-.10),position.z+sin*lateral);
    roll=motion.roll*scale;
    look();
-   paint();
   }
   animated=transitioning;
-  frame=requestAnimationFrame(tick);
+  return changed;
  }
  function changeLook(dx,dy){
   yaw+=dx*.0023;
@@ -342,7 +347,7 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
   if(e.code==='ControlLeft'||e.code==='ControlRight')holdCrouch(e.code,false);
  });
  window.addEventListener('blur',clearKeys);
- document.addEventListener('visibilitychange',()=>{if(document.hidden)clearKeys()});
+ document.addEventListener('visibilitychange',()=>{last=null;if(document.hidden)clearKeys()});
  document.addEventListener('pointerlockchange',()=>{
   const locked=isLocked();
   if(!locked){clearKeys();drag=null;}

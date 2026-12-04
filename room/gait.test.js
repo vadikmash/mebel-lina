@@ -22,7 +22,12 @@ test('jump rises, lands once and can be repeated after landing',()=>{
   assert(!gait.jump());
   const frames=Array.from({length:120},()=>gait.tick(1/120,.016,false));
   const peak=Math.max(...frames.map(frame=>frame.height));
-  assert(peak>1.13&&peak<1.15);
+  assert(peak>1.05&&peak<1.07);
+  // Away from contacts the same acceleration applies on both sides of the apex.
+  for(let i=1;i<frames.length-1&&frames[i+1].airborne;i++){
+    const acceleration=(frames[i+1].height-2*frames[i].height+frames[i-1].height)*120**2;
+    assert(Math.abs(acceleration+24)<1e-8);
+  }
   assert.equal(frames.filter(frame=>frame.impact==='land').length,1);
   assert(frames.every(frame=>frame.height>=0));
   assert(frames.filter(frame=>frame.airborne).every(frame=>frame.impact===null));
