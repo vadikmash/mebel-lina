@@ -33,11 +33,12 @@ test('walk from apartment 24 to the street and return through both doors',()=>{
  walkTo(axis,turn);walkTo(left,turn);walkTo(left,landing);
  walkTo(right,landing);walkTo(right,turn);walkTo(left,turn);walkTo(left,landing);
  assert.equal(p.elevation,0);
+ assert.equal(levels.length,5);
  for(const level of levels.slice(2)){
   walkTo(right,landing);walkTo(right,turn);walkTo(left,turn);walkTo(left,landing);
   assert.equal(p.elevation,level);
  }
- for(let i=0;i<2;i++){
+ for(let i=2;i<levels.length;i++){
   walkTo(left,turn);walkTo(right,turn);walkTo(right,landing);walkTo(left,landing);
  }
  walkTo(spawn.x,landing);walkTo(spawn.x,spawn.z);
