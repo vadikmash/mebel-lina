@@ -1,3 +1,4 @@
+import {furnishKitchen} from './kitchen.js';
 import * as T from 'three';
 import {box,group,mat,mesh,furnishLivingRoom,makeBeds,floorMats,plaster,white,rod,texture,walkFixture} from './furniture.js';
 import {
@@ -214,5 +215,6 @@ export function roomModel(tapestryMap,spinesMap,rugMap){
  box(balconyGroup,'Козырёк закрытого балкона',balconyCenter,glazingTop+.045,front/2,balconyWidth+.09,.09,balconyDepth+.08,wallOutside);
  const {rug,sleeper,curtains}=furnishLivingRoom(root,roof,tapestryMap,spinesMap,rugMap);
  const bedModels=makeBeds(root);
- return {root,bedModels,partitions,exterior,openings,balconyGroup,roof,plan,sliders,doorModels,rug,sleeper,curtains};
+ const kitchen=furnishKitchen(root,roof);
+ return {root,kitchen,bedModels,partitions,exterior,openings,balconyGroup,roof,plan,sliders,doorModels,rug,sleeper,curtains};
 }

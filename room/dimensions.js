@@ -47,6 +47,10 @@ export const vacuum={x:1.35,z:4.72,width:.32,depth:.245};
 export const deskCenters=[.786,2.734];
 export const deskTop=.780;
 export const chairWallOffset=.675;
+export const kitchenChairs=[.93,1.98].map((z,index)=>({
+ id:'kitchen-chair-'+index,x:-1.99,z,width:.34,depth:.34,top:.4585,
+ action:'Сесть на стул',restYaw:index===0?Math.PI:0
+}));
 export const chairSeat=.5185;
 export const rackCenter=1.76;
 export const rack={x:1.442,z:rackCenter,width:.28,depth:.708,top:1.746};

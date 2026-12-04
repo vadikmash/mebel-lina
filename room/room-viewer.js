@@ -143,10 +143,10 @@ try{
  slot.clear();
  slot.add(models[selectedBed]);
  bedDisplay.add(bedDisplays[selectedBed]);
- const interior=batch(model.root,new Set([...separate.map(key=>model[key]),...shelfGroups,model.rug.group,model.sleeper.group,model.curtains.group,slot]));
+ const interior=batch(model.root,new Set([...separate.map(key=>model[key]),...shelfGroups,model.kitchen.moving,model.rug.group,model.sleeper.group,model.curtains.group,slot]));
  const rugDisplay=model.rug.group.clone();
  const television=makeTelevision();
- world.add(interior,rugDisplay,bedDisplay,television.root,model.sleeper.group,model.curtains.group,...Object.values(visual));
+ world.add(interior,model.kitchen.moving,rugDisplay,bedDisplay,television.root,model.sleeper.group,model.curtains.group,...Object.values(visual));
  const rugOutline=createRugOutline();
  rugOutline.raycast=()=>false; // The selection overlay is never a walking interaction target.
  rugDisplay.add(rugOutline);
@@ -169,13 +169,29 @@ try{
  scene.add(world,outside.scene);
  const collision=createWalkCollision();
  const fixedFixtures=walkFixtures(model.root,[model.root],new Set([...shelfGroups,slot]));
+ function measureWalkFixtures(){
+  collision.setFixtures([...fixedFixtures,...walkFixtures(world,[...shelfDisplays,model.kitchen.moving,model.sleeper.group,television.root])]);
+ }
  function updateWalkFixtures(){
-  collision.setFixtures([...fixedFixtures,...walkFixtures(world,[...shelfDisplays,model.sleeper.group,television.root])]);
+  measureWalkFixtures();
   movement.refreshCollision();
  }
  const targets=new Map();
  function registerTarget(group,target){
   group.traverse(object=>{if(object.isMesh)targets.set(object,target)});
+ }
+ for(const action of model.kitchen.actions){
+  registerTarget(action.target,{prompt:action.prompt,toggle(){
+   action.toggle();
+   measureWalkFixtures();
+   if(!movement.hasClearance()){
+    action.toggle();
+    measureWalkFixtures();
+   }
+   actions.invalidateAim();
+   renderer.shadowMap.needsUpdate=true;
+   paint();
+  }});
  }
  const tvTurn=document.getElementById('tv-turn');
  const televisionAction={
@@ -549,7 +565,7 @@ try{
   const message=document.getElementById('export-status');
   try{
    const exportRoot=model.root.clone(true);
-   exportRoot.add(model.sleeper.group.clone(true),television.root.clone(true),model.curtains.group.clone(true));
+   exportRoot.add(model.kitchen.moving.clone(true),model.sleeper.group.clone(true),television.root.clone(true),model.curtains.group.clone(true));
    exportRoot.scale.z=-1;
    const outlines=exportRoot.getObjectByName(model.plan.name);
    outlines?.removeFromParent();

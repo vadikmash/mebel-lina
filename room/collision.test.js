@@ -97,3 +97,21 @@ test('the turned TV blocks standing movement and allows crouching underneath',as
  collision.setFixtures(walkFixtures(root));
  assert(collision.canStand(x,z));
 });
+
+test('the furnished kitchen leaves a walking route to both blinds',async t=>{
+ const {root,kitchen}=await buildRoom(t);
+ const collision=createWalkCollision();
+ collision.setFixtures(walkFixtures(root));
+ const walker={x:-2.28,z:3.52};
+ for(const [dx,dz,count] of [[0,-.025,50],[-.025,0,26],[0,-.025,72]]){
+  for(let i=0;i<count;i++)stepWalk(walker,dx,dz,0,collision);
+ }
+ assert(walker.x< -2.91&&walker.z<.55,JSON.stringify(walker));
+ const blinds=kitchen.actions.filter(action=>action.target.name==='Рулонная штора');
+ assert.equal(blinds.length,2);
+ blinds[0].toggle();
+ assert(blinds[0].target.getObjectByName('Полотно').scale.y<.1);
+ assert.equal(blinds[1].target.getObjectByName('Полотно').scale.y,1);
+ blinds[0].toggle();
+ assert.equal(blinds[0].target.getObjectByName('Полотно').scale.y,1);
+});

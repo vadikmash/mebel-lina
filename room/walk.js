@@ -1,4 +1,4 @@
-import {beds,chairWallOffset,width,bookcase,couch,openCouch,vacuum,deskCenters,deskTop,chairSeat,rack,onLivingRug,balcony,balconyCeiling,balconyDepth,doors,walkDoors,doorJambWidth,doorLeaf,entranceThreshold,height,rooms,spawn,walls,woodDoorHandle} from './dimensions.js';
+import {beds,kitchenChairs,chairWallOffset,width,bookcase,couch,openCouch,vacuum,deskCenters,deskTop,chairSeat,rack,onLivingRug,balcony,balconyCeiling,balconyDepth,doors,walkDoors,doorJambWidth,doorLeaf,entranceThreshold,height,rooms,spawn,walls,woodDoorHandle} from './dimensions.js';
 
 import {createGait} from './gait.js';
 
@@ -26,6 +26,7 @@ function furnitureFootprint({x,z,width,depth}){
 }
 const maxJumpHeight=1.05;
 const furniture=[
+ ...kitchenChairs,
  ...deskCenters.map((z,i)=>({id:"desk-"+i,x:1.297,z,width:.55,depth:1.20,top:deskTop,label:'На столе'})),
  ...deskCenters.map((z,i)=>({id:"chair-"+i,action:"Сесть в кресло",x:width/2-chairWallOffset,z:z+(i===0?.184:-.184),width:.50,depth:.50,top:chairSeat,label:'На кресле'})),
  couch,{...bookcase,top:1.86},{...vacuum,top:1.19},rack
@@ -532,6 +533,7 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
    nextHint=0;
    if(running&&standingPose?.item.id==='bed'){savePose();resume()}
   },
+  hasClearance(){return !running||collision.canStand(position.x,position.z,feet,headHeight())},
   refreshCollision(){
    if(running&&!collision.canStand(position.x,position.z,feet,headHeight())){savePose();resume()}
   },
