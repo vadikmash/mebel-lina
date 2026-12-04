@@ -194,7 +194,7 @@ test('the kitchen entry door and both handles clear the dining furniture through
  const shelves=kitchen.shell.getObjectsByProperty('name','Открытая полка');
  assert.equal(shelves.length,2);
  const boards=shelves.map(shelf=>new Box3().setFromObject(shelf.getObjectByName('Дубовая доска'),true));
- const fridge=new Box3().setFromObject(kitchen.shell.getObjectByName('Холодильник'),true);
+ const fridge=new Box3().setFromObject(kitchen.shell.getObjectByName('Верхняя крышка корпуса'),true);
  assert(Math.max(...boards.map(board=>board.min.y))>fridge.max.y+.08);
  const shelfEdge=Math.max(...shelves.map(shelf=>new Box3().setFromObject(shelf,true).max.z));
  for(let i=0;i<=60;i++){
