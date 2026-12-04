@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {bed,bookcase,couch,deskCenters,rackCenter} from './dimensions.js';
 const mat=(name,color,roughness=.74,metalness=0)=>new T.MeshStandardMaterial({name,color,roughness,metalness});
 const white=mat('Белый гладкий','#f7f4ed'), metal=mat('Чёрный металл','#272321',.43,.5);
 const brass=mat('Латунь','#af793f',.36,.62), ceramic=mat('Керамика','#cb9b7b');
@@ -51,7 +52,7 @@ function sphere(g,n,x,y,z,w,h,d,m){const o=mesh(g,n,new T.SphereGeometry(1,20,12
 function rod(g,n,a,b,r,m){const start=new T.Vector3(...a),end=new T.Vector3(...b),dir=end.clone().sub(start); const o=mesh(g,n,new T.CylinderGeometry(r,r,dir.length(),8),m,...start.clone().lerp(end,.5).toArray());o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),dir.normalize());return o}
 function curve(g,n,pts,r,m){return mesh(g,n,new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p))),Math.max(14,pts.length*3),r,5),m)}
 function desk(root,side){
- const g=group(root,'СТИЛЬ Ивис СП-001 · '+(side<0?'левый':'правый'),side*.974,0,.303);
+ const g=group(root,'СТИЛЬ Ивис СП-001 · '+(side<0?'левый':'правый'),deskCenters[side<0?0:1]-rackCenter,0,.303);
  const p=side*.365, panel=.016;
  box(g,'Белая столешница',0,.772,0,1.20,panel,.55,white,.0017);
  box(g,'Белая торцевая опора',-side*.573,.385,0,panel,.758,.522,white,.0015);
@@ -170,19 +171,6 @@ function basket(g,x,y,z){
    rod(g,'Плетение',[x-w*.46,y+.012+i*.011,z+side*d*.503],[x+w*.46,y+.012+i*.011,z+side*d*.503],.0027,i%3?rattan:brass);
  box(g,'Ручка корзины',x,y+h-.037,z+d*.508,.058,.018,.002,metal,.004);
 }
-function pendant(g){
- const y=2.28,z=.57;
- rod(g,'Подвес',[0,y+.275,z],[0,2.77,z],.007,metal);
- for(let j=0;j<8;j++){
-  const r=.255-.04*(j/7),points=Array.from({length:49},(_,i)=>{const a=i*Math.PI*2/48;return [Math.cos(a)*r,y+j*.033,z+Math.sin(a)*r]});
-  curve(g,'Ротанговое кольцо',points,j%7?.0035:.007,rattan);
- }
- for(let j=0;j<48;j++){
-  const a=j*Math.PI*2/48,points=Array.from({length:9},(_,i)=>{const t=i/8,r=.255-.04*t;return [Math.cos(a+t*.17)*r,y+t*.232,z+Math.sin(a+t*.17)*r]});
-  curve(g,'Лоза абажура',points,.0032,rattan);
- }
- sphere(g,'Лампа под абажуром',0,y+.153,z,.055,.064,.055,light);
-}
 function rug(root){
  const map=texture(1150,800,(c,w,h)=>{
   const ink='#342f35', rose='#8b4540', pale='#c6a07a', sand='#c3ae93', grey='#687171';
@@ -223,12 +211,12 @@ function rug(root){
  surface.rotation.x=-Math.PI/2;surface.castShadow=false;
 }
 export function makeFurniture(root){
- const run=group(root,'Рабочая зона у правой стены',1.60,0,1.76);
+ const run=group(root,'Рабочая зона у правой стены',1.60,0,rackCenter);
  run.rotation.y=-Math.PI/2;
  for(const side of [-1,1]){
   const d=desk(run,side);
   stack(d,side*.365,.579,.014,3);
-  const xx=side*.974;
+  const xx=d.position.x;
   shelf(run,xx,1.43);shelf(run,xx,1.88);
   upright(run,xx-.43,1.43,.107,7,side<0?2:0);
   stack(run,xx+.15,1.43,.099,3);
@@ -259,9 +247,65 @@ export function makeFurniture(root){
  vase(r,-.145,1.746,.026,1.04);
  const textile=group(run,'Ковёр',0,0,-.19);
  rug(textile);
- const luminaire=group(run,'Подвесной светильник',0,-.26,.17);
- pendant(luminaire);
- return {luminaire,run};
+}
+
+export function furnishLivingRoom(root,ceiling,tapestryMap){
+ makeFurniture(root);
+ const taupe=mat('Тауп · обивка','#947f78',.98);
+ const blush=mat('Покрывало','#bba39a',.96);
+ const cotton=mat('Хлопок','#e4dfd1',.98);
+ const bedGroup=group(root,'Двуспальная кровать',bed.x,0,bed.z);
+ box(bedGroup,'Белое основание',0,.17,0,bed.width,.28,bed.depth,white,.035);
+ box(bedGroup,'Матрас в чехле',0,.355,0,bed.width-.04,.20,bed.depth-.045,blush,.065);
+ box(bedGroup,'Изголовье',0,.40,-bed.depth/2+.033,bed.width,.72,.066,white,.023);
+ for(const x of [-.32,.32])box(bedGroup,'Подушка',x,.50,-.66,.57,.13,.37,cotton,.061);
+ box(bedGroup,'Сложенное покрывало',0,.476,.58,bed.width-.07,.055,.48,cotton,.026);
+
+ const sofa=group(root,'Двухместный диван в сложенном виде',couch.x,0,couch.z);
+ for(const x of [-.31,.31])for(const z of [-.60,.60])
+  box(sofa,'Ножка',x,.055,z,.055,.11,.055,kraftV,.006);
+ box(sofa,'Основание',0,.225,0,couch.width,.29,couch.depth,taupe,.055);
+ for(const z of [-.305,.305]){
+  box(sofa,'Сиденье',-.055,.413,z,.65,.15,.606,taupe,.055);
+  const back=box(sofa,'Подушка спинки',.265,.61,z,.19,.47,.61,taupe,.07);
+  back.rotation.z=-.12;
+ }
+ for(const z of [-1,1])box(sofa,'Подлокотник',0,.455,z*(couch.depth/2-.055),.78,.40,.11,taupe,.048);
+
+ const divider=group(root,'Белый книжный стеллаж у изножья',bookcase.x,0,bookcase.z);
+ for(const x of [-1,0,1])box(divider,'Стойка',x*(bookcase.width/2-.012),.92,0,.024,1.84,bookcase.depth,white);
+ for(let row=0;row<=5;row++){
+  const y=.016+row*.36;
+  box(divider,'Полка',0,y,0,bookcase.width,.024,bookcase.depth,white);
+  if(row<5){
+   upright(divider,-.61,y+.012,.05,6,row);
+   stack(divider,.34,y+.012,.035,3);
+  }
+ }
+ plant(divider,-.38,1.828,0,.76);
+ const textile=mat('Тёмно-синие портьеры','#393948',.97);
+ textile.side=T.DoubleSide;
+ rod(root,'Карниз',[-1.46,2.40,.11],[1.45,2.40,.11],.014,metal);
+ for(const [a,b] of [[-1.49,-.50],[1.10,1.48]]){
+  const fabric=new T.PlaneGeometry(b-a,2.30,64,1);
+  const vertices=fabric.attributes.position;
+  for(let i=0;i<vertices.count;i++){
+   const t=vertices.getX(i)/(b-a)+.5;
+   vertices.setZ(i,.036*Math.cos(t*Math.PI*2*Math.round((b-a)/.10)));
+  }
+  fabric.computeVertexNormals();
+  mesh(root,'Собранная портьера',fabric,textile,(a+b)/2,1.23,.12);
+ }
+ const hanging=mesh(root,'Гобелен с солнцем и луной',new T.PlaneGeometry(1.47,1.03),
+  new T.MeshStandardMaterial({map:tapestryMap,roughness:1}),-1.542,1.53,bed.z);
+ hanging.rotation.y=Math.PI/2;
+
+ const fixture=group(ceiling,'Четырёхсекционный потолочный светильник',0,2.45,2.55);
+ box(fixture,'Крепление',0,.025,0,.20,.05,.20,white,.01);
+ for(const x of [-.132,.132])for(const z of [-.132,.132]){
+  box(fixture,'Световая панель',x,-.015,z,.236,.032,.236,light,.015);
+  box(fixture,'Центр плафона',x,-.033,z,.175,.006,.175,white,.01);
+ }
 }
 
 export {box,group,mat,mesh,floorMats,plaster,white,linen,rod,texture};

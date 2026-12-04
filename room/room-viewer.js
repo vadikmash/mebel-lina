@@ -3,6 +3,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import tapestryUrl from './tapestry.jpg';
 import {roomModel} from './room.js';
 import {center,rooms} from './dimensions.js';
 import {walkingControls} from './walk.js';
@@ -47,6 +48,7 @@ function batch(source,skip){
  return sampled;
 }
 
+async function initialize(){
 try{
  const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,powerPreference:'high-performance'});
  const canvas=renderer.domElement;
@@ -68,7 +70,9 @@ try{
  scene.environment=environmentMap.texture;
  scene.environmentIntensity=.38;
  roomEnvironment.dispose();pmrem.dispose();
- const model=roomModel();
+ const tapestryMap=await new T.TextureLoader().loadAsync(tapestryUrl);
+ tapestryMap.colorSpace=T.SRGBColorSpace;
+ const model=roomModel(tapestryMap);
  model.root.updateMatrixWorld(true);
  const separate=['partitions','exterior','openings','roof','plan','balconyGroup'];
  const visual=Object.fromEntries(separate.filter(key=>key!=='balconyGroup').map(key=>[key,batch(model[key])]));
@@ -309,3 +313,5 @@ try{
  renderer.shadowMap.needsUpdate=true;
  resize();setView('overview');
 }catch(error){status.hidden=false;status.textContent='Для просмотра квартиры нужен браузер с WebGL.';console.error(error)}
+}
+initialize();

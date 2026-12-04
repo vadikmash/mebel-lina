@@ -20,11 +20,17 @@ export const spawn={x:-4.90,z:5.09,yaw:-1.47,pitch:-.05};
 export const balconyWindow={left:-.87,right:balconyDoor.left,sill:.83,head:2.14};
 export const kitchenWindow={left:-3.86,right:-2.42,sill:.86,head:2.14};
 
+export const bed={x:-.83,z:1.32,width:1.38,depth:2.04};
+export const bookcase={x:bed.x,z:2.52,width:1.38,depth:.32};
+export const couch={x:1.16,z:4.08,width:.80,depth:1.42};
+export const deskCenters=[.786,2.734];
+export const rackCenter=1.76;
+
 // The footprints meet along partitions so floor, ceiling and walking share the same outline.
 export const rooms=[
  {id:'living',name:'Жилая комната',area:'17,4',label:[.30,2.77],finish:'wood',
   outline:[[left,0],[right,0],[right,closetFront],[nicheRight,closetFront],[nicheRight,nicheFront],[left,nicheFront]]},
- {id:'kitchen',name:'Кухня',area:'6,6',label:[-2.94,1.31],finish:'tile',
+ {id:'kitchen',name:'Кухня',area:'6,6',label:[-2.94,1.31],finish:'wood',
   outline:[[kitchenLeft,0],[left,0],[left,kitchenDoorZ],[bathRight,kitchenDoorZ],[bathRight,bathBottom],[kitchenLeft,bathBottom]]},
  {id:'bath',name:'Санузел',area:'2,6',label:[-3.49,3.34],finish:'tile',
   outline:[[kitchenLeft,bathBottom],[bathRight,bathBottom],bathCorner,bathShoulder,[kitchenLeft,bathTop]]},
@@ -34,7 +40,7 @@ export const rooms=[
   outline:[[left,nicheFront],[nicheRight,nicheFront],[nicheRight,length],[left,length]]},
  {id:'closet',name:'Встроенный шкаф',label:[.36,5.27],finish:'wood',
   outline:[[nicheRight,closetFront],[right,closetFront],[right,length],[nicheRight,length]]},
- {id:'balcony',name:'Балкон',area:'2,4',label:[-.38,-.50],finish:'tile',
+ {id:'balcony',name:'Балкон',area:'2,4',label:[-.38,-.50],finish:'wood',
   outline:[[balcony.left,-balconyDepth],[balcony.right,-balconyDepth],[balcony.right,0],[balcony.left,0]]}
 ];
 

@@ -1,12 +1,12 @@
 import * as T from 'three';
-import {box,group,mat,mesh,floorMats,plaster,white,rod} from './furniture.js';
+import {box,group,mat,mesh,furnishLivingRoom,floorMats,plaster,white,rod,texture} from './furniture.js';
 import {
  balcony,balconyCeiling,balconyDepth,balconyDoor,balconyLeaf,balconyWindow,doors,doorLeaf,height,kitchenWindow,rooms,walls
 } from './dimensions.js';
 
 const trim=mat('Плинтус','#b6a48e');
 const wallOutside=mat('Торец стены','#c0ab92');
-const hallFloor=mat('Пол балкона','#bca78b');
+const slab=mat('Основание пола','#a99176');
 const aluminum=mat('Матовый алюминий','#a6afb1',.36,.62);
 const glass=new T.MeshPhysicalMaterial({
  name:'Оконное стекло',color:'#b0d1db',transparent:true,opacity:.23,
@@ -15,9 +15,32 @@ const glass=new T.MeshPhysicalMaterial({
 const sill=mat('Подоконник','#d3c5b2');
 const doorWood=mat('Дерево двери','#9a795d');
 const brass=mat('Дверная фурнитура','#ba8e57',.44,.52);
-const closetFinish=mat('Фасад встроенного шкафа','#d2bea3');
-const kitchenFloor=mat('Пол кухни','#c6bdab');
-const bathFloor=mat('Пол санузла','#9db0ac');
+const closetFinish=mat('Светлый фасад шкафа','#e5e0d7');
+const closetBand=mat('Вставка на дверях шкафа','#b9acaa');
+const parquet=new T.MeshStandardMaterial({name:'Дубовый паркет',roughness:.71,
+ map:texture(1024,256,(ctx,w,h)=>{
+  const rows=8,columns=4;
+  const rowHeight=h/rows,plankWidth=w/columns;
+  ctx.fillStyle='#8c6b53';
+  ctx.fillRect(0,0,w,h);
+  for(let row=0;row<rows;row++){
+   const shift=(row%3)*plankWidth/3;
+   for(let column=-1;column<columns;column++){
+    const pattern=floorMats[(row*7+(column+columns)%columns*3)%floorMats.length].map.image;
+    ctx.drawImage(pattern,column*plankWidth+shift,row*rowHeight,plankWidth-1,rowHeight-1);
+   }
+  }
+ })});
+const bathroomTile=new T.MeshStandardMaterial({name:'Керамическая плитка',roughness:.77,
+ map:texture(128,128,(ctx,w,h)=>{
+  ctx.fillStyle='#87938e';
+  ctx.fillRect(0,0,w,h);
+  ctx.fillStyle='#b9c9c4';
+  ctx.fillRect(2,2,w-4,h-4);
+  ctx.strokeStyle='#cdd7d3';
+  ctx.strokeRect(2.5,2.5,w-5,h-5);
+ })});
+for(const material of [parquet,bathroomTile])material.map.wrapS=material.map.wrapT=T.RepeatWrapping;
 
 function segment(g,name,a,b,y,h,d,m){
  const dx=b[0]-a[0],dz=b[1]-a[1];
@@ -25,13 +48,28 @@ function segment(g,name,a,b,y,h,d,m){
  object.rotation.y=-Math.atan2(dz,dx);
  return object;
 }
-function surface(g,name,outline,y,material,ceiling=false){
- const shape=new T.Shape(outline.map(([x,z])=>new T.Vector2(x,ceiling?z:-z)));
- const geometry=ceiling?new T.ShapeGeometry(shape):new T.ExtrudeGeometry(shape,{depth:.07,bevelEnabled:false});
- const object=mesh(g,name,geometry,material,0,ceiling?y:y-.07,0);
- object.rotation.x=ceiling?Math.PI/2:-Math.PI/2;
- object.castShadow=ceiling;
- return object;
+function addRoomSurfaces(root,roof,{id,name,outline,finish}){
+ const floor=group(root,'Пол · '+name);
+ const shape=new T.Shape(outline.map(([x,z])=>new T.Vector2(x,-z)));
+ const y=id==='balcony'?-.005:0;
+ const base=new T.ExtrudeGeometry(shape,{depth:.07,bevelEnabled:false});
+ const foundation=mesh(floor,'Основание пола',base,slab,0,y-.071,0);
+ foundation.rotation.x=-Math.PI/2;
+ foundation.castShadow=false;
+
+ const tile=finish==='tile';
+ const flooring=new T.ShapeGeometry(shape);
+ const uv=flooring.attributes.uv;
+ // Use one metric origin so the parquet pattern continues across every doorway.
+ for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/(tile?.33:4.20),uv.getY(i)/(tile?.33:1.28));
+ const top=mesh(floor,'Покрытие пола',flooring,tile?bathroomTile:parquet,0,y,0);
+ top.rotation.x=-Math.PI/2;
+ top.castShadow=false;
+
+ if(id==='balcony')return;
+ const ceilingShape=new T.Shape(outline.map(([x,z])=>new T.Vector2(x,z)));
+ const ceiling=mesh(roof,'Потолок · '+name,new T.ShapeGeometry(ceilingShape),white,0,height,0);
+ ceiling.rotation.x=Math.PI/2;
 }
 function alongX(g,x1,x2,z,y,h=.032,d=.036,material=white,name='Рама'){
  return box(g,name,(x1+x2)/2,y,z,x2-x1,h,d,material,.0013);
@@ -44,7 +82,7 @@ function pane(g,name,a,b,lower,upper,material=glass){
  object.castShadow=false;
 }
 
-export function roomModel(){
+export function roomModel(tapestryMap){
  const root=new T.Group();
  root.name='Квартира 24';
  const shell=group(root,'Стены и проёмы');
@@ -63,29 +101,7 @@ export function roomModel(){
   segment(isExterior?exterior:partitions,name,a,b,(base+top)/2,top-base,thickness,material);
   if(base===0)segment(plan,name,a,b,.018,.036,thickness,name==='Стена под окном'?windowInk:ink);
  }
- for(const room of rooms){
-  const isBalcony=room.id==='balcony';
-  const finish=isBalcony?hallFloor:room.id==='bath'?bathFloor:room.id==='kitchen'?kitchenFloor:trim;
-  const floor=group(root,'Пол · '+room.name);
-  surface(floor,'Покрытие пола',room.outline,isBalcony?-.005:-.002,finish);
-  if(!isBalcony)surface(roof,'Потолок · '+room.name,room.outline,height,white,true);
- }
- const parquet=group(root,'Паркет жилой комнаты');
- const living=rooms.find(room=>room.id==='living').outline;
- const [[livingLeft],[livingRight], [,plankEnd],[nicheRight], [,nicheFront]]=living;
- for(let row=0;row<32;row++){
-  const z1=row*plankEnd/32,z2=(row+1)*plankEnd/32;
-  const intervals=z1<nicheFront&&z2>nicheFront?[[livingLeft,z1,nicheFront],[nicheRight,nicheFront,z2]]:[[z1>=nicheFront?nicheRight:livingLeft,z1,z2]];
-  for(const [left,start,end] of intervals){
-   let a=left,b=a+.46+row%3*.23,i=0;
-   while(a<livingRight-.002){
-    b=Math.min(livingRight,b);
-    const plank=box(parquet,'Паркетная доска',(a+b)/2,-.016,(start+end)/2,b-a-.0016,.032,end-start-.0015,floorMats[(row*7+i*3)%floorMats.length]);
-    plank.castShadow=false;
-    a=b;b+=1.05;i++;
-   }
-  }
- }
+ for(const room of rooms)addRoomSurfaces(root,roof,room);
 
  for(const door of doors){
   const {name,a,b,head,thickness=.10}=door;
@@ -102,11 +118,13 @@ export function roomModel(){
  const closetOutline=rooms.find(room=>room.id==='closet').outline;
  const [closetLeft,closetZ]=closetOutline[0],closetRight=closetOutline[1][0];
  for(const y of [.041,height-.04])alongX(wardrobe,closetLeft,closetRight,closetZ-.032,y,.065,.037,trim,'Рама шкафа');
- for(let i=0;i<4;i++){
-  const step=(closetRight-closetLeft)/4;
-  const x=closetLeft+(i+.5)*step;
-  box(wardrobe,'Фасад шкафа',x,height/2,closetZ-.033,step-.013,height-.16,.024,closetFinish,.004);
-  rod(wardrobe,'Ручка шкафа',[x+step*.30,1.00,closetZ-.06],[x+step*.30,1.23,closetZ-.06],.008,brass);
+ const leafWidth=(closetRight-closetLeft)/2;
+ for(let i=0;i<2;i++){
+  const x=closetLeft+(i+.5)*leafWidth,z=closetZ-.046-i*.023;
+  box(wardrobe,'Раздвижная створка шкафа',x,height/2,z,leafWidth-.008,height-.12,.022,closetFinish,.004);
+  box(wardrobe,'Горизонтальная вставка',x,1.12,z-.013,leafWidth-.018,.24,.005,closetBand);
+  for(const side of [-1,1])
+   box(wardrobe,'Профиль створки',x+side*(leafWidth/2-.011),height/2,z-.012,.016,height-.12,.018,aluminum);
  }
 
  const balconyWall=group(openings,'Балконный блок');
@@ -179,7 +197,8 @@ export function roomModel(){
  }
  const balconyWidth=balcony.right-balcony.left;
  const balconyCenter=(balcony.left+balcony.right)/2;
- box(balconyGroup,'Плита балкона',balconyCenter,-.096,front/2,balconyWidth,.18,balconyDepth,hallFloor);
+ box(balconyGroup,'Плита балкона',balconyCenter,-.096,front/2,balconyWidth,.18,balconyDepth,slab);
  box(balconyGroup,'Козырёк закрытого балкона',balconyCenter,glazingTop+.045,front/2,balconyWidth+.09,.09,balconyDepth+.08,wallOutside);
+ furnishLivingRoom(root,roof,tapestryMap);
  return {root,partitions,exterior,openings,balconyGroup,roof,plan,sliders};
 }

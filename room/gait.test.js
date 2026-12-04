@@ -48,15 +48,23 @@ test('the living room connects the corridor and balcony through open passages',(
   const entry={x:-2.50,z:4.32};
   walk(entry,.025,0,70);
   assert(entry.x>-.8);
-  assert(canStand(1.43,1.1));
-  assert(canStand(.72,.90));
+  assert(!canStand(1.43,1.1));
+  assert(!canStand(.72,.90));
+  assert(canStand(.14,.90));
+  assert(!canStand(-.83,1.32));
+  assert(!canStand(-.83,2.52));
+  assert(!canStand(1.16,4.08));
 
   const x=(balconyDoor.left+balconyDoor.right)/2;
-  const walker={x,z:.38};
-  walk(walker,0,-.029,60);
-  assert(walker.z<-.55&&walker.z>-.64);
-  walk(walker,0,.029,36);
-  assert(walker.z>.30);
+  walk(entry,(.16-entry.x)/40,0,40);
+  walk(entry,0,-.025,160);
+  assert(entry.z<.35);
+  walk(entry,(x-entry.x)/25,0,25);
+  assert(Math.abs(entry.x-x)<.001);
+  walk(entry,0,-.029,60);
+  assert(entry.z<-.55&&entry.z>-.64);
+  walk(entry,0,.029,36);
+  assert(entry.z>.30);
   assert(!canStand(0,-.015));
 });
 
@@ -79,7 +87,7 @@ test('walking stops at partitions, closet fronts, glazing and the entrance',()=>
   assert(!canStand(-3.2,2.50));
   assert(!canStand(spawn.x,length+.04));
 
-  const living={x:-.9,z:1.75};
+  const living={x:-.9,z:3.26};
   walk(living,-.025,0,80);
   assert(living.x>-1.45);
 });

@@ -1,4 +1,4 @@
-import {balcony,balconyCeiling,balconyDepth,balconyLeaf,doors,doorLeaf,height,rooms,spawn,walls} from './dimensions.js';
+import {bed,bookcase,couch,deskCenters,rackCenter,balcony,balconyCeiling,balconyDepth,balconyLeaf,doors,doorLeaf,height,rooms,spawn,walls} from './dimensions.js';
 
 import {createGait} from './gait.js';
 import {footsteps} from './footsteps.js';
@@ -20,7 +20,16 @@ function wallFootprint({a,b,thickness}){
  return {a,span,wide:thickness/2,ux:dx/span,uz:dz/span};
 }
 const lintels=walls.filter(wall=>wall.base>0).map(wall=>({...wallFootprint(wall),head:wall.base}));
+const furniture=[
+ bed,bookcase,couch,
+ ...deskCenters.map(z=>({x:1.297,z,width:.55,depth:1.20})),
+ {x:1.442,z:rackCenter,width:.28,depth:.708},
+ ...deskCenters.map((z,i)=>({x:.715,z:z+(i===0?.184:-.184),width:.50,depth:.50}))
+];
 const obstacles=[
+ ...furniture.map(({x,z,width,depth})=>({
+  a:[x,z-depth/2],b:[x,z+depth/2],thickness:width
+ })),
  ...walls.filter(wall=>wall.base===0),
  ...doors.map(door=>{
   const [a,b]=doorLeaf(door);
@@ -105,7 +114,10 @@ export function walkingControls({canvas,camera,paint,footstepSamples,onExit,onLo
    if(touchesWall(position.x,position.z,lintel))ceiling=Math.min(ceiling,lintel.head);
   const motion=gait.tick(dt,distance,sprinting,Math.max(0,ceiling-eyeLevel-.10));
   airborne=motion.airborne;
-  if(motion.impact)audio.play(floor?.finish==='tile'?'balcony':'wood',motion.impact);
+  if(motion.impact){
+   const onRug=position.x>-.44&&position.x<1.16&&position.z>.61&&position.z<2.91;
+   audio.play(onRug?'carpet':floor?.finish==='tile'?'balcony':'wood',motion.impact);
+  }
   const scale=reducedMotion.matches?.10:1;
   const lateral=motion.sway*scale;
   const cameraOffset=(motion.bob-motion.landing)*scale;
