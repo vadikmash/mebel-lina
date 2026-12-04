@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {stockFridge,stockKitchenShelves} from './kitchen-groceries.js';
 import {box,group,mat,mesh,rod,walkFixture,white,floorMats} from './furniture.js';
 import {kitchenWindow,kitchenChairs,rooms} from './dimensions.js';
 
@@ -141,6 +142,7 @@ export function furnishKitchen(root,roof){
  for(const y of [.055,.59,.95,1.30,1.61,1.86])solid(fridge,'Полка',.28,y,.305,.55,.026,.58,ivory);
  for(const [y,h,name] of [[.31,.54,'морозилку'],[1.235,1.26,'холодильник']])
   door(fridge,name,.578,y,0,.61,h,steel);
+ stockFridge(fridge);
  const table=group(dining,'Обеденный стол',0,0,-1.37);
  solid(table,'Белая столешница',.32,.75,0,.62,.045,.94,white,.012);
  for(const x of [.065,.575])for(const z of [-.415,.415])solid(table,'Ножка',x,.366,z,.035,.732,.035,black);
@@ -157,6 +159,7 @@ export function furnishKitchen(root,roof){
   for(const y of [.62,.71,.80,.85])rod(chair,'Спинка',[-.146,y,-facing*.146],[.146,y,-facing*.146],.009,black);
  }
  for(const y of [1.50,1.84])solid(dining,'Деревянная полка',.11,y,-1.37,.22,.031,1.05,wood);
+ stockKitchenShelves(dining,run);
  const {left,right,sill,head}=kitchenWindow;
  const middle=(left+right)/2;
  const radiator=group(shell,'Экран радиатора',middle,.44,.085);
