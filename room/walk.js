@@ -1,5 +1,5 @@
 import {
- balcony,balconyCeiling,balconyDepth,bed,bookcase,couch,vacuum,deskCenters,doorLeaf,height,livingRug,rackCenter,rooms,spawn,walkDoors,walls
+ balcony,balconyCeiling,balconyDepth,bed,bookcase,couch,vacuum,deskCenters,doorLeaf,height,rackCenter,rooms,spawn,walkDoors,walls
 } from './dimensions.js';
 
 import {createGait} from './gait.js';
@@ -89,7 +89,7 @@ export function stepWalk(position,dx,dz,collision=defaultCollision){
 }
 
 export function walkingControls({
- canvas,camera,paint,footstepSamples,collision,onDoorChange,onCrouchChange,onExit,onLockChange
+ canvas,camera,paint,footstepSamples,collision,isOnRug,onDoorChange,onCrouchChange,onExit,onLockChange
 }){
  const activeKeys=new Set();
  const movementKeys=new Map([
@@ -206,9 +206,7 @@ export function walkingControls({
   const motion=gait.tick(dt,distance,sprinting,Math.max(0,ceiling-posedHeight-.10));
   airborne=motion.airborne;
   if(motion.impact){
-   const onRug=Math.abs(position.x-livingRug.x)<livingRug.width/2 &&
-    Math.abs(position.z-livingRug.z)<livingRug.depth/2;
-   audio.play(onRug?'carpet':floor?.finish==='tile'?'balcony':'wood',motion.impact);
+   audio.play(isOnRug(position)?'carpet':floor?.finish==='tile'?'balcony':'wood',motion.impact);
   }
   const scale=reducedMotion.matches?.10:1;
   const lateral=motion.sway*scale;

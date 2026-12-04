@@ -175,13 +175,14 @@ function basket(g,x,y,z){
 }
 function makeRug(root,map){
  const {x,z,width,depth}=livingRug;
- const rug=group(root,'Ковёр OSTA Kashqai · 160 × 240 см',x,0,z);
+ const rug=group(root,'Ковёр',x,0,z);
  const thickness=.008, inset=.004;
- box(rug,'Кромка ковра',0,thickness/2,0,width,thickness,depth,rugEdge,.002);
- const material=new T.MeshStandardMaterial({name:'Шерсть OSTA Kashqai',map,roughness:.99});
+ const edge=box(rug,'Кромка ковра',0,thickness/2,0,width,thickness,depth,rugEdge.clone(),.002);
+ const material=new T.MeshStandardMaterial({map,roughness:.99});
  const surface=mesh(rug,'Рисунок ковра',new T.PlaneGeometry(width-inset,depth-inset),material,0,thickness+.0003,0);
  surface.rotation.x=-Math.PI/2;
  surface.castShadow=false;
+ return {group:rug,surface,edge};
 }
 export function makeFurniture(root){
  const seats=[];
@@ -370,7 +371,7 @@ function ceilingLamp(ceiling){
 
 export function furnishLivingRoom(root,ceiling,tapestryMap,spinesMap,rugMap){
  const seats=makeFurniture(root);
- makeRug(root,rugMap);
+ const rug=makeRug(root,rugMap);
  const blush=mat('Покрывало','#bba39a',.96);
  const cotton=mat('Хлопок','#e4dfd1',.98);
  const bedGroup=group(root,'Двуспальная кровать',bed.x,0,bed.z);
@@ -413,7 +414,7 @@ export function furnishLivingRoom(root,ceiling,tapestryMap,spinesMap,rugMap){
  hanging.rotation.y=Math.PI/2;
 
  ceilingLamp(ceiling);
- return seats;
+ return {seats,rug};
 }
 
 export {box,group,mat,mesh,floorMats,plaster,white,linen,rod,texture};

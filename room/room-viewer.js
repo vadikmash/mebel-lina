@@ -5,10 +5,10 @@ import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import bookSpinesUrl from './book-spines.jpg';
 import tapestryUrl from './tapestry.jpg';
-import rugUrl from './kashqai-rug.jpg';
+import {rugs,setupBudget} from './budget.js';
 import {roomModel} from './room.js';
 import {createDoorDisplay,doorwayTarget,openingTarget,visibleTarget} from './interaction.js';
-import {center,rooms} from './dimensions.js';
+import {center,livingRug,rooms} from './dimensions.js';
 import {createWalkCollision,walkingControls} from './walk.js';
 import {recordings} from './recordings.js';
 
@@ -79,10 +79,10 @@ try{
  scene.environmentIntensity=.38;
  roomEnvironment.dispose();pmrem.dispose();
  const loader=new T.TextureLoader();
- const [tapestryMap,spinesMap,rugMap]=await Promise.all([tapestryUrl,bookSpinesUrl,rugUrl].map(url=>loader.loadAsync(url)));
- for(const map of [tapestryMap,spinesMap,rugMap])map.colorSpace=T.SRGBColorSpace;
- rugMap.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
- const model=roomModel(tapestryMap,spinesMap,rugMap);
+ const [tapestryMap,spinesMap,...rugMaps]=await Promise.all([tapestryUrl,bookSpinesUrl,...rugs.map(rug=>rug.image)].map(url=>loader.loadAsync(url)));
+ for(const map of [tapestryMap,spinesMap,...rugMaps])map.colorSpace=T.SRGBColorSpace;
+ for(const map of rugMaps)map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+ const model=roomModel(tapestryMap,spinesMap,rugMaps[0]);
  model.root.updateMatrixWorld(true);
  const separate=['partitions','exterior','openings','roof','plan','balconyGroup'];
  const leaves=new Set(model.doorModels.map(({leaf,outline})=>[leaf,outline]).flat());
@@ -93,8 +93,10 @@ try{
  for(const slider of sliders)visual.balconyGroup.add(slider.visual);
  const world=new T.Group();
  world.scale.z=-1;
- const interior=batch(model.root,new Set([...separate.map(key=>model[key]),...model.seats]));
- world.add(interior,...Object.values(visual));
+ const interior=batch(model.root,new Set([...separate.map(key=>model[key]),...model.seats,model.rug.group]));
+ const rugDisplay=model.rug.group.clone();
+ world.add(interior,rugDisplay,...Object.values(visual));
+ let selectedRug=rugs[0];
  scene.add(world);
 
  const collision=createWalkCollision();
@@ -214,6 +216,8 @@ try{
  }
  const movement=walkingControls({
   canvas,camera:walkPose,paint,footstepSamples:recordings,collision,
+  isOnRug:({x,z})=>Math.abs(x-livingRug.x)<selectedRug.width/200 &&
+   Math.abs(z-livingRug.z)<selectedRug.length/200,
   onDoorChange(door,angle){
    doorVisuals.get(door).update(angle);
    renderer.shadowMap.needsUpdate=true;
@@ -399,6 +403,18 @@ try{
  new ResizeObserver(resize).observe(viewport);
  renderer.shadowMap.needsUpdate=true;
  resize();setView('overview');
+ setupBudget((rug,index)=>{
+  selectedRug=rug;
+  const {group,surface,edge}=model.rug;
+  group.name='Ковёр '+rug.name;
+  group.scale.set(rug.width/100/livingRug.width,1,rug.length/100/livingRug.depth);
+  rugDisplay.scale.copy(group.scale);
+  surface.material.name=rug.name;
+  surface.material.map=rugMaps[index];
+  edge.material.color.set(rug.edge);
+  renderer.shadowMap.needsUpdate=true;
+  paint();
+ });
 }catch(error){status.hidden=false;status.textContent='Для просмотра квартиры нужен браузер с WebGL.';console.error(error)}
 }
 initialize();
