@@ -1,3 +1,4 @@
+import {plantWindowsill} from './windowsill-plants.js';
 import {cladStreetBalcony} from './street-balcony.js';
 import {frameFinish,furnishPassageDoor} from './door-panels.js';
 import {furnishCorridor} from './corridor.js';
@@ -186,7 +187,8 @@ export function roomModel(tapestryMap,spinesMap,rugMap,coatMap=null,printMap=nul
 
  const balconyWall=group(openings,'Балконный блок');
  const {left:windowLeft,right:windowRight,sill:lower,head:lintel}=balconyWindow;
- alongX(balconyWall,windowLeft-.02,windowRight+.018,-balconyReveal/2+.015,lower,.037,balconyReveal+.07,sill,'Подоконник');
+ const windowSill=alongX(balconyWall,windowLeft-.02,windowRight+.018,-balconyReveal/2+.015,lower,.037,balconyReveal+.07,sill,'Подоконник');
+ plantWindowsill(windowSill);
  for(const x of [windowLeft+.024,-.306,windowRight-.024])upright(balconyWall,x,-balconyReveal,lower,lintel);
  for(const y of [lower+.028,1.685,lintel-.022])alongX(balconyWall,windowLeft,windowRight,-balconyReveal,y);
  for(const [x1,x2] of [[windowLeft+.043,-.326],[-.286,windowRight-.043]])

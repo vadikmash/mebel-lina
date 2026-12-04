@@ -57,6 +57,24 @@ test('the balcony frame is recessed behind the living room wall and the slab ret
  close(slab.max.z-slab.min.z,.80);
 });
 
+test('windowsill plants sit on the sill and clear the closed curtains and blind',async t=>{
+ const {root,curtains,fixtureControls}=await buildRoom(t);
+ for(const half of curtains.halves)half.setClosed(true);
+ const blind=fixtureControls.find(control=>control.off==='Опустить жалюзи в комнате');
+ blind.apply(true);
+ root.updateMatrixWorld(true);
+ const sill=root.getObjectByName('Балконный блок').getObjectByName('Подоконник');
+ sill.geometry.computeBoundingBox();
+ const surface=sill.geometry.boundingBox.clone().applyMatrix4(sill.matrixWorld);
+ const screens=[blind.object,...curtains.halves.map(half=>half.panel)].map(node=>new Box3().setFromObject(node,true));
+ for(const name of ['Цветущая фиалка','Проросток манго','Проросток джекфрута']){
+  const box=new Box3().setFromObject(sill.getObjectByName(name),true);
+  assert(Math.abs(box.min.y-surface.max.y)<.001,name);
+  assert(box.min.x>surface.min.x&&box.max.x<surface.max.x&&box.min.z>surface.min.z&&box.max.z<surface.max.z,name);
+  assert(screens.every(screen=>!screen.intersectsBox(box)),name);
+ }
+});
+
 test('the balcony curtain clears both bed models throughout its travel',async t=>{
  const {root,curtains,bedModels}=await buildRoom(t);
  for(const {panel,setClosed} of curtains.halves){
