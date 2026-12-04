@@ -469,3 +469,19 @@ test('balconies start on floor two and use separate courtyard and street finishe
   }
  }
 });
+
+test('all four fifth-floor landings have four numbered apartments and matching mailbox capacity',async t=>{
+ mockCanvas(t);
+ const {makeStairwell}=await import('./stairwell.js');
+ const {sections,levels}=await import('./stair-layout.js');
+ const numbers=new Set([24]); // The playable apartment has its own door model.
+ for(const section of sections){
+  const {display}=makeStairwell(shell=>shell,section);
+  const doors=display.children.filter(node=>/^Квартира \d+$/.test(node.name));
+  const topDoors=doors.filter(node=>node.position.y===levels[4]);
+  assert.equal(topDoors.length,4);
+  assert.equal(display.getObjectsByProperty('name','Почтовый ящик').length,20);
+  for(const door of doors)numbers.add(Number(door.name.split(' ')[1]));
+ }
+ assert.deepEqual([...numbers].sort((a,b)=>a-b),Array.from({length:80},(_,i)=>i+1));
+});

@@ -4,7 +4,7 @@ export const storey=2.70,ground=-1.5*storey,streetLift=ground+7.87;
 export const nearWall=5.78,landingEnd=7.36,risers=8,tread=.28;
 export const turnStart=landingEnd+risers*tread,farWall=turnStart+1.32;
 export const leftEnd=-7.125,rightEnd=-4.215,axis=(leftEnd+rightEnd)/2;
-export const levels=[-storey,0,storey,2*storey];
+export const levels=[-storey,0,storey,2*storey,3*storey];
 export const entryDoor={id:'street',name:'Дверь подъезда',a:[axis-.60,farWall],b:[axis+.60,farWall],
  head:2.08,angle:Math.PI*.49,closed:true,leafThickness:.065};
 export const sectionWidth=19.85,houseLeft=-10-2*sectionWidth,houseRight=9.85+sectionWidth;
