@@ -3,6 +3,7 @@ import {beds,chairWallOffset,width,bookcase,couch,openCouch,vacuum,deskCenters,d
 import {createGait} from './gait.js';
 
 const radius=.135;
+const walkPoseKey='mebel-lina.walk-pose';
 export const defaultEyeLevel=1.72;
 function inOutline(x,z,outline){
  let inside=false;
@@ -48,6 +49,13 @@ function touchesWall(x,z,{a,span,wide,ux,uz},reach=radius){
  const endGap=Math.max(0,-along,along-span);
  const sideGap=Math.max(0,Math.abs(across)-wide);
  return endGap**2+sideGap**2<reach**2;
+}
+
+function ceilingAt(x,z,floor){
+ let ceiling=floor?.id==='balcony'?balconyCeiling:height;
+ for(const lintel of lintels)
+  if(touchesWall(x,z,lintel))ceiling=Math.min(ceiling,lintel.head);
+ return ceiling;
 }
 
 function doorCollider(door,angle){
@@ -119,6 +127,14 @@ export function stepWalk(position,dx,dz,feet=0,collision=defaultCollision){
  if(collision.canStand(position.x,position.z+dz,feet))position.z+=dz;
 }
 
+function readWalkPose(){
+ try{
+  const pose=JSON.parse(window.localStorage.getItem(walkPoseKey));
+  if(pose&&[pose.x,pose.z,pose.yaw,pose.pitch].every(Number.isFinite))return pose;
+ }catch{} // Storage may be disabled or the saved value may be invalid.
+ return null;
+}
+
 export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,collision=defaultCollision,onDoorChange,onSofaChange,onExit,onLockChange,placePile,removePile,aim,onHint,onCrouchChange=()=>{}}){
  const activeKeys=new Set();
  const movementKeys=new Map([
@@ -128,6 +144,7 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
  const gait=createGait();
  const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
  const position={x:spawn.x,z:spawn.z};
+ let savedPose=readWalkPose();
  let yaw=0,pitch=0,running=false,drag=null,frame=0,last=null;
  let nextHint=0,blockedDoor=null;
  let eyeLevel=defaultEyeLevel,crouchOffset=0,crouched=false;
@@ -166,21 +183,41 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
   const headTravel=Math.min(.45,(ceiling-.10-standingEye)/(ceiling-.60));
   return standingEye+feet*headTravel;
  }
- function reset(){
-  position.x=spawn.x;position.z=spawn.z;
-  camera.position.set(position.x,eyeLevel,position.z);
-  yaw=spawn.yaw;
-  pitch=spawn.pitch;
+ function savePose(){
+  savedPose={...position,yaw:standingPose?.yaw??yaw,pitch:standingPose?.pitch??pitch};
+  try{window.localStorage.setItem(walkPoseKey,JSON.stringify(savedPose))}
+  catch{} // Keep the pose in memory when storage is disabled.
+ }
+ function restorePose({x,z,yaw:heading,pitch:tilt},support=0){
+  position.x=x;position.z=z;
+  yaw=heading;
+  pitch=tilt;
   velocityX=velocityZ=roll=0;
-  feet=0;ceiling=height;crouchOffset=0;
+  feet=support;ceiling=ceilingAt(x,z,floorAt(x,z));crouchOffset=0;
   crouchInputs.clear();setCrouched(false);
   standingPose=null;
   blockedDoor=null;
   airborne=animated=false;
-  gait.reset();
+  gait.reset(feet);
+  camera.position.set(x,Math.min(cameraHeight(),ceiling-.10),z);
   onHint('');
   look();
   paint();
+ }
+ function reset(){
+  restorePose(spawn);
+  savePose();
+ }
+ function resume(){
+  if(savedPose){
+   const {x,z}=savedPose;
+   const support=collision.platformAt(x,z)?.top??(floorAt(x,z)?.id==='balcony'?-.005:0);
+   if(collision.canStand(x,z,support)){
+    restorePose(savedPose,support);
+    return;
+   }
+  }
+  reset();
  }
  function tick(time){
   if(!running)return;
@@ -220,7 +257,7 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
   const changingHeight=Math.abs(desiredOffset-crouchOffset)>.001;
   crouchOffset=changingHeight&&!reducedMotion.matches?crouchOffset+(desiredOffset-crouchOffset)*(1-Math.exp(-dt*17)):desiredOffset;
   const sprinting=!crouched&&(activeKeys.has('ShiftLeft')||activeKeys.has('ShiftRight'));
-  const speed=crouched?.68:sprinting?2.16:1.39;
+  const speed=crouched?.68:sprinting?2.16:1.55;
   const travel=direction();
   const norm=Math.max(1,Math.hypot(travel.x,travel.z));
   const sin=Math.sin(yaw),cos=Math.cos(yaw);
@@ -238,9 +275,7 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
   const floor=floorAt(position.x,position.z);
   const platform=collision.platformAt(position.x,position.z);
   const support=platform?.top??(floor?.id==='balcony'?-.005:0);
-  ceiling=floor?.id==='balcony'?balconyCeiling:height;
-  for(const lintel of lintels)
-   if(touchesWall(position.x,position.z,lintel))ceiling=Math.min(ceiling,lintel.head);
+  ceiling=ceilingAt(position.x,position.z,floor);
   const clearance=ceiling-.60;
   const motion=gait.tick(dt,distance,sprinting,Math.max(support,clearance),support);
   feet=motion.height;
@@ -375,7 +410,14 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
   if(e.code==='ControlLeft'||e.code==='ControlRight')holdCrouch(e.code,false);
  });
  window.addEventListener('blur',clearKeys);
- document.addEventListener('visibilitychange',()=>{last=null;if(document.hidden)clearKeys()});
+ document.addEventListener('visibilitychange',()=>{
+  last=null;
+  if(document.hidden){
+   clearKeys();
+   if(running)savePose();
+  }
+ });
+ window.addEventListener('pagehide',()=>{if(running)savePose()});
  document.addEventListener('pointerlockchange',()=>{
   const locked=isLocked();
   if(!locked){clearKeys();drag=null;}
@@ -438,8 +480,9 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
    if(running)paint();
   },
   setMuted:next=>audio.setMuted(next),
-  start(){running=true;last=null;audio.enable();reset();frame=requestAnimationFrame(tick)},
+  start(){running=true;last=null;nextHint=0;audio.enable();resume();frame=requestAnimationFrame(tick)},
   stop(){
+   if(running)savePose();
    running=false;drag=null;cancelAnimationFrame(frame);clearKeys();
    if(isLocked())document.exitPointerLock();
   }

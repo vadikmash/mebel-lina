@@ -12,8 +12,9 @@ export function createGait() {
   let grounded = true;
 
   return {
-    reset() {
-      phase = strength = height = verticalSpeed = gaitOffset = 0;
+    reset(floor = 0) {
+      phase = strength = verticalSpeed = gaitOffset = 0;
+      height = floor;
       landingTime = Infinity;
       grounded = true;
     },
