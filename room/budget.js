@@ -75,10 +75,17 @@ export function setupBudget(onSelect,onHighlight){
  }
  for(const [select,options] of [[rugSelect,rugs],[shelfSelect,shelves]]){
   options.forEach((item,index)=>select.add(new Option(item.name+' · '+money(item.price),index)));
-  select.addEventListener('change',update);
+  select.addEventListener('change',()=>{
+   hovered=null;
+   focused=null;
+   if(!keyboard)select.blur();
+   update();
+  });
   select.disabled=false;
  }
- let hovered=null,focused=null;
+ let hovered=null,focused=null,keyboard=false;
+ document.addEventListener('keydown',()=>{keyboard=true},true);
+ document.addEventListener('pointerdown',()=>{keyboard=false},true);
  function highlight(){
   const active=hovered??focused;
   for(const row of list.children)row.classList.toggle('is-highlighted',row===active);
@@ -86,8 +93,14 @@ export function setupBudget(onSelect,onHighlight){
  }
  for(const row of list.children){
   row.addEventListener('pointerenter',event=>{if(event.pointerType!=='touch'){hovered=row;highlight()}});
+  row.addEventListener('pointerdown',event=>{
+   if(event.target.tagName==='SELECT'){hovered=null;focused=null;highlight()}
+  });
+  row.addEventListener('keydown',event=>{
+   if(['Escape','Enter'].includes(event.key)){hovered=null;focused=null;highlight()}
+  });
   row.addEventListener('pointerleave',()=>{hovered=null;highlight()});
-  row.addEventListener('focusin',event=>{focused=event.target.matches(':focus-visible')?row:null;highlight()});
+  row.addEventListener('focusin',event=>{focused=keyboard&&event.target.matches(':focus-visible')?row:null;highlight()});
   row.addEventListener('focusout',event=>{if(!row.contains(event.relatedTarget)){focused=null;highlight()}});
  }
  function update(){

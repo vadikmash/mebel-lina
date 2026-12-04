@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {OutlinePass} from 'three/addons/postprocessing/OutlinePass.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
@@ -108,24 +109,16 @@ try{
  const interior=batch(model.root,new Set([...separate.map(key=>model[key]),...model.seats,...shelfGroups,model.rug.group]));
  const rugDisplay=model.rug.group.clone();
  world.add(interior,rugDisplay,...Object.values(visual));
- const purchaseMeshes=[];
- function registerPurchase(mesh,kind,material=mesh.material){
-  const highlighted=material.clone();
-  purchaseMeshes.push({mesh,kind,material,highlighted});
- }
- for(const mesh of interior.children){
-  if(mesh.userData.budgetKind)registerPurchase(mesh,mesh.userData.budgetKind);
- }
- for(const mesh of rugDisplay.children)registerPurchase(mesh,'rug');
- for(const display of shelfDisplays)registerPurchase(display.children[0],'shelf',shelfMaterial);
+ const purchaseObjects={
+  desk:interior.children.filter(mesh=>mesh.userData.budgetKind==='desk'),
+  rack:interior.children.filter(mesh=>mesh.userData.budgetKind==='rack'),
+  rug:[rugDisplay],
+  shelf:shelfDisplays
+ };
+ for(const display of shelfDisplays)display.children[0].material=shelfMaterial;
+ let highlightedKind,outline;
  function highlightPurchase(kind){
-  for(const entry of purchaseMeshes){
-   if(entry.kind===kind){
-    entry.highlighted.copy(entry.material);
-    entry.highlighted.emissive.set('#efae58');
-    entry.mesh.material=entry.highlighted;
-   }else entry.mesh.material=entry.material;
-  }
+  highlightedKind=kind;
   paint();
  }
  let selectedRug=rugs[0];
@@ -239,7 +232,24 @@ try{
    walkCamera.lookAt(walkDirection.add(walkCamera.position));
    walkCamera.rotateZ(walkPose.rotation.z);
   }
-  renderer.render(scene,view==='walk'?walkCamera:view==='plan'?ortho:camera);
+  const activeCamera=view==='walk'?walkCamera:view==='plan'?ortho:camera;
+  renderer.render(scene,activeCamera);
+  if(highlightedKind){
+   // OutlinePass compiles its depth comparison for one camera projection.
+   if(!outline||outline.renderCamera.isPerspectiveCamera!==activeCamera.isPerspectiveCamera){
+    outline?.dispose();
+    outline=new OutlinePass(new T.Vector2(canvas.width,canvas.height),scene,activeCamera);
+    outline.visibleEdgeColor.set('#ebc498');
+    outline.hiddenEdgeColor.set(0);
+    outline.edgeStrength=1.05;
+    outline.edgeThickness=1;
+    outline.edgeGlow=.18;
+   }
+   outline.renderCamera=activeCamera;
+   outline.selectedObjects=purchaseObjects[highlightedKind];
+   // Composite only the silhouette over the already rendered canvas.
+   outline.render(renderer,null,null);
+  }
   if(view==='walk'){
    const label=movement.prompt(aimedTarget());
    if(actionText.textContent!==label)actionText.textContent=label;
@@ -294,6 +304,7 @@ try{
  function resize(){
   const w=viewport.clientWidth,h=viewport.clientHeight,aspect=w/h;
   renderer.setSize(w,h,false);
+  outline?.setSize(canvas.width,canvas.height);
   for(const cam of [camera,walkCamera]){
    cam.aspect=aspect;
    cam.updateProjectionMatrix();
