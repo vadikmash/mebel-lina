@@ -1,4 +1,4 @@
-import {leftWalk,rightWalk,rearWalk,sections,axis,farWall,laneZ,laneWidth,exitX,turnRadius,bayWidth,bayDepth,parkingPockets,yardCars} from './stair-layout.js';
+import {leftWalk,rightWalk,rearWalk,sections,axis,farWall,laneZ,laneWidth,leftExit,rightExit,turnRadius,bayWidth,bayDepth,parkingPockets,yardCars} from './stair-layout.js';
 import * as T from 'three';
 
 export function addStreetLayout(street,box,finish){
@@ -20,13 +20,15 @@ export function addStreetLayout(street,box,finish){
  }
 
  // The sidewalk has a grass verge on each side before the curb.
- strip(verge,0,2.7,100,3.8,-8.01);
- strip(paving,0,5.55,100,1.9,-7.87);
- strip(verge,0,7.05,100,1.1,-8.01);
- for(let x=-49;x<50;x+=1.3)strip(curb,x,5.55,.026,1.9,-7.864,.01);
+ const frontageLeft=leftExit+laneWidth/2,frontageRight=rightExit-laneWidth/2;
+ const frontageCenter=(frontageLeft+frontageRight)/2,frontageWidth=frontageRight-frontageLeft;
+ strip(verge,frontageCenter,2.7,frontageWidth,3.8,-8.01);
+ strip(paving,frontageCenter,5.55,frontageWidth,1.9,-7.87);
+ strip(verge,frontageCenter,7.05,frontageWidth,1.1,-8.01);
+ for(let x=frontageLeft+.65;x<frontageRight;x+=1.3)strip(curb,x,5.55,.026,1.9,-7.864,.01);
 
  // Side and rear walks connect the frontage around the apartment block.
- const bendX=exitX-turnRadius,bendZ=laneZ-turnRadius;
+ const bendZ=laneZ-turnRadius;
  const inner=turnRadius-laneWidth/2,outer=turnRadius+laneWidth/2;
  const midX=(leftWalk+rightWalk)/2,span=rightWalk-leftWalk;
  const yardTop=-7.86;
@@ -37,17 +39,22 @@ export function addStreetLayout(street,box,finish){
   strip(paving,axis+offset,-(farWall+rearWalk)/2,1.46,rearWalk-farWall,-7.875);
  }
 
- // The quarter-circle meets both straight sections tangentially.
- strip(asphalt,(leftWalk+bendX)/2,-laneZ,bendX-leftWalk,laneWidth,yardTop);
+ // Mirror the same quarter-circle so each end joins the outer road.
+ const straightWidth=rightExit-leftExit-2*turnRadius;
+ strip(asphalt,(rightExit+leftExit)/2,-laneZ,straightWidth,laneWidth,yardTop);
  const bend=new T.Shape();
- bend.absarc(bendX,bendZ,outer,0,Math.PI/2,false);
- bend.absarc(bendX,bendZ,inner,Math.PI/2,0,true);
+ bend.absarc(0,0,outer,0,Math.PI/2,false);
+ bend.absarc(0,0,inner,Math.PI/2,0,true);
  bend.closePath();
- const curve=new T.Mesh(new T.ShapeGeometry(bend,32),asphalt);
- curve.rotation.x=-Math.PI/2;
- curve.position.y=yardTop;
- street.add(curve);
- strip(asphalt,exitX,(roadNear-bendZ)/2,laneWidth,bendZ+roadNear,yardTop);
+ const turn=new T.ShapeGeometry(bend,32);
+ for(const [exit,side] of [[leftExit,-1],[rightExit,1]]){
+  const curve=new T.Mesh(turn,asphalt);
+  curve.rotation.x=-Math.PI/2;
+  if(side<0)curve.rotateZ(Math.PI/2);
+  curve.position.set(exit-side*turnRadius,yardTop,-bendZ);
+  street.add(curve);
+  strip(asphalt,exit,(roadNear-bendZ)/2,laneWidth,bendZ+roadNear,yardTop);
+ }
 
  const pocketFront=laneZ+laneWidth/2;
  for(const {left,spaces} of parkingPockets){
@@ -57,8 +64,9 @@ export function addStreetLayout(street,box,finish){
   strip(curb,left+width/2,-pocketFront-bayDepth,width,.14,yardTop+.08,.11);
  }
  strip(asphalt,0,(roadNear+roadFar)/2,140,roadFar-roadNear,roadSurface);
- curbAlong(-69,exitX-laneWidth/2,roadNear);
- curbAlong(exitX+laneWidth/2,69,roadNear);
+ curbAlong(-69,leftExit-laneWidth/2,roadNear);
+ curbAlong(frontageLeft,frontageRight,roadNear);
+ curbAlong(rightExit+laneWidth/2,69,roadNear);
  for(let x=-66;x<=66;x+=5){
   strip(roadMark,x,12.55,2.25,.095,roadSurface+.006,.01);
  }

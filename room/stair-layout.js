@@ -8,7 +8,7 @@ export const entryDoor={id:'street',name:'Дверь подъезда',a:[axis-.
  head:2.08,angle:Math.PI*.49,closed:true,leafThickness:.065};
 export const sectionWidth=19.85,houseLeft=-10-sectionWidth,houseRight=9.85+2*sectionWidth;
 export const leftWalk=houseLeft-1.5,rightWalk=houseRight+1.5,rearWalk=16.5;
-export const laneZ=19.65,laneWidth=4.8,exitX=rightWalk+4.4,turnRadius=5;
+export const laneZ=19.65,laneWidth=4.8,leftExit=leftWalk-4.4,rightExit=rightWalk+4.4,turnRadius=5;
 export const bayWidth=2.55,bayDepth=5.1;
 export const parkingPockets=[{left:-10,spaces:4},{left:4,spaces:3}];
 const parkedZ=laneZ+laneWidth/2+bayDepth/2;
@@ -33,7 +33,8 @@ export function sharedFloor(x,z){
  const local=localX(x);
  if(x>=houseLeft&&x<=houseRight&&local>=leftEnd&&local<=rightEnd&&z>=nearWall-.00001&&z<=farWall)return indoors;
  // The entire lawn is walkable, including the green island between the pockets.
- if(x>=leftWalk-2&&x<=exitX+laneWidth/2+1&&(z>=-7.65||(Math.abs(x-exitX)<=laneWidth/2&&z>=-12.5))&&z<=45&&
+ const inExit=Math.min(Math.abs(x-leftExit),Math.abs(x-rightExit))<=laneWidth/2;
+ if(x>=leftExit-laneWidth/2-1&&x<=rightExit+laneWidth/2+1&&z>=(inExit?-12.5:-7.65)&&z<=45&&
     (z>=farWall||x<houseLeft-.18||x>houseRight+.18||z<-1.2))return outdoors;
 }
 // Select the connected surface using the previous height: several landings share X/Z.

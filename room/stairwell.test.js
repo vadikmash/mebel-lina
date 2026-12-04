@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {doors,spawn} from './dimensions.js';
 import {createWalkCollision,stepWalk} from './walk.js';
-import {entryDoor,ground,storey,axis,farWall,levels,sections,leftWalk,rightWalk,rearWalk,laneZ,laneWidth,exitX,turnRadius,bayWidth,bayDepth,parkingPockets} from './stair-layout.js';
+import {entryDoor,ground,storey,axis,farWall,levels,sections,leftWalk,rightWalk,rearWalk,laneZ,laneWidth,leftExit,rightExit,turnRadius,bayWidth,bayDepth,parkingPockets} from './stair-layout.js';
 
 test('walk from apartment 24 to the street and return through both doors',()=>{
  const collision=createWalkCollision(),p={...spawn};
@@ -105,7 +105,7 @@ test('the moving leaf stops at the player and resumes when the swing is clear',(
  assert.equal(angle,0);
 });
 
-test('walk across the lawn, the parking island and the bend leading to the outer road',()=>{
+test('walk across the lawn, the parking island and both bends leading to the outer road',()=>{
  const collision=createWalkCollision();
  const clear=(x,z)=>collision.canStand(x,z,0,1.8,ground);
  const [first,second]=parkingPockets;
@@ -117,8 +117,10 @@ test('walk across the lawn, the parking island and the bend leading to the outer
   assert(!clear(left+bayWidth/2,parked));
   assert(clear(left+(spaces-.5)*bayWidth,parked));
  }
- for(let a=0;a<=Math.PI/2;a+=.03){
-  assert(clear(exitX-turnRadius+turnRadius*Math.cos(a),laneZ-turnRadius+turnRadius*Math.sin(a)));
+ for(const [exit,side] of [[leftExit,-1],[rightExit,1]]){
+  for(let a=0;a<=Math.PI/2;a+=.03){
+   assert(clear(exit+side*turnRadius*(Math.cos(a)-1),laneZ-turnRadius+turnRadius*Math.sin(a)));
+  }
+  for(let z=laneZ-turnRadius;z>=-12;z-=.25)assert(clear(exit,z));
  }
- for(let z=laneZ-turnRadius;z>=-12;z-=.25)assert(clear(exitX,z));
 });

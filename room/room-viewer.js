@@ -1,6 +1,6 @@
 import {peepholeView} from './peephole.js';
 import {makeStairwell} from './stairwell.js';
-import {sections,leftWalk,exitX,ground} from './stair-layout.js';
+import {sections,leftExit,rightExit,ground} from './stair-layout.js';
 import * as T from 'three';
 import {Line2} from 'three/addons/lines/Line2.js';
 import {LineGeometry} from 'three/addons/lines/LineGeometry.js';
@@ -464,7 +464,7 @@ try{
    renderer.shadowMap.needsUpdate=true;
   }
  }
- const courtyardBounds=new T.Box3(new T.Vector3(leftWalk-2,ground-.25,-45),new T.Vector3(exitX+3,ground+2,24));
+ const courtyardBounds=new T.Box3(new T.Vector3(leftExit-3,ground-.25,-45),new T.Vector3(rightExit+3,ground+2,24));
  const walkFrustum=new T.Frustum(),projectionView=new T.Matrix4();
  let courtyardInView=false;
  function paint(){
