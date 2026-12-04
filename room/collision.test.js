@@ -191,9 +191,14 @@ test('the kitchen entry door and both handles clear the dining furniture through
  moving.add(probe);
  probe.traverse(part=>{if(part.isMesh)part.userData.walkFixture='solid'});
  const obstruction=kitchenClearance(kitchen.shell,moving);
+ const shelves=kitchen.shell.getObjectsByProperty('name','Открытая полка');
+ assert.equal(shelves.length,2);
+ const shelfEdge=Math.max(...shelves.map(shelf=>new Box3().setFromObject(shelf,true).max.z));
  for(let i=0;i<=60;i++){
   rotate(i*door.angle/60);
   probe.quaternion.copy(leaf.quaternion);
+  const gap=new Box3().setFromObject(probe,true).min.z-shelfEdge;
+  assert(gap>=.25,'Недостаточный зазор между дверью и полками: '+gap);
   const hit=obstruction(probe);
   assert(!hit,hit?.parent.name+' / '+hit?.name);
  }

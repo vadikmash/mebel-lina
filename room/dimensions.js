@@ -111,7 +111,7 @@ wall('Фасад встроенного шкафа',[nicheRight,closetFront],[ri
 
 export const doors=[
  {name:'Входная дверь',a:[entranceLeft,length+.10],b:[entranceRight,length+.10],head:2.10,thickness:.20,exterior:true,angle:-Math.PI*.48,closed:true,targetOpening:true},
- {name:'Дверь кухни',glazed:true,a:[left-.05,kitchenDoorZ],b:[-2.57,kitchenDoorZ],head:2.06,angle:Math.PI*.41,targetOpening:true},
+ {name:'Дверь кухни',glazed:true,handle:{position:.85,width:.142,depth:.136},a:[left-.05,kitchenDoorZ],b:[-2.57,kitchenDoorZ],head:2.06,angle:Math.PI*.41,targetOpening:true},
  {name:'Дверь санузла',a:bathHinge,b:bathJamb,head:2.04,angle:Math.PI*.49,targetOpening:true,checkSweep:false},
  {name:'Дверца шкафа 24–5',a:[left,length],b:[left,nicheFront],head:2.07,angle:-Math.PI*.48,closed:true}
 ];

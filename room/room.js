@@ -16,7 +16,7 @@ const glass=new T.MeshPhysicalMaterial({
 const sill=mat('Подоконник','#d3c5b2');
 const doorWood=mat('Дерево двери','#9a795d');
 const doorEnamel=mat('Тёплая белая эмаль','#eeeae2',.48);
-const satinGlass=new T.MeshPhysicalMaterial({name:'Матовое стекло',color:'#b8c2bd',roughness:.65,transparent:true,opacity:.91});
+const satinGlass=new T.MeshPhysicalMaterial({name:'Матовое стекло',color:'#a7aaa0',roughness:.77,transparent:true,opacity:.95});
 const brass=mat('Дверная фурнитура','#ba8e57',.44,.52);
 const closetFinish=mat('Светлый фасад шкафа','#e5e0d7');
 const closetBand=mat('Вставка на дверях шкафа','#b9acaa');
@@ -131,19 +131,34 @@ export function roomModel(tapestryMap,spinesMap,rugMap){
   segment(assembly,'Верх дверной коробки',a,b,head-.016,.032,thickness,finish);
   const {leaf,span}=addDoor(door,assembly);
   if(door.glazed){
-   const stile=.094,bottom=.15,top=head-.15;
-   for(const x of [stile/2,span-stile/2])box(leaf,'Стойка полотна',x,head/2,0,stile,head-.056,.035,finish);
-   const clear=span-2*stile;
-   for(const y of [(.028+bottom)/2,(head-.028+top)/2])box(leaf,'Обвязка',span/2,y,0,clear,.122,.035,finish);
-   box(leaf,'Сатинированное стекло',span/2,(bottom+top)/2,0,clear,top-bottom,.009,satinGlass);
-   for(let i=1;i<=3;i++)box(leaf,'Горизонтальная перемычка',span/2,bottom+(top-bottom)*i/4,0,clear,.032,.030,finish);
-  }else box(leaf,'Дверное полотно',span/2,(head-.03)/2,0,span,head-.056,.035,finish);
-  const handle=woodDoorHandle;
-  if(door.glazed){
+   const hingeStile=.128,latchStile=.152;
+   const lower=.195,upper=head-.226,clear=span-hingeStile-latchStile;
+   const mid=hingeStile+clear/2;
+   for(const [x,w] of [[hingeStile/2,hingeStile],[span-latchStile/2,latchStile]])
+    box(leaf,'Стойка полотна',x,head/2,0,w,head-.056,.036,finish,.002);
+   for(const [lo,hi] of [[.028,lower],[upper,head-.028]])
+    box(leaf,'Обвязка',mid,(lo+hi)/2,0,clear,hi-lo,.036,finish,.002);
+   box(leaf,'Сатинированное стекло',mid,(lower+upper)/2,0,clear,upper-lower,.006,satinGlass);
    for(const side of [-1,1]){
-    rod(leaf,'Розетка',[span*handle.position+.022,1.02,side*.017],[span*handle.position+.022,1.02,side*.026],.023,aluminum);
-    rod(leaf,'Основание ручки',[span*handle.position+.022,1.02,side*.025],[span*handle.position+.022,1.02,side*.053],.009,aluminum);
-    rod(leaf,'Нажимная ручка',[span*handle.position+.022,1.02,side*.053],[span*handle.position-.032,1.02,side*.053],.009,aluminum);
+    for(const x of [hingeStile+.005,span-latchStile-.005])
+     box(leaf,'Штапик',x,(lower+upper)/2,side*.008,.010,upper-lower,.012,finish,.002);
+    for(const y of [lower+.005,upper-.005])
+     box(leaf,'Штапик',mid,y,side*.008,clear-.020,.010,.012,finish,.002);
+   }
+   for(let i=1;i<=3;i++)
+    box(leaf,'Поперечина',mid,lower+(upper-lower)*i/4,0,clear,.030,.023,finish,.002);
+  }else box(leaf,'Дверное полотно',span/2,(head-.03)/2,0,span,head-.056,.035,finish);
+  const handle=door.handle??woodDoorHandle;
+  if(door.glazed){
+   const spindle=span*handle.position+handle.width/2-.025;
+   for(const side of [-1,1]){
+    rod(leaf,'Розетка',[spindle,1.02,side*.017],[spindle,1.02,side*.026],.023,aluminum);
+    rod(leaf,'Основание ручки',[spindle,1.02,side*.025],[spindle,1.02,side*.053],.009,aluminum);
+    const lever=new T.CatmullRomCurve3([
+     new T.Vector3(spindle,1.02,side*.049),new T.Vector3(spindle-.018,1.020,side*.058),
+     new T.Vector3(spindle-.062,1.029,side*.059),new T.Vector3(spindle-handle.width+.033,1.032,side*.056)
+    ]);
+    mesh(leaf,'Нажимная ручка',new T.TubeGeometry(lever,12,.008,10,false),aluminum,0,0,0);
    }
   }else box(leaf,'Ручка',span*handle.position,1.02,0,handle.width,.026,handle.depth,brass,.009);
  }

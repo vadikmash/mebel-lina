@@ -70,10 +70,10 @@ function doorColliders(door,angle){
  const [a,b]=doorLeaf({...door,angle});
  const parts=[wallFootprint({a,b,thickness:door.leafThickness??.035})];
  if(doors.includes(door)){
-  const {position,width,depth}=woodDoorHandle;
+  const {position,width,depth}=door.handle??woodDoorHandle;
   const span=parts[0].span;
   const point=distance=>[a[0]+(b[0]-a[0])*distance,a[1]+(b[1]-a[1])*distance];
-  parts.push(wallFootprint({a:point(position-width/(2*span)),b:point(position+width/(2*span)),thickness:door.glazed?.124:depth}));
+  parts.push(wallFootprint({a:point(position-width/(2*span)),b:point(position+width/(2*span)),thickness:depth}));
  }
  return parts;
 }

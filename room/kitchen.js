@@ -216,8 +216,9 @@ export function furnishKitchen(root,roof){
   }
   for(const y of [.62,.71,.80,.85])walkFixture(rod(chair,'Спинка',[-.146,y,.146],[.146,y,.146],.009,black));
  }
- const shelves=[[-1.50,1.50],[-1.70,1.78]].map(([z,y])=>{
+ const shelves=[[-1.41,1.61],[-1.55,1.87]].map(([z,y])=>{
   const shelf=group(dining,'Открытая полка',0,y,z);
+  shelf.scale.set(.72,.80,.72);
   solid(shelf,'Дубовая доска',.094,0,0,.188,.024,1.12,wood,.007);
   return shelf;
  });
