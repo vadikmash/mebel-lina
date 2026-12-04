@@ -165,6 +165,9 @@ test('unfolding the sleeper extends the walkable surface and clears space for th
  assert(collision.canStand(player.x,player.z));
  assert(!collision.canStand(.4,3.97));
  assert.equal(collision.platformAt(.4,3.97)?.id,'sofa');
+ // Within reach of both surfaces, the taller desktop still blocks a walker on the sofa.
+ assert.equal(collision.platformAt(1.25,3.30)?.top,deskTop);
+ assert(!collision.canStand(1.25,3.30,collision.platformAt(.4,3.97).top));
  assert(collision.toggleSofa(player,0));
  assert(collision.canStand(.4,3.97));
 });

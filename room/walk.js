@@ -60,8 +60,9 @@ export function createWalkCollision(){
  const extended=platform(openCouch);
  let bedId='original';
  function platformAt(x,z){
-  if(sofaOpen&&touchesWall(x,z,extended))return openCouch;
-  return platformsByBed[bedId].find(platform=>touchesWall(x,z,platform))?.item;
+  const support=platformsByBed[bedId].find(platform=>touchesWall(x,z,platform))?.item;
+  if(sofaOpen&&openCouch.top>=(support?.top??0)&&touchesWall(x,z,extended))return openCouch;
+  return support;
  }
  const leaves=new Map(walkDoors.map(door=>{
   const angle=door.closed?0:door.angle;
