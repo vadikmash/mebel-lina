@@ -17,6 +17,7 @@ import {createWalkCollision,walkingControls} from './walk.js';
 import {roomActions} from './room-actions.js';
 import {footsteps} from './footsteps.js';
 import {recordings} from './recordings.js';
+import {windowView} from './window-view.js';
 
 const viewport=document.getElementById('viewport');
 const status=document.getElementById('scene-status');
@@ -149,7 +150,8 @@ try{
   paint();
  }
  let selectedRug=rugs[0];
- scene.add(world);
+ const outside=windowView(batch);
+ scene.add(world,outside.scene);
  const collision=createWalkCollision();
  const targets=new Map();
  function registerTarget(group,target){
@@ -210,7 +212,7 @@ try{
   return {item,point:new T.Vector3(x,0,-z)};
  });
  const camera=new T.PerspectiveCamera(42,1,.025,40);
- const walkCamera=new T.PerspectiveCamera(Number(fieldInput.value),1,.023,35);
+ const walkCamera=new T.PerspectiveCamera(Number(fieldInput.value),1,.023,100);
  const walkPose=new T.Object3D();
  const walkDirection=new T.Vector3();
  const ortho=new T.OrthographicCamera(-1,1,1,-1,.025,30);
@@ -319,7 +321,9 @@ try{
   sunlight.color.set(evening?'#a1b7df':firstPerson?'#fff5e7':'#fff0d6');
   hemisphere.intensity=evening?.49:firstPerson?1.21:1.14;
   scene.environmentIntensity=evening?.16:firstPerson?.46:.38;
-  scene.background.set(firstPerson?(evening?'#3e4c62':'#c6def0'):(evening?'#555963':'#ded1bf'));
+  outside.scene.visible=firstPerson;
+  outside.setLighting(evening);
+  scene.background.set(evening?'#555963':'#ded1bf');
   fills.forEach(light=>light.intensity=evening?4.7:5.4);
  }
  function resize(){
