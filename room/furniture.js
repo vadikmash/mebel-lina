@@ -78,11 +78,6 @@ function rack(root){
 function shelf(root,x,y){
  const g=group(root,'DUBOVIK · 120 × 20 × 2 см',x,y,0);
  box(g,'Полотно · карамельный дуб',0,-.010,.102,1.20,.020,.20,kraft,.0017);
- for(const xx of [-.42,.42]){
-  rod(g,'Вертикаль крепления',[xx,-.13,.013],[xx,-.017,.013],.006,metal);
-  rod(g,'Опора полки',[xx,-.022,.013],[xx,-.022,.171],.006,metal);
-  rod(g,'Раскос',[xx,-.124,.013],[xx,-.022,.150],.0045,metal);
- }
  return g;
 }
 function upright(g,x,y,z,count,seed=0) {

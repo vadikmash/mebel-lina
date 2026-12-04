@@ -9,6 +9,7 @@ const result=await build({
   entryPoints:[fileURLToPath(new URL('./room-viewer.js',import.meta.url))],
   bundle:true,
   minify:true,
+  loader:{'.mp3':'binary'},
   write:false
 });
 const bundle=result.outputFiles[0].text.replace(/<\/script/gi,'<\\/script');

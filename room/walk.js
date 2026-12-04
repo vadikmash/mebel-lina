@@ -28,19 +28,19 @@ export function stepWalk(position,dx,dz,notch,obstacles){
  if(canStand(position.x,position.z+dz,notch,obstacles))position.z+=dz;
 }
 
-export function walkingControls({canvas,camera,paint,notch,collision,onExit,onLockChange}){
+export function walkingControls({canvas,camera,paint,notch,collision,footstepSamples,onExit,onLockChange}){
  const activeKeys=new Set();
  const movementKeys=new Map([
   ['KeyW','forward'],['ArrowUp','forward'],['KeyS','back'],['ArrowDown','back'],
   ['KeyA','left'],['ArrowLeft','left'],['KeyD','right'],['ArrowRight','right']
  ]);
  const gait=createGait();
- const audio=footsteps();
+ const audio=footsteps(footstepSamples);
  const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
  const position={x:-.98,z:4.13};
  let yaw=0,pitch=0,running=false,drag=null,frame=0,last=null;
  let eyeLevel=defaultEyeLevel;
- let velocityX=0,velocityZ=0,airborne=false,roll=0,animated=false;
+ let velocityX=0,velocityZ=0,airborne=false,roll=0,animated=false,dragged=false;
  const heldTouch=new Set();
  const isLocked=()=>document.pointerLockElement===canvas;
  const has=(dir)=>heldTouch.has(dir)||[...activeKeys].some(key=>movementKeys.get(key)===dir);
@@ -152,21 +152,24 @@ export function walkingControls({canvas,camera,paint,notch,collision,onExit,onLo
  document.addEventListener('mousemove',e=>{if(running&&isLocked())changeLook(e.movementX,e.movementY)});
  canvas.addEventListener('pointerdown',e=>{
   if(!running||isLocked()||e.button!==0)return;
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,type:e.pointerType};
+  dragged=false;
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY};
   canvas.setPointerCapture(e.pointerId);
  });
  canvas.addEventListener('pointermove',e=>{
   if(!drag||drag.id!==e.pointerId||isLocked())return;
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-  if(dx||dy){changeLook(dx,dy);drag.moved=true;}
+  // A small cursor movement while releasing the button is still a click.
+  if(!dragged&&Math.hypot(dx,dy)<7)return;
+  dragged=true;
+  changeLook(dx,dy);
   drag.x=e.clientX;drag.y=e.clientY;
  });
- canvas.addEventListener('pointerup',e=>{
-  if(!drag||drag.id!==e.pointerId)return;
-  if(!drag.moved&&drag.type==='mouse')requestLock();
-  drag=null;
- });
  canvas.addEventListener('lostpointercapture',()=>{drag=null});
+ canvas.addEventListener('pointercancel',()=>{drag=null;dragged=true});
+ canvas.addEventListener('click',e=>{
+  if(e.pointerType!=='touch'&&e.pointerType!=='pen'&&!dragged)requestLock();
+ });
  for(const button of document.querySelectorAll('[data-move]')){
   function release(){heldTouch.delete(button.dataset.move)}
   button.addEventListener('pointerdown',e=>{

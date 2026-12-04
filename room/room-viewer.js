@@ -6,6 +6,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {roomModel} from './room.js';
 import {length} from './dimensions.js';
 import {walkingControls} from './walk.js';
+import {recordings} from './recordings.js';
 
 const viewport=document.getElementById('viewport');
 const status=document.getElementById('scene-status');
@@ -126,7 +127,7 @@ try{
  const ortho=new T.OrthographicCamera(-1,1,1,-1,.025,30);
  const orbit=new OrbitControls(camera,canvas);
  orbit.minDistance=2.2;orbit.maxDistance=20;orbit.maxPolarAngle=Math.PI*.48;orbit.enablePan=false;
- let view='overview',evening=false,initialized=false,fullscreenWalk=false;
+ let view='overview',evening=false,initialized=false,leavingFullscreen=false;
  function setVisibility(){
   const v=visual,c=camera.position;
   const newState={
@@ -155,18 +156,16 @@ try{
   renderer.render(scene,view==='walk'?walkCamera:view==='plan'?ortho:camera);
  }
  const movement=walkingControls({
-  canvas,camera:walkPose,paint,notch:model.notch,collision:model.collision,
+  canvas,camera:walkPose,paint,notch:model.notch,collision:model.collision,footstepSamples:recordings,
   onExit:()=>{
    setView('overview');
-   if(document.fullscreenElement===viewer)document.exitFullscreen().catch(()=>{});
+   leaveFullscreen();
   },
   onLockChange(locked){
    const wasLocked=viewport.classList.contains('is-locked');
    hint.textContent=locked?'WASD · пробел — прыжок · Esc — выход':'Клик — обзор мышью · пробел — прыжок';
    viewport.classList.toggle('is-locked',locked);
-   if(wasLocked&&!locked&&fullscreenWalk&&document.fullscreenElement===viewer){
-    document.exitFullscreen().catch(()=>{});
-   }
+   if(wasLocked&&!locked)leaveFullscreen();
   }
  });
  function fitOverview(){
@@ -262,30 +261,39 @@ try{
   paint();
  };
  const fullscreen=document.getElementById('fullscreen');
- if(!viewer.requestFullscreen)fullscreen.hidden=true;
- fullscreen.onclick=async event=>{
-  try{
-   if(document.fullscreenElement){
-    if(document.pointerLockElement===canvas)document.exitPointerLock();
-    await document.exitFullscreen();
-    return;
-   }
-   if(view!=='walk')setView('walk');
-   fullscreenWalk=desktopActivation(event);
-   // Fullscreen consumes the same gesture, so capture the mouse first.
-   if(fullscreenWalk)movement.capture();
-   await viewer.requestFullscreen();
-  }catch{
-   fullscreenWalk=false;
-   document.getElementById('export-status').textContent='Полноэкранный режим недоступен.';
+ if(!viewport.requestFullscreen)fullscreen.hidden=true;
+ async function leaveFullscreen(){
+  if(document.fullscreenElement!==viewport||leavingFullscreen)return;
+  leavingFullscreen=true;
+  try{await document.exitFullscreen()}
+  catch{}
+  finally{leavingFullscreen=false}
+ }
+ async function toggleFullscreen(event){
+  if(document.fullscreenElement===viewport){
+   await leaveFullscreen();
+   return;
   }
- };
+  if(!viewport.requestFullscreen)return;
+  if(view!=='walk')setView('walk');
+  canvas.focus({preventScroll:true});
+  // Fullscreen consumes the gesture, so capture the mouse first.
+  if(desktopActivation(event))movement.capture();
+  try{await viewport.requestFullscreen()}
+  catch{document.getElementById('export-status').textContent='Полноэкранный режим недоступен.'}
+ }
+ fullscreen.onclick=toggleFullscreen;
+ document.addEventListener('keydown',event=>{
+  if(event.code!=='KeyF'||event.repeat||event.ctrlKey||event.metaKey||event.altKey||
+     event.target?.closest?.('input:not([type=range]), textarea, select, [contenteditable=true]'))return;
+  event.preventDefault();
+  toggleFullscreen(event);
+ });
  document.addEventListener('fullscreenchange',()=>{
-  fullscreen.textContent=document.fullscreenElement?'Свернуть':'На весь экран';
-  if(!document.fullscreenElement){
-   fullscreenWalk=false;
-   if(document.pointerLockElement===canvas)document.exitPointerLock();
+  if(document.fullscreenElement!==viewport&&document.pointerLockElement===canvas){
+   document.exitPointerLock();
   }
+  resize();
  });
  const save=document.getElementById('save');
  save.onclick=async()=>{

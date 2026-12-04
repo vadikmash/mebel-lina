@@ -1,0 +1,7 @@
+Impact Sounds by Kenney, released under CC0 1.0.
+https://kenney.nl/assets/impact-sounds
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Footsteps on wood, carpet, and concrete, variants 000 through 002. Converted
+from the original Ogg samples to mono MP3 and lightly filtered. Source copy:
+https://github.com/Mcamento8/open-game-sfx-index/tree/main/audio/impact-sounds
