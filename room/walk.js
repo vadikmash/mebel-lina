@@ -133,7 +133,13 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
   syncCrouch();
  }
  function cameraHeight(){
-  return standingPose?standingPose.item.top+(standingPose.item===bed?.17:.76):Math.min(eyeLevel-crouchOffset+feet,ceiling-.10);
+  if(standingPose)return standingPose.item.top+(standingPose.item===bed?.17:.76);
+  const desired=eyeLevel-crouchOffset+feet;
+  const limit=ceiling-.10;
+  // Ease toward the ceiling so the view keeps moving through the apex.
+  const margin=.35;
+  const excess=desired-(limit-margin);
+  return excess<=0?desired:limit-margin*Math.exp(-excess/margin);
  }
  function reset(){
   position.x=spawn.x;position.z=spawn.z;

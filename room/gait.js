@@ -1,5 +1,9 @@
-const gravity = 11.6;
-const takeoffSpeed = 5.15;
+const jumpHeight = 1.14;
+const riseTime = .32;
+const fallTime = .24;
+const takeoffSpeed = 2 * jumpHeight / riseTime;
+const riseGravity = takeoffSpeed / riseTime;
+const fallGravity = 2 * jumpHeight / (fallTime * fallTime);
 
 export function createGait() {
   let phase = 0;
@@ -15,9 +19,9 @@ export function createGait() {
       phase = strength = height = verticalSpeed = landing = gaitOffset = 0;
       grounded = true;
     },
-    jump(speed = takeoffSpeed) {
+    jump() {
       if (!grounded) return false;
-      verticalSpeed = speed;
+      verticalSpeed = takeoffSpeed;
       grounded = false;
       return true;
     },
@@ -25,8 +29,13 @@ export function createGait() {
       let impact = null;
       const airborne = !grounded || height > floor;
       if (airborne) {
-        height += verticalSpeed * dt - .5 * gravity * dt * dt;
-        verticalSpeed -= gravity * dt;
+        // Split the frame at the apex so its timing is independent of the frame rate.
+        const rising = Math.min(dt, Math.max(verticalSpeed, 0) / riseGravity);
+        height += verticalSpeed * rising - .5 * riseGravity * rising * rising;
+        verticalSpeed -= riseGravity * rising;
+        const falling = dt - rising;
+        height += verticalSpeed * falling - .5 * fallGravity * falling * falling;
+        verticalSpeed -= fallGravity * falling;
         if (height > clearance) {
           height = clearance;
           verticalSpeed = Math.min(0, verticalSpeed);
