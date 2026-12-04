@@ -14,7 +14,8 @@ const bathRight=-2.65;
 const bathCorner=[bathRight,3.54],bathShoulder=[-3.57,bathTop];
 const bathHinge=[-2.76,3.64],bathJamb=[-3.41,4.23];
 const livingEntry=3.72,nicheFront=4.68,nicheRight=-.92;
-const closetFront=4.99;
+export const closetFront=4.99;
+export const closetFaceThickness=.055;
 export const center={x:(hallLeft+balcony.right)/2,z:(length-balconyDepth)/2};
 export const spawn={x:-4.90,z:5.09,yaw:-1.47,pitch:-.05};
 export const balconyWindow={left:-.87,right:balconyDoor.left,sill:.83,head:2.14};
@@ -99,7 +100,7 @@ wall('Скошенная стена санузла',bathJamb,bathShoulder);
 wall('Перегородка коридора',[kitchenLeft,bathTop],bathShoulder);
 wall('Стена шкафа 24–5',[left,nicheFront],[nicheRight,nicheFront]);
 wall('Стена шкафа 24–5',[nicheRight,nicheFront],[nicheRight,length]);
-wall('Фасад встроенного шкафа',[nicheRight,closetFront],[right,closetFront],{thickness:.055});
+wall('Фасад встроенного шкафа',[nicheRight,closetFront],[right,closetFront],{thickness:closetFaceThickness});
 
 export const doors=[
  {name:'Входная дверь',a:[-5.34,length+.10],b:[-4.47,length+.10],head:2.10,thickness:.20,exterior:true,angle:-Math.PI*.48,closed:true},

@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {beds,chairWallOffset,bookcase,couch,sofaTravel,vacuum,deskCenters,deskTop,chairSeat,rackCenter,livingRug} from './dimensions.js';
+import {tvMount,tvWallX,tvPreviewAngle,tvPreviewReach,tvPreviewHeight} from './television.js';
 const mat=(name,color,roughness=.74,metalness=0)=>new T.MeshStandardMaterial({name,color,roughness,metalness});
 const white=mat('Белый гладкий','#f7f4ed'), metal=mat('Чёрный металл','#272321',.43,.5);
 const brass=mat('Латунь','#af793f',.36,.62), ceramic=mat('Керамика','#cb9b7b');
@@ -202,11 +203,13 @@ export function makeFurniture(root){
   const d=desk(run,side);
   stack(d,side*.365,.579,.014,3);
   const xx=d.position.x;
-  shelf(run,xx,1.43);shelf(run,xx,1.88);
+  shelf(run,xx,1.43);
+  const upperShelf=shelf(run,xx,1.88);
   upright(run,xx-.43,1.43,.107,7,side<0?2:0);
   stack(run,xx+.15,1.43,.099,3);
   vase(run,xx+.39,1.43,.104,.72);
-  plant(run,xx+side*.426,1.88,.113,.62,true);
+  const shelfPlant=plant(upperShelf,side*.426,0,.113,.62,true);
+  shelfPlant.userData.shelfPlantSide=side;
   artwork(run,xx-side*.105,2.035,.069,.168,.303,side>0,-.12);
   vase(run,xx-side*.4,1.88,.109,.86);
   artwork(run,xx+side*.152,1.111,.016,side>0?.258:.218,.303,side>0);
@@ -433,6 +436,40 @@ export function makeBeds(root){
   return [id,g];
  }));
  return {slot,models};
+}
+
+export function makeTelevision(){
+ const root=new T.Group();
+ root.visible=false;
+ const mount=group(root,tvMount.name);
+ const panel=group(root,'Телевизор');
+ const frame=mat('Графитовый корпус','#191a1c',.48);
+ const glass=mat('Выключенный экран','#171c23',.20);
+ box(mount,'Настенная пластина',-.016,0,0,.030,.24,.14,metal);
+ const arms=[0,1].map(()=>box(mount,'Рычаг',0,0,0,1,.065,.037,metal));
+ const body=box(panel,'Корпус',0,0,0,1,1,1,frame);
+ const screen=box(panel,'Экран',0,0,0,.002,1,1,glass);
+ return {root,mount,panel,update(tv,placement,turned){
+  root.visible=placement.fits;
+  root.position.set(tvWallX,tvPreviewHeight,placement.z);
+  panel.name=tv.name;
+  panel.rotation.y=turned?-T.MathUtils.degToRad(tvPreviewAngle):0;
+  panel.position.x=-(turned?tvPreviewReach:tvMount.foldedReach);
+  body.position.x=-tv.depth/2;
+  body.scale.set(tv.depth,tv.height,tv.width);
+  screen.position.x=-tv.depth;
+  screen.scale.set(1,tv.height-.012,tv.width-.012);
+  const start=-.031,end=panel.position.x;
+  const mid=(start+end)/2;
+  const linkLength=(tvMount.maxReach+start)/2;
+  const elbow=-Math.sqrt(linkLength**2-((start-end)/2)**2);
+  for(const [index,arm] of arms.entries()){
+   const x=index===0?start:end;
+   arm.position.set((x+mid)/2,index===0?.025:-.025,elbow/2);
+   arm.rotation.y=Math.atan2(-elbow,mid-x);
+   arm.scale.x=linkLength+.025;
+  }
+ }};
 }
 
 function livingRoomCurtains(root){
