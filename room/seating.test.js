@@ -22,8 +22,8 @@ test('E rests on nearby targeted furniture from the floor and restores the stand
   ['bed',.25,beds.original.z,beds.original.top+.17],
   ['bed',.48,beds.kassiopeya.z,beds.kassiopeya.top+.17,'kassiopeya'],
   ['sofa',.45,couch.z+couch.depth/2+.2,couch.top+.76],
-  [hallChair.id,-3.88,5.02,hallChair.top+.76],
-  [hallBench.id,-4.04,5.04,hallBench.top+.76],
+  [hallChair.id,hallChair.x,5.14,hallChair.top+.76],
+  [hallBench.id,hallBench.x,5.14,hallBench.top+.76],
   ['chair-0',.18,deskCenters[0]+.184,chairSeat+.76],
   ['chair-1',.18,deskCenters[1]-.184,chairSeat+.76]
  ]){

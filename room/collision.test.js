@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {Box3,Texture,Vector3} from 'three';
-import {balconyDoor,beds,bookcase,couch} from './dimensions.js';
+import {balconyDoor,beds,bookcase,couch,spawn} from './dimensions.js';
 import {televisions,televisionPlacement} from './television.js';
 import {createWalkCollision,stepWalk} from './walk.js';
 import {walkFixtures} from './walk-fixtures.js';
@@ -144,7 +144,8 @@ test('the furnished entrance has a walking route around the open bathroom door',
  const {root}=await buildRoom(t);
  const collision=createWalkCollision();
  collision.setFixtures(walkFixtures(root));
- const walker={x:-4.90,z:4.73};
+ const walker={x:spawn.x,z:spawn.z};
+ assert(collision.canStand(walker.x,walker.z));
  for(const [x,z] of [[-4.90,5.05],[-3.67,5.05],[-3.48,5.16],[-2.85,5.16],[-2.50,4.35],[-1.40,4.35]]){
   const steps=Math.ceil(Math.hypot(x-walker.x,z-walker.z)/.02);
   const dx=(x-walker.x)/steps,dz=(z-walker.z)/steps;

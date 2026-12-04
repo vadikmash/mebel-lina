@@ -37,7 +37,7 @@ const platformsByBed=Object.fromEntries(Object.entries(beds).map(([id,bed])=>[
 const bedHeads=Object.fromEntries(Object.entries(beds).map(([id,bed])=>[
  id,wallFootprint(furnitureFootprint({...bed,z:bed.z-(bed.depth-bed.headDepth)/2,depth:bed.headDepth}))
 ]));
-const jambs=doors.flatMap(({a,b,thickness=.10})=>{
+const jambs=doors.filter(door=>!door.mirrored).flatMap(({a,b,thickness=.10})=>{
  const span=Math.hypot(b[0]-a[0],b[1]-a[1]);
  const dx=(b[0]-a[0])/span*doorJambWidth/2,dz=(b[1]-a[1])/span*doorJambWidth/2;
  return [a,b].map(([x,z])=>({a:[x-dx,z-dz],b:[x+dx,z+dz],thickness}));

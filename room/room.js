@@ -1,7 +1,7 @@
 import {furnishCorridor} from './corridor.js';
 import * as T from 'three';
 import {furnishBathroom,tealTile,windowBlinds} from './bathroom.js';
-import {box,group,mat,mesh,furnishLivingRoom,makeBeds,floorMats,plaster,white,rod,texture,walkFixture} from './furniture.js';
+import {box,group,mat,mesh,furnishLivingRoom,makeBeds,floorMats,plaster,white,curve,rod,texture,walkFixture} from './furniture.js';
 import {
  balcony,balconyCeiling,balconyDepth,balconyDoor,balconyDoorLeaf,balconyWindow,doors,doorJambWidth,doorLeaf,height,kitchenWindow,rooms,walls,woodDoorHandle
 } from './dimensions.js';
@@ -85,7 +85,7 @@ function pane(g,name,a,b,lower,upper,material=glass){
  object.castShadow=false;
 }
 
-export function roomModel(tapestryMap,spinesMap,rugMap){
+export function roomModel(tapestryMap,spinesMap,rugMap,coatMap=null,printMap=null){
  const root=new T.Group();
  root.name='Квартира 24';
  const shell=group(root,'Стены и проёмы');
@@ -121,10 +121,10 @@ export function roomModel(tapestryMap,spinesMap,rugMap){
  }
  for(const door of doors){
   const {name,a,b,head,thickness=.10}=door;
-  const finish=door.id==='entrance'?mat('Тёмный орех','#53382e'):doorWood;
+  const finish=door.id==='entrance'?mat('Тёмный орех','#53382e'):door.mirrored?white:doorWood;
   const assembly=group(openings,name);
   const bearing=Math.atan2(b[1]-a[1],b[0]-a[0]);
-  for(const [x,z] of [a,b]){
+  for(const [x,z] of door.mirrored?[a]:[a,b]){
    const jamb=box(assembly,'Дверная коробка',x,head/2,z,doorJambWidth,head,thickness,finish);
    jamb.rotation.y=-bearing;
   }
@@ -132,9 +132,22 @@ export function roomModel(tapestryMap,spinesMap,rugMap){
   const {leaf,span}=addDoor(door,assembly);
   box(leaf,'Дверное полотно',span/2,(head-.03)/2,0,span,head-.056,.035,finish);
   if(door.id==='entrance')box(leaf,'Глазок',span/2,1.56,-.02,.022,.022,.012,brass,.009);
+  if(door.mirrored){
+   const side=Math.sign(b[1]-a[1]);
+   const face=box(leaf,'Зеркало шкафа',span/2,1.04,side*.021,.004,2.025,span-.009,aluminum);
+   face.rotation.y=-side*Math.PI/2;
+   const x=span*.87,z=side*.026;
+   curve(leaf,'Скоба зеркальной двери',[[x,.962,z],[x,.977,z+side*.029],[x,1.083,z+side*.029],[x,1.098,z]],.006,aluminum);
+   const upper=box(openings,'Верхний фасад ниши',a[0]-.053,2.292,(a[1]+b[1])/2,.021,.401,Math.abs(b[1]-a[1])-.005,white);
+   upper.castShadow=false;
+   continue;
+  }
   const handle=woodDoorHandle;
   box(leaf,'Ручка',span*handle.position,1.02,0,handle.width,.026,handle.depth,brass,.009);
  }
+ const niche=rooms.find(room=>room.id==='niche').outline;
+ const [nx,nz]=niche[0],depth=niche[1][0]-nx,nicheWidth=niche[3][1]-nz;
+ for(const y of [.10,.56,1.85])walkFixture(box(root,'Полка в нише',nx+depth/2,y,nz+nicheWidth/2,depth-.08,.018,nicheWidth-.09,white));
  const wardrobe=group(openings,'Встроенный шкаф во всю доступную ширину');
  const closetOutline=rooms.find(room=>room.id==='closet').outline;
  const [closetLeft,closetZ]=closetOutline[0],closetRight=closetOutline[1][0];
@@ -220,8 +233,8 @@ export function roomModel(tapestryMap,spinesMap,rugMap){
  const {rug,sleeper,curtains}=furnishLivingRoom(root,roof,tapestryMap,spinesMap,rugMap);
  const bedModels=makeBeds(root);
  const bathroom=furnishBathroom(root,partitions,exterior);
- const corridor=furnishCorridor(root,roof);
+ const corridor=furnishCorridor(root,roof,coatMap,printMap);
  const fixtureControls=[...corridor.controls,...bathroom.controls,...windowBlinds(root)];
- const mirrors=[{face:bathroom.mirrorFace,range:2},{face:corridor.mirrorFace,range:4}];
+ const mirrors=[{face:bathroom.mirrorFace,range:2}];
  return {root,hallLight:corridor.light,mirrors,fixtureControls,bedModels,partitions,exterior,openings,balconyGroup,roof,plan,sliders,doorModels,rug,sleeper,curtains};
 }

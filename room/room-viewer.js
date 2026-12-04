@@ -9,6 +9,8 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import bookSpinesUrl from './book-spines.jpg';
+import coatUrl from './hall-coats.jpg';
+import printUrl from './hall-print.jpg';
 import tapestryUrl from './tapestry.jpg';
 import {rugs,setupBudget} from './budget.js';
 import {furniturePicker} from './furniture-picker.js';
@@ -122,10 +124,10 @@ try{
  scene.environmentIntensity=.38;
  roomEnvironment.dispose();pmrem.dispose();
  const loader=new T.TextureLoader();
- const [tapestryMap,spinesMap,...rugMaps]=await Promise.all([tapestryUrl,bookSpinesUrl,...rugs.map(rug=>rug.image)].map(url=>loader.loadAsync(url)));
- for(const map of [tapestryMap,spinesMap,...rugMaps])map.colorSpace=T.SRGBColorSpace;
+ const [tapestryMap,spinesMap,coatMap,printMap,...rugMaps]=await Promise.all([tapestryUrl,bookSpinesUrl,coatUrl,printUrl,...rugs.map(rug=>rug.image)].map(url=>loader.loadAsync(url)));
+ for(const map of [tapestryMap,spinesMap,coatMap,printMap,...rugMaps])map.colorSpace=T.SRGBColorSpace;
  for(const map of rugMaps)map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
- const model=roomModel(tapestryMap,spinesMap,rugMaps[0]);
+ const model=roomModel(tapestryMap,spinesMap,rugMaps[0],coatMap,printMap);
  model.root.updateMatrixWorld(true);
  const separate=['partitions','exterior','openings','roof','plan','balconyGroup'];
  const leaves=new Set(model.doorModels.map(({leaf,outline})=>[leaf,outline]).flat());
@@ -180,14 +182,19 @@ try{
  }
  let selectedRug=rugs[0];
  const outside=windowView(batch);
- const mirrors=model.mirrors.map(({face,range})=>{
+ function createMirror({face,range}){
   const {depth,height,width}=face.geometry.parameters;
   const mirror=new Reflector(new T.PlaneGeometry(depth,height),{
    color:0xf1f5f4,textureWidth:512,textureHeight:768,clipBias:.001
   });
+  const renderReflection=mirror.onBeforeRender;
+  mirror.onBeforeRender=function(renderer,scene,camera,...args){
+   if(camera===walkCamera)renderReflection.call(this,renderer,scene,camera,...args);
+  };
   scene.add(mirror);
   return {face,mirror,range,offset:width/2+.001};
- });
+ }
+ const mirrors=model.mirrors.map(createMirror);
  const reflectiveNormal=new T.Vector3();
  scene.add(world,outside.scene);
  const doors={...saved.doors},curtains={};
@@ -299,6 +306,7 @@ try{
   display.update(collision.isOpen(door)?door.angle:0);
   const {displayLeaf,displayOutline}=display;
   visual.openings.add(displayLeaf);
+  if(door.mirrored)mirrors.push(createMirror({face:displayLeaf.getObjectByName('Зеркало шкафа'),range:5}));
   visual.plan.add(displayOutline);
   registerTarget(displayLeaf,door);
   if(door.targetOpening){

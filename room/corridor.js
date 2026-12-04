@@ -1,99 +1,126 @@
 import * as T from 'three';
-import {box,curve,group,kraft,kraftV,mat,mesh,rod,sphere,walkFixture,white} from './furniture.js';
+import {box,curve,group,kraft,mat,mesh,rod,sphere,walkFixture,white} from './furniture.js';
 import {hallBench,hallChair,rooms} from './dimensions.js';
 
 const nickel=mat('Сатинированный никель','#b9b6aa',.32,.68);
 const lining=mat('Льняное полотно','#c8b699',.95);
+const walnut=kraft.clone();
+walnut.color.set('#82634e');
+const ivory=mat('Тёплый белый ламинат','#ded4c9',.61);
 const graphite=mat('Графитовая ткань','#343b40',.94);
 
-function jacket(rack,x,length,cloth){
- const coat=group(rack,'Куртка',x,1.58,-.16);
- const profile=[[.119,0],[.14,.026],[.126,length*.70],[.14,length-.095],[.096,length-.037],[.039,length]];
- const body=mesh(coat,'Полы',new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),24),cloth,0,-length,0);
- body.scale.z=.53;
- for(const side of [-1,1]){
-  const sleeve=sphere(coat,'Рукав',side*.129,-length*.48,0,.048,length*.43,.057,cloth);
-  sleeve.rotation.z=side*.09;
+// Each row traces the left and right edge of a garment on the 512 x 786 texture.
+const garments=[
+ [[32,152,159],[48,127,178],[95,100,203],[124,90,241],[181,80,250],[235,75,246],[315,60,220],[465,33,163],[554,22,146],[611,35,161],[679,15,178],[693,49,173],[708,120,146]],
+ [[14,284,295],[35,281,308],[61,273,329],[103,263,338],[182,254,332],[235,248,336],[305,229,351],[401,201,375],[503,153,399],[552,160,411],[675,188,425],[710,202,427],[744,219,394],[766,249,295]],
+ [[40,369,391],[53,362,423],[97,349,447],[152,344,465],[200,344,482],[247,341,491],[352,363,496],[451,388,492],[537,413,486],[549,419,469],[648,432,479],[697,438,466]]
+];
+
+function hangingCoats(rack,map){
+ const cloth=new T.MeshStandardMaterial({name:'Одежда на крючках',map,roughness:.98,side:T.DoubleSide});
+ const scale=.00158;
+ for(const rows of garments){
+  const vertices=[],uv=[],indices=[],steps=32;
+  for(const [j,[y,left,right]] of rows.entries()){
+   for(let i=0;i<=steps;i++){
+    const a=2*Math.PI*i/steps;
+    const px=left+(right-left)*(.5+.5*Math.cos(a));
+    const depth=(.035+.058*Math.min(1,(right-left)/130))*Math.sin(a);
+    vertices.push((256-px)*scale,1.79-y*scale,.162+depth);
+    uv.push(px/512,1-y/786);
+    if(j&&i){
+     const n=j*(steps+1)+i;
+     indices.push(n-1,n-steps-2,n,n,n-steps-2,n-steps-1);
+    }
+   }
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  geo.setIndex(indices);geo.computeVertexNormals();
+  mesh(rack,'Складки верхней одежды',geo,cloth);
+  const [y,left,right]=rows[0],x=(256-(left+right)/2)*scale;
+  curve(rack,'Крючок',[[x,1.79-y*scale,.162],[x,1.79,.168],[x+.013,1.81,.156],[x+.025,1.783,.15]],.0035,nickel);
  }
- for(const side of [-1,1]){
-  const lapel=box(coat,'Воротник',side*.041,-.055,-.05,.043,.115,.014,cloth,.007);
-  lapel.rotation.z=-side*.44;
-  const pocket=box(coat,'Планка кармана',side*.085,-length*.69,-.055,.052,.013,.012,cloth,.003);
-  pocket.rotation.z=side*.51;
- }
- curve(coat,'Застёжка',[[0,-.045,-.035],[.008,-length*.45,-.071],[.005,-length+.018,-.067]],.003,nickel);
 }
 
-function entryRack(root){
+function entryRack(root,coatMap){
  const {x,z,width,depth,top,id}=hallBench;
  const bench=group(root,'Обувница со скамьёй',x,0,z);
  bench.userData.furnitureId=id;
- box(bench,'Сиденье',0,top-.019,0,width,.038,depth,white,.009);
- for(const side of [-1,1])box(bench,'Опора',side*(width/2-.014),.21,0,.027,.42,depth-.02,white);
- for(const y of [.07,.215])box(bench,'Полка для обуви',0,y,0,width-.05,.017,depth-.035,white);
- for(const x of [-.23,-.098]){
-  sphere(bench,'Подошва тапочки',x,.092,-.005,.051,.014,.108,lining);
-  sphere(bench,'Носок тапочки',x,.108,.023,.052,.030,.073,graphite);
+ for(const y of [.054,.31,top-.009])box(bench,'Полка обувницы',0,y,0,width,.018,depth,ivory);
+ for(const dx of [-width/2+.009,0,width/2-.009])
+  box(bench,'Перегородка',dx,top/2,0,.018,top,depth,ivory);
+ box(bench,'Задник',0,.22,-.167,width,.42,.012,ivory);
+ for(const x of [-.32,-.21,.12,.23]){
+  sphere(bench,'Ботинок',x,.105,-.003,.045,.045,.105,graphite);
+  sphere(bench,'Голенище',x,.142,-.057,.042,.071,.052,graphite);
  }
- const rack=group(root,'Вешалка',x,0,5.55);
- for(const side of [-1,1]){
-  const dx=side*.34;
-  rod(rack,'Подвес штанги',[dx,1.685,-.15],[dx,1.85,-.15],.008,nickel);
-  curve(rack,'Консоль',[[dx,1.59,0],[dx,1.68,-.018],[dx,1.80,-.28],[dx,1.85,-.28],[dx,1.85,-.008]],.009,nickel);
+ const rack=group(root,'Вешалка',x,0,4.501);
+ for(const dx of [-.386,.386]){
+  curve(rack,'Консоль',[[dx,1.65,.018],[dx,1.71,.12],[dx,1.82,.29],[dx,1.86,.28],[dx,1.86,.012]],.008,nickel);
  }
- for(let i=0;i<5;i++)rod(rack,'Прут полки',[-.37,1.85,-i*.065],[.37,1.85,-i*.065],.008,nickel);
- rod(rack,'Штанга',[-.35,1.685,-.15],[.35,1.685,-.15],.012,nickel);
- for(const x of [-.19,.13]){
-  curve(rack,'Плечики',[[x-.14,1.52,-.16],[x,1.59,-.16],[x+.14,1.52,-.16]],.009,kraft);
-  curve(rack,'Крючок',[[x,1.59,-.16],[x,1.64,-.16],[x+.012,1.699,-.15],[x+.034,1.676,-.15]],.004,nickel);
- }
- jacket(rack,-.19,.78,graphite);
- jacket(rack,.13,.67,mat('Оливковая ткань','#616254',.93));
- box(rack,'Сумка',.015,1.976,-.14,.32,.235,.21,lining,.043);
- curve(rack,'Ручки сумки',[[-.082,2.066,-.15],[-.045,2.16,-.15],[.076,2.16,-.15],[.108,2.066,-.15]],.011,lining);
+ for(let i=0;i<7;i++)rod(rack,'Решётка',[-.40,1.86,i*.045],[.40,1.86,i*.045],.005,nickel);
+ rod(rack,'Штанга',[-.39,1.79,.154],[.39,1.79,.154],.009,nickel);
+ hangingCoats(rack,coatMap);
+ for(const dx of [-.386,.386])rod(rack,'Подвес штанги',[dx,1.79,.154],[dx,1.86,.154],.006,nickel);
+ box(rack,'Мягкая дорожная сумка',-.04,2.006,.145,.43,.275,.242,lining,.043);
+ curve(rack,'Ручка сумки',[[-.176,2.13,.14],[-.12,2.20,.14],[.04,2.20,.14],[.09,2.13,.14]],.013,lining);
+ sphere(rack,'Шапка',.278,1.93,.14,.104,.074,.11,mat('Бордовый трикотаж','#783a49'));
 }
 
-function shelves(root){
- const unit=group(root,'Открытый стеллаж',-4.40,0,4.658);
- unit.rotation.y=Math.PI;
- for(const x of [-.292,.292])walkFixture(box(unit,'Боковина',x,1.075,0,.018,2.15,.32,white));
- box(unit,'Спинка',0,1.075,.149,.58,2.15,.014,white);
- for(const y of [.08,.40,.73,1.06,1.39,1.72,2.14])
-  walkFixture(box(unit,'Полка',0,y,0,.58,.018,.32,white));
- for(const [x,y,w,m] of [[-.08,.49,.33,lining],[.075,1.476,.31,lining],[-.09,1.867,.30,graphite]]){
-  box(unit,'Короб',x,y,-.008,w,(y===1.867?.27:.15),.246,m,.008);
-  box(unit,'Прорезная ручка',x,y+.018,-.133,.075,.016,.005,graphite,.006);
+function shelves(root,controls){
+ const cx=-4.174,cz=4.666,w=.77;
+ const unit=group(root,'Стеллаж с нижней тумбой',cx,0,cz);
+ for(const x of [-w/2+.009,w/2-.009])walkFixture(box(unit,'Боковина',x,1.18,0,.018,2.36,.33,ivory));
+ box(unit,'Спинка',0,1.18,-.155,w,2.36,.012,ivory);
+ const levels=[.06,.53,.80,1.095,1.40,1.71,2.02,2.35];
+ for(const y of levels)walkFixture(box(unit,'Полка',0,y,0,w,.017,.33,ivory));
+ const lid=group(root,'Откидная дверца тумбы',cx,.069,cz+.169);
+ box(lid,'Фасад',0,.222,0,w-.016,.445,.018,ivory);
+ curve(lid,'Скоба',[[-.063,.397,.013],[-.048,.391,.034],[.048,.391,.034],[.063,.397,.013]],.005,nickel);
+ controls.push({object:lid,off:'Открыть обувную тумбу',on:'Закрыть обувную тумбу',apply(open){lid.rotation.x=open?1.00:0}});
+ const rose=mat('Пыльная роза','#b88086');
+ for(const [x,y,m] of [[-.19,1.41,rose],[.055,1.41,ivory]]){
+  box(unit,'Корзинка',x,y+.068,.019,.204,.132,.193,m,.01);
+  box(unit,'Бортик корзинки',x,y+.136,.019,.211,.018,.20,m,.005);
+  for(let i=0;i<4;i++)for(let j=0;j<2;j++)
+   box(unit,'Перфорация',x+(i-1.5)*.041,y+.045+j*.047,.117,.020,.013,.003,graphite,.004);
  }
+ box(unit,'Косметичка',.15,1.16,.045,.22,.11,.14,rose,.032);
+ for(let i=0;i<4;i++)box(unit,'Папка',-.27+i*.049,2.16,-.032,.04,.255,.22,graphite,.003);
+ box(unit,'Футляр',-.10,.573,.018,.34,.066,.19,graphite,.009);
+ sphere(unit,'Шапка',.20,1.78,.01,.093,.058,.095,lining);
 }
 
 function chair(root){
  const {x,z,top,id}=hallChair;
- const chair=group(root,'Венский стул',x,0,z);
+ const chair=group(root,'Стул с гнутой спинкой',x,0,z);
  chair.userData.furnitureId=id;
- box(chair,'Деревянное сиденье',0,top-.024,0,.40,.048,.40,kraft,.035);
+ chair.rotation.y=-.14;
+ const seat=new T.Shape();
+ seat.moveTo(-.17,-.16);seat.quadraticCurveTo(0,-.20,.17,-.16);
+ seat.quadraticCurveTo(.218,-.12,.195,.13);seat.quadraticCurveTo(.18,.21,0,.193);
+ seat.quadraticCurveTo(-.21,.212,-.195,.12);seat.quadraticCurveTo(-.21,-.12,-.17,-.16);
+ const board=new T.ExtrudeGeometry(seat,{depth:.021,bevelThickness:.004,bevelSize:.004,bevelSegments:2});
+ board.rotateX(-Math.PI/2);
+ mesh(chair,'Сиденье',board,walnut,0,top-.025,0);
  for(const sx of [-1,1])for(const sz of [-1,1])
-  rod(chair,'Ножка',[sx*.185,.014,sz*.18],[sx*.147,.43,sz*.141],.018,kraftV);
- for(const x of [-.17,.17])rod(chair,'Проножка',[x,.16,-.16],[x,.16,.16],.013,kraft);
- const bow=[];
+  rod(chair,'Точёная ножка',[sx*.195,.013,sz*.184],[sx*.143,.429,sz*.136],.016,walnut);
+ for(const x of [-.174,.174])rod(chair,'Проножка',[x,.16,-.16],[x,.16,.16],.013,walnut);
+ const hoop=[];
  for(let i=0;i<=24;i++){
-  const a=i/24*Math.PI;
-  bow.push([.186*Math.cos(a),.73+.129*Math.sin(a),-.17-.035*Math.sin(a)]);
+  const a=Math.PI*i/24;
+  hoop.push([.196*Math.cos(a),.633+.135*Math.sin(a),.035-.22*Math.sin(a)]);
  }
- curve(chair,'Гнутая спинка',[[.169,.45,-.145],...bow,[-.169,.45,-.145]],.022,kraft);
- for(const x of [-.112,0,.112])rod(chair,'Веретено',[x,.45,-.145],[x,.727+.129*Math.sqrt(1-(x/.186)**2),-.195],.011,kraft);
+ curve(chair,'Гнутая дуга',hoop,.022,walnut);
+ for(let i=0;i<7;i++){
+  const a=Math.PI*i/6,dx=.19*Math.cos(a),dz=.035-.21*Math.sin(a);
+  rod(chair,'Веретено',[dx*.85,top-.01,dz*.82],[dx,.625+.135*Math.sin(a),dz],.011,walnut);
+ }
 }
 
 function cupboards(root,controls){
- const wardrobe=group(root,'Шкаф-купе',-3.08,0,5.455);
- for(const x of [-.53,.53])walkFixture(box(wardrobe,'Стойка',x,1.21,0,.023,2.42,.22,white));
- walkFixture(box(wardrobe,'Спинка',0,1.21,.102,1.06,2.42,.016,white));
- for(const y of [.08,.72,1.66,2.37])walkFixture(box(wardrobe,'Полка',0,y,0,1.06,.02,.215,white));
- box(wardrobe,'Правая створка',.26,1.22,-.115,.519,2.27,.026,white);
- const door=group(root,'Зеркальная створка',-3.34,1.22,5.310);
- door.rotation.y=Math.PI/2;
- box(door,'Алюминиевая рамка',0,0,0,.021,2.27,.534,nickel);
- const face=box(door,'Ростовое зеркало',.012,0,0,.004,2.24,.507,mat('Серебряное стекло','#d6e0de',.04,1));
- controls.push({object:door,off:'Открыть шкаф-купе',on:'Закрыть шкаф-купе',apply(open){door.position.x=open?-2.83:-3.34}});
  const upper=group(root,'Антресоль над дверью кухни',-2.11,2.28,3.22);
  for(const y of [-.18,.18])box(upper,'Полка антресоли',0,y,0,.90,.018,.29,white);
  for(const x of [-.44,.44])box(upper,'Боковина',x,0,0,.018,.36,.29,white);
@@ -103,7 +130,7 @@ function cupboards(root,controls){
   rod(leaf,'Ручка',[-side*.386,-.07,.022],[-side*.386,.036,.022],.008,nickel);
   controls.push({object:leaf,off:'Открыть антресоль',on:'Закрыть антресоль',apply(open){leaf.rotation.y=open?side*1.48:0}});
  }
- return face;
+
 }
 
 function hallLamp(root,roof,controls){
@@ -120,13 +147,14 @@ function hallLamp(root,roof,controls){
   sphere(arm,'Патрон',.227,-.174,0,.023,.032,.023,bronze);
   sphere(arm,'Лампа',.227,-.219,0,.032,.045,.032,bulb);
  }
- const plate=group(root,'Выключатель в коридоре',-4.067,1.05,4.432);
+ const plate=group(root,'Выключатель в коридоре',-4.155,1.05,5.558);
+ plate.rotation.y=Math.PI;
  box(plate,'Рамка',0,0,0,.076,.082,.014,white,.006);
  const rocker=box(plate,'Клавиша',0,0,.01,.051,.056,.009,lining,.003);
  const light=new T.PointLight('#fff0dd',5.4,4,2);
  // The switch stays in the interactive scene when the ceiling is hidden.
  plate.add(light);
- light.position.set(x-plate.position.x,2.24-plate.position.y,z-plate.position.z);
+ light.position.set(plate.position.x-x,2.24-plate.position.y,plate.position.z-z);
  controls.push({object:plate,off:'Выключить свет в коридоре',on:'Включить свет в коридоре',apply(off){
   rocker.rotation.x=off?.14:-.14;
   light.visible=!off;
@@ -135,8 +163,9 @@ function hallLamp(root,roof,controls){
  return light;
 }
 
-export function furnishCorridor(root,roof){
- const phone=group(root,'Домофон',-3.93,1.44,4.436);
+export function furnishCorridor(root,roof,coatMap,printMap){
+ const phone=group(root,'Домофон',-4.30,1.47,5.555);
+ phone.rotation.y=Math.PI;
  box(phone,'Основание',0,0,0,.105,.23,.033,white,.014);
  box(phone,'Трубка',-.017,.014,.028,.045,.186,.035,lining,.014);
  for(const y of [-.064,.092])box(phone,'Оголовок',-.017,y,.035,.057,.044,.047,lining,.015);
@@ -146,11 +175,15 @@ export function furnishCorridor(root,roof){
   cord.push([-.017+.056*t+.005*Math.cos(i),-.086-.155*Math.sin(Math.PI*t)+.004*Math.sin(i),.031]);
  }
  curve(phone,'Витой шнур',cord,.0025,lining);
- entryRack(root);
- shelves(root);
- chair(root);
+ const frame=group(root,'Панно на стене',-3.24,1.68,5.553);
+ box(frame,'Основа панно',0,0,0,.32,.49,.018,walnut);
+ const print=mesh(frame,'Цветочный орнамент',new T.PlaneGeometry(.317,.486),new T.MeshStandardMaterial({map:printMap,roughness:.9}),0,0,-.011);
+ print.rotation.y=Math.PI;
+ entryRack(root,coatMap);
  const controls=[];
- const mirrorFace=cupboards(root,controls);
+ shelves(root,controls);
+ chair(root);
+ cupboards(root,controls);
  const light=hallLamp(root,roof,controls);
- return {controls,mirrorFace,light};
+ return {controls,light};
 }
