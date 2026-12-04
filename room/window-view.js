@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {texture} from './furniture.js';
+import {addStreetLayout} from './street.js';
 
 export function windowView(batch){
  const street=new T.Group();
@@ -32,15 +33,9 @@ export function windowView(batch){
   finish('#6d8795','#b89560'),
   finish('#587487','#e0bc79')
  ];
- const concrete=finish('#aca79a','#414657');
- const asphalt=finish('#7e8281','#2c3545');
  const lawn=finish('#829472','#2e4544');
- const roadMark=finish('#dfdac3','#666570');
-
  box(lawn,0,-8.25,28,140,.4,92,street);
- box(asphalt,0,-8.02,13,140,.14,7,street);
- box(concrete,0,-8.06,20,140,.16,7,street);
- for(let x=-32;x<=32;x+=5)box(roadMark,x,-7.944,13,2.1,.01,.095,street);
+ addStreetLayout(street,box,finish);
 
  // Looking toward the Kupriyanova Street facade, with its yellow portal and glass bays.
  building.position.z=25;
