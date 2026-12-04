@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Object3D} from 'three';
 import {createWalkCollision,walkingControls} from './walk.js';
-import {beds,couch,chairSeat,deskCenters,spawn} from './dimensions.js';
+import {beds,couch,kitchenChairs,chairSeat,deskCenters,spawn} from './dimensions.js';
 
 test('E rests on nearby targeted furniture from the floor and restores the standing pose',t=>{
  const originalSpawn={...spawn};
@@ -22,6 +22,7 @@ test('E rests on nearby targeted furniture from the floor and restores the stand
   ['bed',.25,beds.original.z,beds.original.top+.17],
   ['bed',.48,beds.kassiopeya.z,beds.kassiopeya.top+.17,'kassiopeya'],
   ['sofa',.45,couch.z+couch.depth/2+.2,couch.top+.76],
+  ...kitchenChairs.map(seat=>[seat.id,seat.x-.42,seat.z,seat.top+.76]),
   ['chair-0',.18,deskCenters[0]+.184,chairSeat+.76],
   ['chair-1',.18,deskCenters[1]-.184,chairSeat+.76]
  ]){
