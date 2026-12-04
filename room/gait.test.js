@@ -115,7 +115,7 @@ test('furniture blocks movement below its top and supports landing and stepping 
     for(let i=0;i<20;i++)stepWalk(position,dx,0,0,collision);
     assert(Math.abs(position.x-x)<.05);
     const gait=createGait();
-    assert(gait.jump(5.15));
+    assert(gait.jump());
     let feet=0;
     for(let i=0;i<80;i++){
       if(Math.abs(position.x-x)<.32)stepWalk(position,dx,0,feet,collision);
