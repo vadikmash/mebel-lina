@@ -4,6 +4,7 @@ import {LineGeometry} from 'three/addons/lines/LineGeometry.js';
 import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
 import {OutlinePass} from 'three/addons/postprocessing/OutlinePass.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {Reflector} from 'three/addons/objects/Reflector.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -143,10 +144,11 @@ try{
  slot.clear();
  slot.add(models[selectedBed]);
  bedDisplay.add(bedDisplays[selectedBed]);
- const interior=batch(model.root,new Set([...separate.map(key=>model[key]),...shelfGroups,model.rug.group,model.sleeper.group,model.curtains.group,slot]));
+ const fixtureObjects=model.fixtureControls.map(control=>control.object);
+ const interior=batch(model.root,new Set([...separate.map(key=>model[key]),...shelfGroups,...fixtureObjects,model.rug.group,model.sleeper.group,model.curtains.group,slot]));
  const rugDisplay=model.rug.group.clone();
  const television=makeTelevision();
- world.add(interior,rugDisplay,bedDisplay,television.root,model.sleeper.group,model.curtains.group,...Object.values(visual));
+ world.add(interior,...fixtureObjects,rugDisplay,bedDisplay,television.root,model.sleeper.group,model.curtains.group,...Object.values(visual));
  const rugOutline=createRugOutline();
  rugOutline.raycast=()=>false; // The selection overlay is never a walking interaction target.
  rugDisplay.add(rugOutline);
@@ -166,7 +168,15 @@ try{
  }
  let selectedRug=rugs[0];
  const outside=windowView(batch);
- scene.add(world,outside.scene);
+ const mirrorSize=model.mirrorFace.geometry.parameters;
+ const mirror=new Reflector(new T.PlaneGeometry(mirrorSize.depth,mirrorSize.height),{
+  color:0xf1f5f4,textureWidth:512,textureHeight:768,clipBias:.001
+ });
+ mirror.rotation.y=Math.PI/2;
+ mirror.position.copy(model.mirrorFace.position);
+ mirror.position.x+=mirrorSize.width/2+.001;
+ mirror.position.z*=-1;
+ scene.add(world,outside.scene,mirror);
  const collision=createWalkCollision();
  const fixedFixtures=walkFixtures(model.root,[model.root],new Set([...shelfGroups,slot]));
  function updateWalkFixtures(){
@@ -177,6 +187,29 @@ try{
  function registerTarget(group,target){
   group.traverse(object=>{if(object.isMesh)targets.set(object,target)});
  }
+ const blindButtons=document.getElementById('blinds');
+ for(const control of model.fixtureControls){
+  let active=false;
+  control.apply(active);
+  const label=()=>active?control.on:control.off;
+  const button=control.toolbar?document.createElement('button'):null;
+  const toggle=()=>{
+   active=!active;
+   control.apply(active);
+   if(button)button.textContent=label();
+   actions.invalidateAim();
+   renderer.shadowMap.needsUpdate=true;
+   paint();
+  };
+  if(button){
+   button.type='button';
+   button.textContent=label();
+   button.onclick=toggle;
+   blindButtons.append(button);
+  }
+  registerTarget(control.object,{prompt:()=>'E — '+label().toLowerCase(),toggle});
+ }
+
  const tvTurn=document.getElementById('tv-turn');
  const televisionAction={
   prompt:()=>tvTurn.getAttribute('aria-pressed')==='true'?'E — сложить кронштейн':'E — повернуть телевизор к кровати',
@@ -284,6 +317,7 @@ try{
    walkCamera.rotateZ(walkPose.rotation.z);
   }
   const activeCamera=view==='walk'?walkCamera:view==='plan'?ortho:camera;
+  mirror.visible=view==='walk'&&walkCamera.position.distanceToSquared(mirror.position)<4;
   let sceneKind;
   if(view==='walk'&&picker){
    walkCamera.updateMatrixWorld();
@@ -435,6 +469,13 @@ try{
   setView(button.dataset.view);
   if(view==='walk'&&desktopActivation(event))movement.capture();
  });
+ document.getElementById('bathroom').onclick=event=>{
+  if(view!=='walk')setView('walk');
+  feedback.textContent='';
+  movement.visitBathroom();
+  if(desktopActivation(event))movement.capture();
+  canvas.focus({preventScroll:true});
+ };
  document.getElementById('reset').onclick=()=>{
   feedback.textContent='';
   movement.reset();
@@ -549,7 +590,7 @@ try{
   const message=document.getElementById('export-status');
   try{
    const exportRoot=model.root.clone(true);
-   exportRoot.add(model.sleeper.group.clone(true),television.root.clone(true),model.curtains.group.clone(true));
+   exportRoot.add(...fixtureObjects.map(object=>object.clone(true)),model.sleeper.group.clone(true),television.root.clone(true),model.curtains.group.clone(true));
    exportRoot.scale.z=-1;
    const outlines=exportRoot.getObjectByName(model.plan.name);
    outlines?.removeFromParent();

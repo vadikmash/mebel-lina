@@ -6,7 +6,7 @@ import {televisions,televisionPlacement} from './television.js';
 import {createWalkCollision,stepWalk} from './walk.js';
 import {walkFixtures} from './walk-fixtures.js';
 
-const context=new Proxy({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)})},{
+const context=new Proxy({createRadialGradient:()=>({addColorStop(){}}),createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)})},{
  get:(target,key)=>target[key]??(()=>{})
 });
 
@@ -96,4 +96,16 @@ test('the turned TV blocks standing movement and allows crouching underneath',as
  television.update(tv,{...placement,fits:false},true);
  collision.setFixtures(walkFixtures(root));
  assert(collision.canStand(x,z));
+});
+
+test('the furnished bathroom has a clear entrance and solid fixtures',async t=>{
+ const {root}=await buildRoom(t);
+ const collision=createWalkCollision();
+ collision.setFixtures(walkFixtures(root));
+ const walker={x:-3.18,z:4.25};
+ for(let i=0;i<32;i++)stepWalk(walker,0,-.025,0,collision);
+ assert(walker.z<3.6,'Bathroom entrance is blocked');
+ for(const [x,z] of [[-3.44,2.88],[-3.96,3.44],[-3.86,3.945]]){
+  assert(!collision.canStand(x,z),'Player can walk through a fixture');
+ }
 });

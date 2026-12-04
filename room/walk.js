@@ -527,6 +527,10 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
  }
  return {
   reset,
+  visitBathroom(){
+   restorePose({x:-2.95,z:3.59,yaw:1.38,pitch:-.52});
+   savePose();
+  },
   selectBed(id){
    collision.setBed(id);
    nextHint=0;
