@@ -129,11 +129,15 @@ export function setupBudget(){
   });
   select.disabled=false;
  }
- tvTurn.addEventListener('click',()=>{
-  const turned=tvTurn.getAttribute('aria-pressed')!=='true';
+ function setTurned(turned){
   tvTurn.setAttribute('aria-pressed',String(turned));
   tvTurn.textContent=turned?'Сложить кронштейн':'Повернуть к кровати';
+ }
+ setTurned(saved?.turned===true);
+ tvTurn.addEventListener('click',()=>{
+  setTurned(tvTurn.getAttribute('aria-pressed')!=='true');
   update();
+  save();
  });
  let hovered=null,focused=null,keyboard=false;
  document.addEventListener('keydown',()=>{keyboard=true},true);
@@ -168,7 +172,8 @@ export function setupBudget(){
  function save(){
   const choices=Object.fromEntries(selects.map(select=>[select.id,select.value]));
   const included=Object.fromEntries(Object.entries(checks).map(([kind,check])=>[kind,check.checked]));
-  try{localStorage.setItem(storageKey,JSON.stringify({choices,checks:included}))}catch{}
+  const turned=tvTurn.getAttribute('aria-pressed')==='true';
+  try{localStorage.setItem(storageKey,JSON.stringify({choices,checks:included,turned}))}catch{}
  }
  function updateTotal(){
   const priceRows=[...furniture.map(({id,quantity,price})=>[id,quantity*price]),

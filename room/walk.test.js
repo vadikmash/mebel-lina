@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Object3D} from 'three';
-import {balconyDoorLeaf,beds,doorLeaf,spawn} from './dimensions.js';
+import {balconyDoorLeaf,beds,couch,doorLeaf,openCouch,spawn} from './dimensions.js';
 import {createWalkCollision,defaultEyeLevel,walkingControls} from './walk.js';
 
 test('walking resumes after changing views and reloading, with an explicit reset to the entrance',t=>{
@@ -17,12 +17,12 @@ test('walking resumes after changing views and reloading, with an explicit reset
   Object.defineProperty(globalThis,name,{value,configurable:true});
   t.after(()=>previous?Object.defineProperty(globalThis,name,previous):delete globalThis[name]);
  }
- function createWalk(){
+ function createWalk(collision=createWalkCollision(),aim=()=>null){
   const camera=new Object3D(),canvas=new EventTarget();
   doc.pointerLockElement=canvas;
   doc.exitPointerLock=()=>{doc.pointerLockElement=null};
-  const walk=walkingControls({canvas,camera,collision:createWalkCollision(),audio:{enable(){},play(){}},
-   aim(){},paint(){},onHint(){}});
+  const walk=walkingControls({canvas,camera,collision,audio:{enable(){},play(){}},
+   aim,paint(){},onHint(){},removePile:()=>false});
   return {walk,camera,canvas};
  }
  const {walk,camera,canvas}=createWalk();
@@ -85,6 +85,27 @@ test('walking resumes after changing views and reloading, with an explicit reset
  assert(Math.hypot(restored.x-doorway.x,restored.z-doorway.z)<.5,'Restores nearby if a door blocks the saved spot');
  assert(createWalkCollision().canStand(restored.x,restored.z));
  assert.deepEqual(pose(nearDoor.camera).slice(3),[doorway.pitch,doorway.yaw]);
+
+ storage.set(key,JSON.stringify(doorway));
+ const closedDoor=createWalk(createWalkCollision({doors:{balcony:false}}));
+ closedDoor.walk.start();
+ assert.deepEqual([closedDoor.camera.position.x,closedDoor.camera.position.z],[doorway.x,doorway.z]);
+
+ const sofaPose={...spawn,x:.45,z:couch.z+couch.depth/2+.2};
+ storage.set(key,JSON.stringify(sofaPose));
+ const sofaCollision=createWalkCollision({sofaOpen:true});
+ assert.equal(sofaCollision.platformFor(couch.id),openCouch);
+ const onSofa=createWalk(sofaCollision,()=>({id:couch.id}));
+ onSofa.walk.start();
+ onSofa.walk.interact();
+ doc.dispatchEvent(Object.assign(new Event('mousemove'),{movementX:16,movementY:-9}));
+ onSofa.walk.stop();
+ const reloadedSofa=createWalk(createWalkCollision({sofaOpen:true}));
+ reloadedSofa.walk.start();
+ assert.deepEqual(pose(reloadedSofa.camera),pose(onSofa.camera));
+ assert.equal(reloadedSofa.camera.position.y,couch.top+.17);
+ reloadedSofa.walk.interact();
+ assert.deepEqual(pose(reloadedSofa.camera),[sofaPose.x,defaultEyeLevel,sofaPose.z,sofaPose.pitch,sofaPose.yaw]);
 
  storage.set(key,JSON.stringify({...spawn,x:1000}));
  const blocked=createWalk();

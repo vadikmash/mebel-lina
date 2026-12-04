@@ -1,7 +1,8 @@
 import * as T from 'three';
-import {box,group,mat,mesh,furnishLivingRoom,makeBeds,floorMats,plaster,white,rod,texture} from './furniture.js';
+import {furnishBathroom,tealTile,windowBlinds} from './bathroom.js';
+import {box,group,mat,mesh,furnishLivingRoom,makeBeds,floorMats,plaster,white,rod,texture,walkFixture} from './furniture.js';
 import {
- balcony,balconyCeiling,balconyDepth,balconyDoor,balconyDoorLeaf,balconyWindow,doors,doorLeaf,height,kitchenWindow,rooms,walls
+ balcony,balconyCeiling,balconyDepth,balconyDoor,balconyDoorLeaf,balconyWindow,doors,doorJambWidth,doorLeaf,height,kitchenWindow,rooms,walls,woodDoorHandle
 } from './dimensions.js';
 
 const trim=mat('Плинтус','#b6a48e');
@@ -31,7 +32,7 @@ const parquet=new T.MeshStandardMaterial({name:'Дубовый паркет',rou
    }
   }
  })});
-const bathroomTile=new T.MeshStandardMaterial({name:'Керамическая плитка',roughness:.77,
+const paleTile=new T.MeshStandardMaterial({name:'Керамическая плитка',roughness:.77,
  map:texture(128,128,(ctx,w,h)=>{
   ctx.fillStyle='#87938e';
   ctx.fillRect(0,0,w,h);
@@ -40,7 +41,7 @@ const bathroomTile=new T.MeshStandardMaterial({name:'Керамическая п
   ctx.strokeStyle='#cdd7d3';
   ctx.strokeRect(2.5,2.5,w-5,h-5);
  })});
-for(const material of [parquet,bathroomTile])material.map.wrapS=material.map.wrapT=T.RepeatWrapping;
+for(const material of [parquet,paleTile])material.map.wrapS=material.map.wrapT=T.RepeatWrapping;
 
 function segment(g,name,a,b,y,h,d,m){
  const dx=b[0]-a[0],dz=b[1]-a[1];
@@ -62,7 +63,8 @@ function addRoomSurfaces(root,roof,{id,name,outline,finish}){
  const uv=flooring.attributes.uv;
  // Use one metric origin so the parquet pattern continues across every doorway.
  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/(tile?.33:4.20),uv.getY(i)/(tile?.33:1.28));
- const top=mesh(floor,'Покрытие пола',flooring,tile?bathroomTile:parquet,0,y,0);
+ const finishMaterial=id==='bath'?tealTile:tile?paleTile:parquet;
+ const top=mesh(floor,'Покрытие пола',flooring,finishMaterial,0,y,0);
  top.rotation.x=-Math.PI/2;
  top.castShadow=false;
 
@@ -119,11 +121,16 @@ export function roomModel(tapestryMap,spinesMap,rugMap){
  for(const door of doors){
   const {name,a,b,head,thickness=.10}=door;
   const assembly=group(openings,name);
-  for(const [x,z] of [a,b])box(assembly,'Дверная коробка',x,head/2,z,.055,head,thickness,doorWood);
+  const bearing=Math.atan2(b[1]-a[1],b[0]-a[0]);
+  for(const [x,z] of [a,b]){
+   const jamb=box(assembly,'Дверная коробка',x,head/2,z,doorJambWidth,head,thickness,doorWood);
+   jamb.rotation.y=-bearing;
+  }
   segment(assembly,'Верх дверной коробки',a,b,head-.016,.032,thickness,doorWood);
   const {leaf,span}=addDoor(door,assembly);
   box(leaf,'Дверное полотно',span/2,(head-.03)/2,0,span,head-.056,.035,doorWood);
-  box(leaf,'Ручка',span*.87,1.02,0,.067,.026,.067,brass,.009);
+  const handle=woodDoorHandle;
+  box(leaf,'Ручка',span*handle.position,1.02,0,handle.width,.026,handle.depth,brass,.009);
  }
  const wardrobe=group(openings,'Встроенный шкаф во всю доступную ширину');
  const closetOutline=rooms.find(room=>room.id==='closet').outline;
@@ -132,15 +139,15 @@ export function roomModel(tapestryMap,spinesMap,rugMap){
  const leafWidth=(closetRight-closetLeft)/2;
  for(let i=0;i<2;i++){
   const x=closetLeft+(i+.5)*leafWidth,z=closetZ-.046-i*.023;
-  box(wardrobe,'Раздвижная створка шкафа',x,height/2,z,leafWidth-.008,height-.12,.022,closetFinish,.004);
-  box(wardrobe,'Горизонтальная вставка',x,1.12,z-.013,leafWidth-.018,.24,.005,closetBand);
+  walkFixture(box(wardrobe,'Раздвижная створка шкафа',x,height/2,z,leafWidth-.008,height-.12,.022,closetFinish,.004));
+  walkFixture(box(wardrobe,'Горизонтальная вставка',x,1.12,z-.013,leafWidth-.018,.24,.005,closetBand));
   for(const side of [-1,1])
-   box(wardrobe,'Профиль створки',x+side*(leafWidth/2-.011),height/2,z-.012,.016,height-.12,.018,aluminum);
+   walkFixture(box(wardrobe,'Профиль створки',x+side*(leafWidth/2-.011),height/2,z-.012,.016,height-.12,.018,aluminum));
  }
 
  const balconyWall=group(openings,'Балконный блок');
  const {left:windowLeft,right:windowRight,sill:lower,head:lintel}=balconyWindow;
- alongX(balconyWall,windowLeft-.02,windowRight+.018,.025,lower,.037,.20,sill,'Подоконник');
+ alongX(balconyWall,windowLeft-.02,windowRight+.018,0,lower,.037,.20,sill,'Подоконник');
  for(const x of [windowLeft+.024,-.306,windowRight-.024])upright(balconyWall,x,-.045,lower,lintel);
  for(const y of [lower+.028,1.685,lintel-.022])alongX(balconyWall,windowLeft,windowRight,-.045,y);
  for(const [x1,x2] of [[windowLeft+.043,-.326],[-.286,windowRight-.043]])
@@ -148,7 +155,7 @@ export function roomModel(tapestryMap,spinesMap,rugMap){
    const pane=box(balconyWall,'Стекло окна',(x1+x2)/2,(y1+y2)/2,-.048,x2-x1,y2-y1,.003,glass);
    pane.castShadow=false;
   }
- for(const x of [balconyDoor.left+.021,balconyDoor.right-.021])upright(balconyWall,x,-.04,0,lintel);
+ for(const x of [balconyDoor.left+.021,balconyDoor.right-.021])walkFixture(upright(balconyWall,x,-.04,0,lintel));
  alongX(balconyWall,balconyDoor.left,balconyDoor.right,-.04,lintel-.021);
  alongX(balconyWall,balconyDoor.left,balconyDoor.right,-.005,.014,.023,.20,sill,'Порог балкона');
  const {leaf,span}=addDoor(balconyDoorLeaf,balconyWall);
@@ -209,5 +216,7 @@ export function roomModel(tapestryMap,spinesMap,rugMap){
  box(balconyGroup,'Козырёк закрытого балкона',balconyCenter,glazingTop+.045,front/2,balconyWidth+.09,.09,balconyDepth+.08,wallOutside);
  const {rug,sleeper,curtains}=furnishLivingRoom(root,roof,tapestryMap,spinesMap,rugMap);
  const bedModels=makeBeds(root);
- return {root,bedModels,partitions,exterior,openings,balconyGroup,roof,plan,sliders,doorModels,rug,sleeper,curtains};
+ const bathroom=furnishBathroom(root,partitions,exterior);
+ const fixtureControls=[...bathroom.controls,...windowBlinds(root)];
+ return {root,mirrorFace:bathroom.mirrorFace,fixtureControls,bedModels,partitions,exterior,openings,balconyGroup,roof,plan,sliders,doorModels,rug,sleeper,curtains};
 }
