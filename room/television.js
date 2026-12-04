@@ -3,24 +3,22 @@ import {width as roomWidth,closetFront,closetFaceThickness,deskCenters} from './
 export const televisions=[
  {id:'65p6k',name:'TCL 65P6K',diagonal:65,width:1.445,height:0.838,depth:0.073,weight:12.2,vesa:'200 × 200',price:198900,
   description:'4K, 60 Гц · Google TV',url:'https://justmobile.by/tv/tcl/65p6k'},
+ {id:'l43mbapru',name:'Xiaomi TV A Pro 43 2026',diagonal:43,width:0.957,height:0.563,depth:0.072,weight:5.9,vesa:'100 × 200',price:104276,
+  description:'4K, 60 Гц · Google TV',url:'https://justmobile.by/tv/xiaomi/l43mbapru'},
+ {id:'l50mbaru',name:'Xiaomi TV A 50 2026',diagonal:50,width:1.111,height:0.643,depth:0.073,weight:7.3,vesa:'100 × 200',price:108721,
+  description:'4K, 60 Гц · Google TV',url:'https://justmobile.by/tv/xiaomi/l50mbaru'},
+ {id:'l55mbaru',name:'Xiaomi TV A 55 2026',diagonal:55,width:1.226,height:0.711,depth:0.076,weight:9.1,vesa:'200 × 300',price:127257,
+  description:'4K, 60 Гц · Google TV',url:'https://justmobile.by/tv/xiaomi/l55mbaru'},
  {id:'50e7s',name:'Hisense 50E7S',diagonal:50,width:1.111,height:0.65,depth:0.071,weight:8,vesa:'200 × 400',price:132975,
   description:'4K, 60 Гц · Dolby Vision',url:'https://justmobile.by/tv/hisense/50e7s'},
  {id:'55p6k',name:'TCL 55P6K',diagonal:55,width:1.226,height:0.711,depth:0.072,weight:9,vesa:'200 × 200',price:143700,
   description:'4K, 60 Гц · Google TV',url:'https://justmobile.by/tv/tcl/55p6k'},
- {id:'hs55a6q',name:'Hisense 55A6Q',diagonal:55,width:1.234,height:0.716,depth:0.081,weight:10.9,vesa:'200 × 400',price:161910,
-  description:'4K, 60 Гц · VIDAA',url:'https://justmobile.by/tv/hisense/hs55a6q'},
- {id:'50e7spro',name:'Hisense 50E7S PRO',diagonal:50,width:1.11,height:0.648,depth:0.059,weight:10.1,vesa:'400 × 300',price:167470,
-  description:'4K, 144 Гц · для игр',url:'https://justmobile.by/tv/hisense/50e7spro'},
  {id:'65e7s',name:'Hisense 65E7S',diagonal:65,width:1.445,height:0.837,depth:0.07,weight:12.6,vesa:'400 × 200',price:211185,
   description:'4K, 60 Гц · Dolby Vision',url:'https://justmobile.by/tv/hisense/65e7s'},
  {id:'samsung-70',name:'Samsung UE70U8000HUXPY',diagonal:70,width:1.5672,height:.8755,depth:.0772,weight:19,vesa:'400 × 300',price:283790,
   description:'LED, 4K, 60 Гц',
   url:'https://www.cybermarket.by/tv/samsung/ue70u8000huxpy',
   specs:'https://www.samsung.com/ru/tvs/uhd-4k-tv/u8000h-70-inch-crystal-uhd-4k-smart-tv-ue70u8000huxpy/'},
- {id:'tcl-75',name:'TCL 75C6K',diagonal:75,width:1.670,height:.960,depth:.0567,weight:23,vesa:'300 × 300',price:395100,
-  description:'QD-Mini LED, 4K, 144 Гц',
-  url:'https://justmobile.by/tv/tcl/tcl75c6k',
-  specs:'https://static-obg.tcl.com/content/dam/brandsite/region/nz/product/tvs/c-series/c6k/75C6K_Product_Specification_NZ.pdf#page=2'},
  {id:'hisense-65',name:'Hisense 65U7Q',diagonal:65,width:1.446,height:.837,depth:.075,weight:19.5,vesa:'400 × 400',price:303641,
   description:'Mini LED, 4K, 144 Гц · Dolby Vision',
   url:'https://time-shop.by/tv/hisense/hs65u7q',specs:'https://ru.hisense.com/catalog/tvs-archive/65U7Q/'},
@@ -30,14 +28,32 @@ export const televisions=[
 ];
 
 export const tvMount={
- name:'ONKRON M7L · версия 42–90″',price:25861,load:65,foldedReach:.086,maxReach:1.086,ean:'4262392443537',
+ id:'m7l',maxDiagonal:90,patterns:['200 × 200','200 × 300','200 × 400','300 × 200','400 × 200','400 × 300','400 × 400'],name:'ONKRON M7L · версия 42–90″',price:25861,load:65,foldedReach:.086,maxReach:1.086,ean:'4262392443537',
  url:'https://ozon.by/product/onkron-kronshteyn-dlya-televizora-42-90-naklonno-povorotnyy-chernyy-m7l-147581182/?at=1iis1QEyGA5lU5Ua0FN6_QfDSTfKlbTe',
  specs:'https://onkron.com/data_sheet_new/files/M7L-B-uk.pdf#page=1'
 };
 
+export const mounts=[tvMount,{
+ id:'mb02',name:'Weissgauff WG-MB02-B',load:35,maxDiagonal:55,foldedReach:.070,maxReach:.450,price:4617,
+ patterns:['100 × 200','200 × 200','200 × 300','200 × 400','400 × 300'],
+ url:'https://ozon.by/product/6229379726/',
+ specs:'https://www.weissgauff.ru/goods_186040/kronshtejn_naklonnopovorotnyj_dlya_televizora_2655_weissgauff_wgmb02b.html'
+},{
+ id:'m6l',name:'ONKRON M6L',load:45,maxDiagonal:70,foldedReach:.054,maxReach:.500,price:28300,
+ patterns:['200 × 200','300 × 200','300 × 300','400 × 300','400 × 400'],
+ url:'https://m-sell.by/wallmount/onkron/onkronm6l',
+ specs:'https://uni.by/shop/w/Item/onkron_m6l_black_40%60-75%60_45kg/'
+}];
+export function supportsTV(m,tv){
+ return tv.diagonal<=m.maxDiagonal&&tv.weight<=m.load&&m.patterns.includes(tv.vesa);
+}
+export function motionLimits(tv,m){
+ const reach=Math.min(.82,m.maxReach-.03);
+ const angle=Math.min(65,Math.floor(Math.asin(Math.min(1,(reach-.04)/(tv.width/2)))*180/Math.PI),m.id==='mb02'?45:65);
+ return {reach,angle};
+}
+
 export const tvWallX=roomWidth/2;
-export const tvPreviewAngle=65;
-export const tvPreviewReach=.82;
 export const tvPreviewHeight=1.70;
 export const closetClearance=.10;
 const shelfClearance=.025;

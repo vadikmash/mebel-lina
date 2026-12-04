@@ -43,7 +43,7 @@ export function furniturePicker({canvas,world,camera,objects,budget,isWalking,on
    card.hidden=!kind;
    if(kind){
     describe(card,kind);
-    const count=budget.selector(kind)?.options.length??1;
+    const count=budget.selector(kind)?.querySelectorAll('option:enabled').length??1;
     card.querySelector('.item-shortcut').textContent=count>1?'ПКМ · Выбрать из '+count+' вариантов':'Единственный вариант';
    }
   }
@@ -194,7 +194,7 @@ export function furniturePicker({canvas,world,camera,objects,budget,isWalking,on
   locate(event);
   const kind=refresh();
   const select=budget.selector(kind);
-  if(!select||select.options.length<2)return;
+  if(!select||select.querySelectorAll('option:enabled').length<2)return;
   opened=kind;
   virtual=document.pointerLockElement===canvas;
   menu.classList.toggle('aim-menu',virtual);
@@ -206,10 +206,10 @@ export function furniturePicker({canvas,world,camera,objects,budget,isWalking,on
   menu.setAttribute('aria-label',budget.describe(kind).kind+' · варианты');
   current.replaceChildren();
   choices.replaceChildren();
-  const options=Array.from(select.options);
+  const options=Array.from(select.options).filter(option=>!option.disabled);
   if(virtual){
    // Wrap the existing catalogue order around the current row.
-   const start=(select.selectedIndex+options.length-Math.floor(options.length/2))%options.length;
+   const start=(options.indexOf(select.selectedOptions[0])+options.length-Math.floor(options.length/2))%options.length;
    options.push(...options.splice(0,start));
   }
   for(const option of options){

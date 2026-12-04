@@ -144,7 +144,7 @@ try{
  bedDisplay.add(bedDisplays[selectedBed]);
  const interior=batch(model.root,new Set([...separate.map(key=>model[key]),...shelfGroups,model.rug.group,model.sleeper.group,model.curtains.group,slot]));
  const rugDisplay=model.rug.group.clone();
- const television=makeTelevision();
+ const television=makeTelevision(()=>{renderer.shadowMap.needsUpdate=true;actions.invalidateAim();paint()});
  world.add(interior,rugDisplay,bedDisplay,television.root,model.sleeper.group,model.curtains.group,...Object.values(visual));
  const rugOutline=createRugOutline();
  rugOutline.raycast=()=>false; // The selection overlay is never a walking interaction target.
@@ -557,7 +557,7 @@ try{
  new ResizeObserver(resize).observe(viewport);
  renderer.shadowMap.needsUpdate=true;
  resize();setView('overview');
- const budget=connectBudget(({rug,rugIndex,shelf,bedId,tv,placement,turned,preview})=>{
+ const budget=connectBudget(({rug,rugIndex,shelf,bedId,tv,mount,placement,turned,preview})=>{
   selectedRug=rug;
   const {group,surface,edge}=model.rug;
   group.name='Ковёр '+rug.name;
@@ -591,7 +591,8 @@ try{
    bedDisplay.clear();
    bedDisplay.add(bedDisplays[bedId]);
   }
-  television.update(tv,placement,turned);
+  television.update(tv,placement,turned,mount);
+  registerTarget(television.panel,televisionAction);
   renderer.shadowMap.needsUpdate=true;
   actions.invalidateAim();
   if(!preview&&committedBed!==bedId){
