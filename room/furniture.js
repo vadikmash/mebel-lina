@@ -1,7 +1,8 @@
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
-import {beds,chairWallOffset,bookcase,couch,sofaTravel,vacuum,deskCenters,chairSeat,rack as rackBody,livingRug} from './dimensions.js';
+import {beds,chairWallOffset,bookcase,couch,sofaTravel,vacuum,deskCenters,chairSeat,rackCenter,width as roomWidth,livingRug} from './dimensions.js';
 import {desks,deskCenterX} from './desks.js';
+import {racks,rackFootprint} from './racks.js';
 import {tvMount,motionLimits,tvWallX,tvPreviewHeight} from './television.js';
 const mat=(name,color,roughness=.74,metalness=0)=>new T.MeshStandardMaterial({name,color,roughness,metalness});
 const white=mat('Белый гладкий','#f7f4ed'), metal=mat('Чёрный металл','#272321',.43,.5);
@@ -171,15 +172,34 @@ const deskBuilders={
  asti3:astiDesk,
  vinati:vinatiDesk
 };
-function rack(root){
- const {x,width,depth,top}=rackBody;
- const g=group(root,'Кортекс-мебель Дельта-10',0,0,root.position.x-x);
- const board=.016,clear=(top-6*board)/5;
- for(const side of [-1,1])box(g,'Боковина',side*(depth-board)/2,top/2,0,board,top,width,sonomaV,.001);
- for(let row=0;row<6;row++)box(g,'Горизонтальная панель',0,board/2+row*(clear+board),0,depth-2*board,board,width,sonoma,.001);
- for(let row=0;row<5;row++)box(g,'Перегородка',0,board+row*(clear+board)+clear/2,0,board,clear,width,sonomaV,.001);
- for(const part of g.children)part.userData.budgetKind='rack';
- return g;
+function deltaRack(g,{width,depth,height}){
+ const board=.016,clear=(height-6*board)/5;
+ for(const side of [-1,1])box(g,'Боковина',side*(width-board)/2,height/2,0,board,height,depth,sonomaV,.001);
+ for(let row=0;row<6;row++)box(g,'Горизонтальная панель',0,board/2+row*(clear+board),0,width-2*board,board,depth,sonoma,.001);
+ for(let row=0;row<5;row++)box(g,'Перегородка',0,board+row*(clear+board)+clear/2,0,board,clear,depth,sonomaV,.001);
+}
+function panelRack(g,{width,depth,height},shelfLevels,plinth){
+ const board=.016,back=.003;
+ for(const side of [-1,1])box(g,'Боковина',side*(width-board)/2,height/2,0,board,height,depth,white,.001);
+ box(g,'Задняя стенка',0,height/2,-(depth-back)/2,width-2*board,height,back,white);
+ box(g,'Цоколь',0,plinth/2,depth/2-.025,width-2*board,plinth,board,white,.001);
+ for(const top of [plinth+board,...shelfLevels,height]){
+  box(g,'Полка',0,top-board/2,back/2,width-2*board,board,depth-back,white,.001);
+ }
+}
+function hyllisRack(g,{width,depth,height},shelfLevels){
+ const steel=mat('Оцинкованная сталь','#a8aba7',.38,.68);
+ const post=.025,gauge=.002,foot=.017;
+ for(const side of [-1,1])for(const end of [-1,1]){
+  const x=side*(width-gauge)/2,z=end*(depth-gauge)/2;
+  box(g,'Стойка',x,(height+foot)/2,z-end*(post-gauge)/2,gauge,height-foot,post,steel);
+  box(g,'Ребро стойки',x-side*(post-gauge)/2,(height+foot)/2,z,post,height-foot,gauge,steel);
+  box(g,'Наконечник',side*(width-post)/2,foot/2,end*(depth-post)/2,post,foot,post,metal,.002);
+ }
+ for(const top of shelfLevels){
+  box(g,'Лист полки',0,top-.001,0,width-2*gauge,.002,depth-2*gauge,steel);
+  for(const end of [-1,1])box(g,'Кромка полки',0,top-.012,end*(depth-3*gauge)/2,width-2*gauge,.022,gauge,steel);
+ }
 }
 function shelf(root,x,y){
  const g=group(root,'DUBOVIK · 120 × 20 × 2 см',x,y,0);
@@ -296,13 +316,13 @@ function makeRug(root,map){
  surface.castShadow=false;
  return {group:rug,surface,edge};
 }
-export function makeFurniture(root){
- const run=group(root,'Рабочая зона у правой стены',1.60,0,rackBody.z);
+function makeFurniture(root){
+ const run=group(root,'Рабочая зона у правой стены',roomWidth/2,0,rackCenter);
  run.rotation.y=-Math.PI/2;
  const slot=group(run,'Письменные столы');
  const models=Object.fromEntries(Object.entries(desks).map(([id,desk])=>[id,group(slot,desk.name)]));
  for(const side of [-1,1]){
-  const index=side<0?0:1,xx=deskCenters[index]-rackBody.z;
+  const index=side<0?0:1,xx=deskCenters[index]-rackCenter;
   const d=group(models.original,desks.original.name,xx,0,run.position.x-deskCenterX(desks.original));
   d.userData.furnitureId='desk-'+index;
   originalDesk(d,side);
@@ -336,9 +356,25 @@ export function makeFurniture(root){
   }
   chair(run,xx-side*.184,chairWallOffset,mat('Обивка кресла',side<0?'#687052':'#d9c2a8',.95),side>0);
  }
- const r=rack(run);
+ return {deskModels:{slot,models},rackModels:makeRacks(run)};
+}
+
+function makeRacks(run){
+ const slot=group(run,'Стеллаж между столами');
+ const models=Object.fromEntries(Object.entries(racks).map(([id,rack])=>[
+  id,group(slot,rack.name,0,0,run.position.x-rackFootprint(rack).x)
+ ]));
+ const {original:r,billy,baggebo,hyllis}=models;
+ const hyllisLevels=[.084,.514,.944,1.394];
+ deltaRack(r,racks.original);
+ panelRack(billy,racks.billy,[.41,.73],.07);
+ panelRack(baggebo,racks.baggebo,[.343,.653,.963,1.273],.017);
+ hyllisRack(hyllis,racks.hyllis,hyllisLevels);
+ for(const model of Object.values(models)){
+  for(const part of model.children)part.userData.budgetKind='rack';
+ }
  for(let row=0;row<5;row++){
-  const y=.016+row*.346;
+  const y=.016+row*(racks.original.height-.016)/5;
   if(row!==1)upright(r,-.305,y,.018,row===4?5:6,row);
   else plant(r,-.165,y,0,.42);
   if(row===0)basket(r,.169,y,.013);
@@ -347,8 +383,19 @@ export function makeFurniture(root){
   if(row===3)plant(r,.163,y,0,.42);
   if(row===4){stack(r,.176,y,.028,2);vase(r,.17,y+.046,.021,.64)}
  }
- plant(r,.147,rackBody.top,-.044,.55);
- vase(r,-.145,rackBody.top,.026,1.04);
+ plant(r,.147,racks.original.height,-.044,.55);
+ vase(r,-.145,racks.original.height,.026,1.04);
+ upright(billy,-.15,.086,-.035,5,0);
+ stack(billy,.04,.41,-.015,3);
+ plant(billy,.06,1.06,-.02,.40);
+ upright(baggebo,-.18,.343,-.03,7,2);
+ basket(baggebo,.025,.033,0);
+ vase(baggebo,.065,.963,0,.68);
+ plant(baggebo,-.07,1.273,-.01,.36);
+ basket(hyllis,-.11,hyllisLevels[0],0);
+ stack(hyllis,.10,hyllisLevels[1],0,3);
+ plant(hyllis,-.11,hyllisLevels[2],0,.44);
+ vase(hyllis,.12,hyllisLevels[3],0,.79);
  return {slot,models};
 }
 
@@ -759,7 +806,7 @@ function livingRoomCurtains(root){
 }
 
 export function furnishLivingRoom(root,ceiling,tapestryMap,spinesMap,rugMap){
- const deskModels=makeFurniture(root);
+ const {deskModels,rackModels}=makeFurniture(root);
  const rug=makeRug(root,rugMap);
  const sleeper=sleeperChair(root);
 
@@ -782,7 +829,7 @@ export function furnishLivingRoom(root,ceiling,tapestryMap,spinesMap,rugMap){
  hanging.rotation.y=Math.PI/2;
 
  ceilingLamp(ceiling);
- return {rug,sleeper,curtains,deskModels};
+ return {rug,sleeper,curtains,deskModels,rackModels};
 }
 
 export {kraft,lathe,curve,sphere,box,group,mat,mesh,floorMats,plaster,white,linen,rod,texture,walkFixture};

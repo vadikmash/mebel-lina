@@ -259,12 +259,12 @@ export function roomModel(tapestryMap,spinesMap,rugMap,coatMap=null,printMap=nul
  cladStreetBalcony(balconyGroup,balconyCenter,0);
  box(balconyGroup,'Плита балкона',balconyCenter,-.096,(front+balconyBack)/2,balconyWidth,.18,balconyDepth,slab);
  box(balconyGroup,'Козырёк закрытого балкона',balconyCenter,glazingTop+.045,(front+balconyBack)/2,balconyWidth+.09,.09,balconyDepth+.08,wallOutside);
- const {rug,sleeper,curtains,deskModels}=furnishLivingRoom(root,roof,tapestryMap,spinesMap,rugMap);
+ const {rug,sleeper,curtains,deskModels,rackModels}=furnishLivingRoom(root,roof,tapestryMap,spinesMap,rugMap);
  const bedModels=makeBeds(root);
  const kitchen=furnishKitchen(root,roof);
  const bathroom=furnishBathroom(root,partitions,exterior);
  const corridor=furnishCorridor(root,roof,coatMap,printMap);
  const fixtureControls=[...corridor.controls,...bathroom.controls,...windowBlinds(root)];
  const mirrors=[{face:bathroom.mirrorFace,range:2}];
- return {root,kitchen,hallLight:corridor.light,mirrors,fixtureControls,bedModels,partitions,exterior,openings,balconyGroup,roof,plan,sliders,doorModels,rug,sleeper,curtains,deskModels};
+ return {root,kitchen,hallLight:corridor.light,mirrors,fixtureControls,bedModels,partitions,exterior,openings,balconyGroup,roof,plan,sliders,doorModels,rug,sleeper,curtains,deskModels,rackModels};
 }

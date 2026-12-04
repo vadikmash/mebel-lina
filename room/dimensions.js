@@ -58,7 +58,6 @@ export const kitchenChairs=[[-2.57,1.38,-Math.PI/2],[-1.99,1.98,0]].map(([x,z,re
 }));
 export const chairSeat=.5185;
 export const rackCenter=1.76;
-export const rack={x:1.442,z:rackCenter,width:.28,depth:.708,top:1.746};
 export const livingRug={x:.36,z:rackCenter,width:1.60,depth:2.40};
 export function onLivingRug({x,z},width=livingRug.width,depth=livingRug.depth){
  return Math.abs(x-livingRug.x)<width/2&&Math.abs(z-livingRug.z)<depth/2;

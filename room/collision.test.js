@@ -4,6 +4,7 @@ import {Box3,Group,Raycaster,Texture,Vector3} from 'three';
 import {OBB} from 'three/addons/math/OBB.js';
 import {balconyDoor,beds,bookcase,couch,spawn} from './dimensions.js';
 import {desks} from './desks.js';
+import {racks,rackFootprint} from './racks.js';
 import {televisions,televisionPlacement} from './television.js';
 import {createWalkCollision,stepWalk} from './walk.js';
 import {kitchenClearance} from './kitchen-clearance.js';
@@ -27,16 +28,28 @@ async function buildRoom(t){
  return model;
 }
 
-test('rack plants stay inside the rack footprint',async t=>{
- const {root}=await buildRoom(t);
- const rack=root.getObjectByName('Кортекс-мебель Дельта-10');
- const panels=new Box3();
- for(const child of rack.children){
-  if(child.userData.budgetKind==='rack')panels.union(new Box3().setFromObject(child,true));
+test('all rack models and their contents fit between every pair of desks',async t=>{
+ const {root,rackModels,deskModels}=await buildRoom(t);
+ const deskBounds=Object.entries(deskModels.models).map(([id,desks])=>[
+  id,desks.children.map(desk=>new Box3().setFromObject(desk,true))
+ ]);
+ const original=racks.original;
+ for(const [id,rack] of Object.entries(racks)){
+  assert(rack.width<=original.width&&rack.depth<=original.depth&&rack.height<=original.height,id);
+  const model=rackModels.models[id],body=new Box3();
+  for(const part of model.children){
+   if(part.userData.budgetKind==='rack')body.union(new Box3().setFromObject(part,true));
+  }
+  const footprint=rackFootprint(rack);
+  assert(body.getCenter(new Vector3()).distanceTo(new Vector3(footprint.x,rack.height/2,footprint.z))<1e-6,id);
+  assert(body.getSize(new Vector3()).distanceTo(new Vector3(rack.depth,rack.height,rack.width))<1e-6,id);
+  const contents=new Box3().setFromObject(model,true);
+  assert(contents.min.x>=body.min.x-1e-6&&contents.max.x<=body.max.x+1e-6,id);
+  assert(contents.min.z>=body.min.z-1e-6&&contents.max.z<=body.max.z+1e-6,id);
+  for(const [deskId,[left,right]] of deskBounds){
+   assert(left.max.z<contents.min.z&&contents.max.z<right.min.z,`${deskId} / ${id}`);
+  }
  }
- const contents=new Box3().setFromObject(rack,true);
- assert(contents.min.x>=panels.min.x-1e-6,'Rack contents extend into the aisle');
- assert(contents.min.z>=panels.min.z-1e-6&&contents.max.z<=panels.max.z+1e-6);
  const bedside=new Box3().setFromObject(root.getObjectByName('Белый стеллаж у изножья'),true);
  assert(bedside.min.z>=bookcase.z-bookcase.depth/2-1e-6);
 });
@@ -105,7 +118,7 @@ test('rendered sofa and wardrobe block the player at their exposed edges',async 
  assert(!collision.canStand(1.49,couch.z,couch.top));
 });
 
-test('both bed layouts leave a route past the rendered work chairs to the balcony',async t=>{
+test('every rack, desk and bed combination leaves a route past the work chairs to the balcony',async t=>{
  const {root}=await buildRoom(t);
  const collision=createWalkCollision();
  collision.setFixtures(walkFixtures(root));
@@ -113,14 +126,29 @@ test('both bed layouts leave a route past the rendered work chairs to the balcon
   collision.setBed(id);
   for(const deskId of Object.keys(desks)){
    collision.setDesk(deskId);
-   const walker={x:.49,z:3.26};
-   for(let i=0;i<148;i++)stepWalk(walker,0,-.02,0,collision);
-   assert(walker.z<.38,`${id} / ${deskId}`);
-   for(let i=0;i<9;i++)stepWalk(walker,.02,0,0,collision);
-   assert(walker.x>balconyDoor.left+.30,`${id} / ${deskId}`);
-   for(let i=0;i<40;i++)stepWalk(walker,0,-.02,0,collision);
-   assert(walker.z<-.40,`${id} / ${deskId}`);
+   for(const rackId of Object.keys(racks)){
+    collision.setRack(rackId);
+    const combination=`${id} / ${deskId} / ${rackId}`;
+    const walker={x:.49,z:3.26};
+    for(let i=0;i<148;i++)stepWalk(walker,0,-.02,0,collision);
+    assert(walker.z<.38,combination);
+    for(let i=0;i<9;i++)stepWalk(walker,.02,0,0,collision);
+    assert(walker.x>balconyDoor.left+.30,combination);
+    for(let i=0;i<40;i++)stepWalk(walker,0,-.02,0,collision);
+    assert(walker.z<-.40,combination);
+   }
   }
+ }
+});
+
+test('switching racks moves the walking obstacle to the selected front edge',()=>{
+ const collision=createWalkCollision();
+ for(const [id,rack] of Object.entries(racks)){
+  collision.setRack(id);
+  const {x,z,width}=rackFootprint(rack);
+  const front=x-width/2;
+  assert(collision.canStand(front-.140,z),id);
+  assert(!collision.canStand(front-.130,z),id);
  }
 });
 
