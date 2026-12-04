@@ -160,18 +160,25 @@ try{
  slot.clear();
  slot.add(models[selectedBed]);
  bedDisplay.add(bedDisplays[selectedBed]);
+ const {slot:deskSlot,models:deskModels}=model.deskModels;
+ const deskDisplays=Object.fromEntries(Object.entries(deskModels).map(([id,desk])=>[id,batch(desk)]));
+ const deskDisplay=new T.Group();
+ let selectedDesk='original';
+ deskSlot.clear();
+ deskSlot.add(deskModels[selectedDesk]);
+ deskDisplay.add(deskDisplays[selectedDesk]);
  const fixtureObjects=model.fixtureControls.map(control=>control.object);
- const interior=batch(model.root,new Set([...separate.map(key=>model[key]),...shelfGroups,...fixtureObjects,model.kitchen.moving,model.rug.group,model.sleeper.group,model.curtains.group,slot]));
+ const interior=batch(model.root,new Set([...separate.map(key=>model[key]),...shelfGroups,...fixtureObjects,model.kitchen.moving,model.rug.group,model.sleeper.group,model.curtains.group,slot,deskSlot]));
  const rugDisplay=model.rug.group.clone();
  const television=makeTelevision(()=>{updateWalkFixtures();renderer.shadowMap.needsUpdate=true;actions.invalidateAim();paint()});
  const movingFixtures=model.fixtureControls.filter(control=>control.movingFixture).map(control=>control.object);
  const fixedFixtures=walkFixtures(model.root,[model.root],new Set([...movingFixtures,...shelfGroups,slot,model.kitchen.moving,model.sleeper.group]));
- world.add(interior,model.kitchen.moving,...fixtureObjects,rugDisplay,bedDisplay,television.root,model.sleeper.group,model.curtains.group,...Object.values(visual));
+ world.add(interior,model.kitchen.moving,...fixtureObjects,rugDisplay,bedDisplay,deskDisplay,television.root,model.sleeper.group,model.curtains.group,...Object.values(visual));
  const rugOutline=createRugOutline();
  rugOutline.raycast=()=>false; // The selection overlay is never a walking interaction target.
  rugDisplay.add(rugOutline);
  const purchaseObjects={
-  desk:interior.children.filter(mesh=>mesh.userData.budgetKind==='desk'),
+  desk:[deskDisplay],
   rack:interior.children.filter(mesh=>mesh.userData.budgetKind==='rack'),
   shelf:shelfDisplays,
   bed:[bedDisplay],
@@ -822,7 +829,7 @@ try{
  mode.setAttribute('aria-pressed',String(evening));
  setGlazing(saved.glazingOpen===true);
  resize();
- const budget=connectBudget(({rug,rugIndex,shelf,bedId,tv,mount,placement,turned,preview})=>{
+ const budget=connectBudget(({rug,rugIndex,shelf,deskId,bedId,tv,mount,placement,turned,preview})=>{
   selectedRug=rug;
   const {group,surface,edge}=model.rug;
   group.name='Ковёр '+rug.name;
@@ -856,6 +863,13 @@ try{
    bedDisplay.clear();
    bedDisplay.add(bedDisplays[bedId]);
   }
+  if(deskId!==selectedDesk){
+   selectedDesk=deskId;
+   deskSlot.clear();
+   deskSlot.add(deskModels[deskId]);
+   deskDisplay.clear();
+   deskDisplay.add(deskDisplays[deskId]);
+  }
   television.update(tv,placement,turned,mount,beds[bedId]);
   registerTarget(television.panel,televisionAction);
   renderer.shadowMap.needsUpdate=true;
@@ -865,6 +879,7 @@ try{
    movement.selectBed(bedId);
   }
   if(!preview){
+   collision.setDesk(deskId);
    updateWalkFixtures();
    saveObjects();
   }

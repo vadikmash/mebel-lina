@@ -1,5 +1,6 @@
 import {sharedFloor,fitsStairwell,floorElevation,streetDoors,ground,farWall} from './stair-layout.js';
-import {beds,hallBench,hallChair,kitchenChairs,chairWallOffset,width,bookcase,couch,openCouch,vacuum,deskCenters,deskTop,chairSeat,rack,onLivingRug,balcony,balconyCeiling,balconyBack,balconyFront,doors,walkDoors,doorJambWidth,doorLeaf,height,rooms,spawn,walls,woodDoorHandle} from './dimensions.js';
+import {beds,hallBench,hallChair,kitchenChairs,chairWallOffset,width,bookcase,couch,openCouch,vacuum,deskCenters,chairSeat,rack,onLivingRug,balcony,balconyCeiling,balconyBack,balconyFront,doors,walkDoors,doorJambWidth,doorLeaf,height,rooms,spawn,walls,woodDoorHandle} from './dimensions.js';
+import {desks,deskCenterX} from './desks.js';
 
 import {createGait} from './gait.js';
 
@@ -28,11 +29,13 @@ function furnitureFootprint({x,z,width,depth}){
 const maxJumpHeight=1.05;
 const furniture=[
  ...kitchenChairs,
- ...deskCenters.map((z,i)=>({id:"desk-"+i,x:1.297,z,width:.55,depth:1.20,top:deskTop,label:'На столе'})),
  ...deskCenters.map((z,i)=>({id:"chair-"+i,action:"Сесть в кресло",x:width/2-chairWallOffset,z:z+(i===0?.184:-.184),width:.50,depth:.50,top:chairSeat,label:'На кресле'})),
  hallChair,hallBench,couch,{...bookcase,top:1.86},{...vacuum,top:1.19},rack
 ];
 const platform=item=>({...wallFootprint(furnitureFootprint(item)),item});
+const platformsByDesk=Object.fromEntries(Object.entries(desks).map(([id,desk])=>[
+ id,deskCenters.map((z,i)=>platform({id:'desk-'+i,x:deskCenterX(desk),z,width:desk.depth,depth:desk.width,top:desk.height,label:'На столе'}))
+]));
 const platformsByBed=Object.fromEntries(Object.entries(beds).map(([id,bed])=>[
  id,[...furniture.filter(item=>item.top<=maxJumpHeight),bed].sort((a,b)=>b.top-a.top).map(platform)
 ]));
@@ -84,9 +87,12 @@ function doorColliders(door,angle){
 export function createWalkCollision({doors:doorStates,sofaOpen=false}={}){
  const extended=platform(openCouch);
  let bedId='original';
+ let deskPlatforms=platformsByDesk.original;
  let fixedFixtures=[],fixturePlatforms=[];
  function platformAt(x,z){
   let support=platformsByBed[bedId].find(platform=>touchesWall(x,z,platform))?.item;
+  const desk=deskPlatforms.find(platform=>touchesWall(x,z,platform))?.item;
+  if(desk&&desk.top>=(support?.top??0))support=desk;
   if(sofaOpen&&openCouch.top>=(support?.top??0)&&touchesWall(x,z,extended))support=openCouch;
   for(const fixture of fixturePlatforms){
    if(fixture.item.top>(support?.top??0)&&touchesWall(x,z,fixture))support=fixture.item;
@@ -117,6 +123,7 @@ export function createWalkCollision({doors:doorStates,sofaOpen=false}={}){
 
  return {
   setBed(id){bedId=id},
+  setDesk(id){deskPlatforms=platformsByDesk[id]},
   setFixtures(fixtures){
    fixedFixtures=[];
    fixturePlatforms=[];
@@ -146,7 +153,10 @@ export function createWalkCollision({doors:doorStates,sofaOpen=false}={}){
    sofaOpen=!sofaOpen;
    return true;
   },
-  platformFor(id){if(sofaOpen&&id===couch.id)return openCouch;return platformsByBed[bedId].find(({item})=>item.id===id)?.item},
+  platformFor(id){
+   if(sofaOpen&&id===couch.id)return openCouch;
+   return deskPlatforms.find(({item})=>item.id===id)?.item??platformsByBed[bedId].find(({item})=>item.id===id)?.item;
+  },
   canStand(x,z,feet=0,head=defaultEyeLevel+.10,elevation=0){
    const next=floorElevation(x,z,elevation);
    if(Math.abs(next-elevation)>.23||!fitsStairwell(x,z,elevation,radius))return false;

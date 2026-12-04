@@ -122,7 +122,10 @@ small{font-size:12px;color:var(--muted);display:block}
  <aside class="details">
   <section aria-labelledby="budget-title">
    <h2 id="budget-title">Предметы и смета</h2>
-   <ul id="budget-items" class="budget-items"><li id="budget-shelf" data-kind="shelf">
+   <ul id="budget-items" class="budget-items"><li id="budget-desk" data-kind="desk">
+    <label class="budget-kind" for="desk-choice">Стол</label>
+    <a></a><small></small><select id="desk-choice" disabled></select>
+   </li><li id="budget-shelf" data-kind="shelf">
     <label class="budget-kind" for="shelf-choice">Настенная полка</label>
     <a></a><small></small><select id="shelf-choice" disabled></select>
    </li><li id="budget-rug" data-kind="rug">
@@ -142,7 +145,7 @@ small{font-size:12px;color:var(--muted);display:block}
     <label class="budget-kind" for="mount-choice">Поворотный кронштейн</label>
     <a></a><small></small><select id="mount-choice" disabled></select>
    </li></ul>
-   <p class="budget-total"><span id="budget-total-label">Итого</span> <output id="budget-total" for="rug-choice shelf-choice bed-choice tv-choice" aria-live="polite"></output></p>
+   <p class="budget-total"><span id="budget-total-label">Итого</span> <output id="budget-total" for="desk-choice rug-choice shelf-choice bed-choice tv-choice" aria-live="polite"></output></p>
    <small>Цены на <time datetime="2026-12-04">4 декабря 2026</time>. Без доставки и монтажа.</small>
   </section>
   <section><h2>Монтаж телевизора</h2><p class="layout-note">До покупки замерьте расстояние от края полок до шкафа и проверьте открывание фасада. Попросите монтажника проверить основание стены и подобрать крепёж. Складывайте кронштейн перед тем, как пользоваться диваном.</p></section>

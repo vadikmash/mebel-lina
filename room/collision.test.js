@@ -3,6 +3,7 @@ import test from 'node:test';
 import {Box3,Group,Raycaster,Texture,Vector3} from 'three';
 import {OBB} from 'three/addons/math/OBB.js';
 import {balconyDoor,beds,bookcase,couch,spawn} from './dimensions.js';
+import {desks} from './desks.js';
 import {televisions,televisionPlacement} from './television.js';
 import {createWalkCollision,stepWalk} from './walk.js';
 import {kitchenClearance} from './kitchen-clearance.js';
@@ -92,14 +93,44 @@ test('both bed layouts leave a route past the rendered work chairs to the balcon
  collision.setFixtures(walkFixtures(root));
  for(const id of Object.keys(beds)){
   collision.setBed(id);
-  const walker={x:.49,z:3.26};
-  for(let i=0;i<148;i++)stepWalk(walker,0,-.02,0,collision);
-  assert(walker.z<.38,id);
-  for(let i=0;i<9;i++)stepWalk(walker,.02,0,0,collision);
-  assert(walker.x>balconyDoor.left+.30,id);
-  for(let i=0;i<40;i++)stepWalk(walker,0,-.02,0,collision);
-  assert(walker.z<-.40,id);
+  for(const deskId of Object.keys(desks)){
+   collision.setDesk(deskId);
+   const walker={x:.49,z:3.26};
+   for(let i=0;i<148;i++)stepWalk(walker,0,-.02,0,collision);
+   assert(walker.z<.38,`${id} / ${deskId}`);
+   for(let i=0;i<9;i++)stepWalk(walker,.02,0,0,collision);
+   assert(walker.x>balconyDoor.left+.30,`${id} / ${deskId}`);
+   for(let i=0;i<40;i++)stepWalk(walker,0,-.02,0,collision);
+   assert(walker.z<-.40,`${id} / ${deskId}`);
+  }
  }
+});
+
+test('switching desks updates both walking platforms to match the rendered worktops',async t=>{
+ const {deskModels}=await buildRoom(t);
+ const collision=createWalkCollision();
+ for(const [id,desk] of Object.entries(desks)){
+  collision.setDesk(id);
+  for(const model of deskModels.models[id].children){
+   const worktop=model.children[0];
+   const {min,max}=new Box3().setFromObject(worktop,true);
+   const platform=collision.platformFor(model.userData.furnitureId);
+   assert.equal(platform.top,desk.height,id);
+   assert(Math.abs(platform.top-max.y)<1e-6,id);
+   assert(Math.abs(platform.x-platform.width/2-min.x)<1e-6,id);
+   assert(Math.abs(platform.z-platform.depth/2-min.z)<1e-6,id);
+   assert.equal(collision.platformAt(platform.x,platform.z),platform,id);
+   assert(!collision.canStand(platform.x,platform.z),id);
+  }
+ }
+});
+
+test('Saga workstations have drawer units on opposite sides',async t=>{
+ const {deskModels}=await buildRoom(t);
+ const [left,right]=deskModels.models.saga.children;
+ const drawerOffset=desk=>desk.getObjectByName('Фасад ящика').position.x;
+ assert(drawerOffset(left)<0);
+ assert.equal(drawerOffset(left),-drawerOffset(right));
 });
 
 test('the turned TV blocks standing movement and allows crouching underneath',async t=>{
