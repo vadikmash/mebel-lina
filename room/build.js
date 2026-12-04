@@ -2,9 +2,11 @@ import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {dirname,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
+import {playableApartmentNumber} from './apartment-numbers.js';
 
 const output=resolve(process.argv[2]??'dist/index.html');
-const template=await readFile(new URL('./room-template.html',import.meta.url),'utf8');
+const template=(await readFile(new URL('./room-template.html',import.meta.url),'utf8'))
+  .replaceAll('{{apartmentNumber}}',String(playableApartmentNumber));
 const entry=/<script data-room-entry>[\s\S]*?<\/script>/;
 if(!entry.test(template))throw new Error('Room template is missing its entry script.');
 const result=await build({

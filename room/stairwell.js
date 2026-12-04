@@ -1,3 +1,4 @@
+import {apartmentsPerFloor,firstApartmentByEntrance,playableApartmentNumber} from './apartment-numbers.js';
 import {cladStreetBalcony,streetBalconyWidth,streetBalconyCenter} from './street-balcony.js';
 import {balconyFront,balconyBack,balconyWindow,balconyDoor,kitchenWindow} from './dimensions.js';
 import * as T from 'three';
@@ -7,10 +8,8 @@ import {doorLeaf} from './dimensions.js';
 
 export function makeStairwell(batch,section){
  const shell=new T.Group();
- // Keep the existing apartments, including 24 on floor two, at their original doors.
- const first=1+(section.number-1)*16;
- const fifthFloorFirst=1+sections.length*16+(section.number-1)*4;
- const floorStarts=[first,first+4,first+8,first+12,fifthFloorFirst];
+ const first=firstApartmentByEntrance[section.number-1];
+ const apartmentCount=levels.length*apartmentsPerFloor;
  const enamel=mat('Масляная краска','#96b4a4'),lime=mat('Побелка','#e5dfcb');
  const concrete=mat('Мозаичный бетон','#8c9193'),trim=mat('Окантовка ступеней','#ccc3af');
  concrete.map=texture(256,256,(ctx,w,h)=>{
@@ -105,7 +104,7 @@ export function makeStairwell(batch,section){
  for(const x of [leftEnd-.065,rightEnd+.065])block('Оштукатуренная стена',x,(top+ground)/2,
   (nearWall+farWall)/2,.25,top-ground,farWall-nearWall,lime);
  for(const [i,y] of levels.entries()){
-  const n=floorStarts[i];
+  const n=first+i*apartmentsPerFloor;
   landing(nearWall,landingEnd,y);
   landing(turnStart,farWall,y-storey/2);
   flight(true,y);
@@ -126,7 +125,7 @@ export function makeStairwell(batch,section){
   }
   if(y===0&&section.index===0){
    block('Перемычка',-4.905,y+2.40,nearWall-.05,.87,.60,.12,lime);
-   sign(shell,'24',-4.905,2.20,nearWall+.019,.14,.08);
+   sign(shell,String(playableApartmentNumber),-4.905,2.20,nearWall+.019,.14,.08);
   }else door(n+3,-4.905,nearWall+.026,y,0);
   door(n+2,axis-.62,nearWall+.026,y,0);
   door(n,leftEnd+.08,nearWall+.82,y,Math.PI/2);
@@ -275,12 +274,12 @@ export function makeStairwell(batch,section){
  for(const x of [-7.8,5.8])masonry(x,top+.98,farWall*.56,.78,1.57,.53);
  block('Козырёк',doorX,lintel+.18,farWall+.95,2.06,.14,1.78,concrete);
  sign(shell,'ПОДЪЕЗД '+section.number,doorX+.99,ground+1.77,farWall+.516,.47,.13);
- sign(shell,'КВ. '+first+'–'+(first+15)+', '+fifthFloorFirst+'–'+(fifthFloorFirst+3),doorX,lintel+.10,farWall+.515,.82,.12);
- for(let i=0;i<floorStarts.length*4;i++){
-  const z=turnStart+.25+(i%4)*.24,y=ground+1.63-Math.floor(i/4)*.245;
+ sign(shell,'КВ. '+first+'–'+(first+apartmentCount-1),doorX,lintel+.055,farWall+.515,.82,.095);
+ for(let i=0;i<apartmentCount;i++){
+  const z=turnStart+.25+(i%apartmentsPerFloor)*.24,y=ground+1.63-Math.floor(i/apartmentsPerFloor)*.245;
   block('Почтовый ящик',leftEnd+.14,y,z,.15,.235,.23,steel);
   block('Щель для писем',leftEnd+.217,y+.06,z,.009,.021,.18,iron);
-  sign(shell,String(floorStarts[Math.floor(i/4)]+i%4),leftEnd+.218,y-.035,z,.072,.037,Math.PI/2);
+  sign(shell,String(first+i),leftEnd+.218,y-.035,z,.072,.037,Math.PI/2);
  }
  shell.updateMatrixWorld(true);
  const display=batch(shell);

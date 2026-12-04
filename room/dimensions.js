@@ -1,3 +1,4 @@
+import {playableApartmentNumber} from './apartment-numbers.js';
 import {streetDoors,streetWallDepth} from './stair-layout.js';
 export const width=3.20;
 export const length=5.58;
@@ -17,6 +18,7 @@ const bathRight=-2.65;
 const bathCorner=[bathRight,3.54],bathShoulder=[-3.57,bathTop];
 const bathHinge=[-2.76,3.64],bathJamb=[-3.41,4.23];
 const livingEntry=3.72,nicheFront=4.68,nicheRight=-.92;
+const nicheLabel=playableApartmentNumber+'–5';
 export const closetFront=4.99;
 export const closetFaceThickness=.055;
 export const center={x:(hallLeft+balcony.right)/2,z:(length+balconyFront)/2};
@@ -74,7 +76,7 @@ export const rooms=[
   outline:[[kitchenLeft,bathBottom],[bathRight,bathBottom],bathCorner,bathShoulder,[kitchenLeft,bathTop]]},
  {id:'hall',name:'Коридор',area:'5,8',label:[-3.43,4.94],finish:'wood',
   outline:[[hallLeft,hallReturn],[kitchenLeft,hallReturn],[kitchenLeft,bathTop],bathShoulder,bathCorner,[bathRight,kitchenDoorZ],[left,kitchenDoorZ],[left,length],[entranceRight,length],entranceThreshold.b,entranceThreshold.a,[entranceLeft,length],[hallLeft,length]]},
- {id:'niche',name:'24–5',area:'0,5',label:[-1.26,5.17],finish:'wood',
+ {id:'niche',name:nicheLabel,area:'0,5',label:[-1.26,5.17],finish:'wood',
   outline:[[left,nicheFront],[nicheRight,nicheFront],[nicheRight,length],[left,length]]},
  {id:'closet',name:'Встроенный шкаф',label:[.36,5.27],finish:'wood',
   outline:[[nicheRight,closetFront],[right,closetFront],[right,length],[nicheRight,length]]},
@@ -118,8 +120,8 @@ wall('Перегородка санузла',[bathRight,bathBottom],bathCorner);
 wall('Скошенная стена санузла',bathCorner,bathHinge);
 wall('Скошенная стена санузла',bathJamb,bathShoulder);
 wall('Перегородка коридора',[kitchenLeft,bathTop],bathShoulder);
-wall('Стена шкафа 24–5',[left,nicheFront],[nicheRight,nicheFront]);
-wall('Стена шкафа 24–5',[nicheRight,nicheFront],[nicheRight,length]);
+wall('Стена шкафа '+nicheLabel,[left,nicheFront],[nicheRight,nicheFront]);
+wall('Стена шкафа '+nicheLabel,[nicheRight,nicheFront],[nicheRight,length]);
 wall('Фасад встроенного шкафа',[nicheRight,closetFront],[right,closetFront],{thickness:closetFaceThickness});
 
 export const doors=[
@@ -127,7 +129,7 @@ export const doors=[
  {id:'kitchen',glazed:true,leafThickness:.035,name:'Дверь кухни',a:[left-.05,kitchenDoorZ],b:[-2.57,kitchenDoorZ],head:2.06,angle:Math.PI*.41,targetOpening:true},
  {id:'bathroom',hingeOffset:.050,leafThickness:.035,name:'Дверь санузла',a:bathJamb,b:bathHinge,head:2.04,angle:Math.PI*.65,targetOpening:true,checkSweep:false},
  ...[[length,-1],[nicheFront,1]].map(([hinge,side],i)=>({
-  id:i?'closet-right':'closet',name:'Зеркальная дверца шкафа 24–5',mirrored:true,
+  id:i?'closet-right':'closet',name:'Зеркальная дверца шкафа '+nicheLabel,mirrored:true,
   a:[left,hinge],b:[left,(length+nicheFront)/2],hingeOffset:side*.036,hingeGap:.026,jamb:.006,head:2.08,angle:side*Math.PI*.45,closed:true
  }))
 ];

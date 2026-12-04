@@ -1,4 +1,4 @@
-// Plan coordinates in metres. Heights are relative to apartment 24 on floor two.
+// Plan coordinates in metres. Heights are relative to the playable apartment on floor two.
 export const streetWallDepth=.51;
 export const storey=2.70,ground=-1.5*storey,streetLift=ground+7.87;
 export const nearWall=5.78,landingEnd=7.36,risers=8,tread=.28;

@@ -4,7 +4,7 @@ import {doors,spawn} from './dimensions.js';
 import {createWalkCollision,stepWalk} from './walk.js';
 import {entryDoor,ground,storey,axis,farWall,levels,sections,leftWalk,rightWalk,rearWalk,laneZ,laneWidth,leftExit,rightExit,turnRadius,bayWidth,bayDepth,parkingPockets,yardCars} from './stair-layout.js';
 
-test('walk from apartment 24 to the street and return through both doors',()=>{
+test('walk from the playable apartment to the street and return through both doors',()=>{
  const collision=createWalkCollision(),p={...spawn};
  function walkTo(x,z){
   const count=Math.ceil(Math.hypot(x-p.x,z-p.z)/.025);

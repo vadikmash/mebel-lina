@@ -1,3 +1,4 @@
+import {playableApartmentNumber} from './apartment-numbers.js';
 import {peepholeView} from './peephole.js';
 import {makeStairwell} from './stairwell.js';
 import {sections,leftExit,rightExit,ground} from './stair-layout.js';
@@ -823,7 +824,7 @@ try{
    outlines?.removeFromParent();
    const data=await new GLTFExporter().parseAsync(exportRoot,{binary:true,maxTextureSize:1536});
    const url=URL.createObjectURL(new Blob([data],{type:'model/gltf-binary'}));
-   const link=document.createElement('a');link.href=url;link.download='kvartira-24.glb';link.click();
+   const link=document.createElement('a');link.href=url;link.download='kvartira-'+playableApartmentNumber+'.glb';link.click();
    setTimeout(()=>URL.revokeObjectURL(url),2000);
    message.textContent='Модель сохранена.';
   }catch(error){message.textContent='Экспорт не удался.';console.error(error)}

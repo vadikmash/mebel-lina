@@ -92,9 +92,16 @@ export function setupBudget(){
  const mountRow=document.getElementById('budget-mount');
  const totalLabel=document.getElementById('budget-total-label');
  const total=document.getElementById('budget-total');
- const storageKey='kvartira24-shopping';
+ const storageKey='mebel-lina.shopping';
  let saved;
- try{saved=JSON.parse(localStorage.getItem(storageKey))}catch{}
+ try{
+  let stored=localStorage.getItem(storageKey);
+  if(stored===null){
+   const legacyKeys=Object.keys(localStorage).filter(key=>/^kvartira\d{2}-shopping$/.test(key));
+   if(legacyKeys.length===1)stored=localStorage.getItem(legacyKeys[0]);
+  }
+  saved=JSON.parse(stored);
+ }catch{}
  let onSelect,onHighlight;
  const checks={};
  for(const [select,options] of [[rugSelect,rugs],[shelfSelect,shelves]]){

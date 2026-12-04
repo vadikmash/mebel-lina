@@ -3,6 +3,7 @@ import test from 'node:test';
 import {Box3,Group,Raycaster,Texture,Vector3} from 'three';
 import {OBB} from 'three/addons/math/OBB.js';
 import {balconyDoor,beds,bookcase,couch,spawn} from './dimensions.js';
+import {apartmentsPerFloor,firstApartmentByEntrance,playableApartmentNumber} from './apartment-numbers.js';
 import {desks} from './desks.js';
 import {racks,rackFootprint} from './racks.js';
 import {televisions,televisionPlacement} from './television.js';
@@ -14,9 +15,10 @@ const context=new Proxy({createRadialGradient:()=>({addColorStop(){}}),createIma
  get:(target,key)=>target[key]??(()=>{})
 });
 
-function mockCanvas(t){
+function mockCanvas(t,fillText=()=>{}){
  const original=globalThis.document;
- globalThis.document={createElement:()=>({getContext:()=>context})};
+ const drawingContext=Object.create(context,{fillText:{value:fillText}});
+ globalThis.document={createElement:()=>({getContext:()=>drawingContext})};
  t.after(()=>{globalThis.document=original});
 }
 
@@ -461,20 +463,18 @@ test('the exterior building ends below the apartment floor finish',async t=>{
  assert(hit&&hit.point.y<-.07,'Exterior geometry meets the parquet at '+hit?.point.y);
 });
 
-test('apartment 24 is the second door from the left when facing the landing',async t=>{
+test('the playable apartment is the second door from the left when facing the landing',async t=>{
  mockCanvas(t);
  const {makeStairwell}=await import('./stairwell.js');
- const {sections}=await import('./stair-layout.js');
+ const {sections,levels}=await import('./stair-layout.js');
  const {doors}=await import('./dimensions.js');
  const {display}=makeStairwell(shell=>shell,sections.find(section=>section.number===2));
  const entrance=doors.find(door=>door.id==='entrance');
- const positions=[{number:24,x:(entrance.a[0]+entrance.b[0])/2}];
- for(const number of [21,22,23]){
-  const frame=display.getObjectByName('Квартира '+number);
-  positions.push({number,x:frame.position.x});
- }
- positions.sort((a,b)=>b.x-a.x);
- assert.equal(positions[1].number,24);
+ const entranceX=(entrance.a[0]+entrance.b[0])/2;
+ const landingDoors=display.children.filter(node=>/^Квартира \d+$/.test(node.name)&&node.position.y===levels[1]);
+ const positions=[entranceX,...landingDoors.map(door=>door.position.x)].sort((a,b)=>b-a);
+ assert.equal(positions.length,apartmentsPerFloor);
+ assert.equal(positions[1],entranceX);
 });
 
 test('balconies start on floor two and use separate courtyard and street finishes',async t=>{
@@ -498,18 +498,29 @@ test('balconies start on floor two and use separate courtyard and street finishe
  }
 });
 
-test('all four fifth-floor landings have four numbered apartments and matching mailbox capacity',async t=>{
- mockCanvas(t);
+test('fictional apartment numbers agree across all landings, mailboxes and entrance signs',async t=>{
+ const labels=[];
+ mockCanvas(t,label=>labels.push(label));
  const {makeStairwell}=await import('./stairwell.js');
  const {sections,levels}=await import('./stair-layout.js');
- const numbers=new Set([24]); // The playable apartment has its own door model.
+ const apartmentCount=levels.length*apartmentsPerFloor;
+ const numbers=new Set();
  for(const section of sections){
+  labels.length=0;
   const {display}=makeStairwell(shell=>shell,section);
-  const doors=display.children.filter(node=>/^Квартира \d+$/.test(node.name));
-  const topDoors=doors.filter(node=>node.position.y===levels[4]);
-  assert.equal(topDoors.length,4);
-  assert.equal(display.getObjectsByProperty('name','Почтовый ящик').length,20);
-  for(const door of doors)numbers.add(Number(door.name.split(' ')[1]));
+  const first=firstApartmentByEntrance[section.number-1];
+  const expected=Array.from({length:apartmentCount},(_,i)=>first+i);
+  const numberedLabels=labels.filter(label=>/^\d{2,}$/.test(label)).map(Number).sort((a,b)=>a-b);
+  assert.deepEqual(numberedLabels,expected.flatMap(number=>[number,number]));
+  assert(labels.includes('КВ. '+first+'–'+expected.at(-1)));
+  assert.equal(display.getObjectsByProperty('name','Почтовый ящик').length,apartmentCount);
+  const topDoors=display.children.filter(node=>/^Квартира \d+$/.test(node.name)&&node.position.y===levels.at(-1));
+  assert.equal(topDoors.length,apartmentsPerFloor);
+  for(const number of expected){
+   assert(number>=100&&number<=999);
+   assert(!numbers.has(number));
+   numbers.add(number);
+  }
+  assert.equal(expected.includes(playableApartmentNumber),section.number===2);
  }
- assert.deepEqual([...numbers].sort((a,b)=>a-b),Array.from({length:80},(_,i)=>i+1));
 });
