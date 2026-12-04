@@ -322,6 +322,7 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
   }
   if(e.metaKey||e.altKey||(e.ctrlKey&&!crouchInputs.size))return;
   if(e.code==='Escape'){
+   if(e.repeat)return;
    clearKeys();
    if(isLocked())document.exitPointerLock();
    else onExit();

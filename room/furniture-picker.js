@@ -3,6 +3,7 @@ import {Raycaster,Vector2} from 'three';
 export function furniturePicker({canvas,world,camera,objects,budget,isWalking,onChange,onOpen,onClose}){
  const card=document.querySelector('#item-card');
  const menu=document.querySelector('#item-menu');
+ const current=menu.querySelector('#item-current');
  const choices=menu.querySelector('#item-options');
  const pointer=new Vector2(),center=new Vector2();
  const ray=new Raycaster(undefined,undefined,0,2.4);
@@ -12,7 +13,8 @@ export function furniturePicker({canvas,world,camera,objects,budget,isWalking,on
   for(const root of roots)kinds.set(root,kind);
  }
  let inside=false,hovered,opened,restoreLock=false,frame=0;
- let previewValue,anchor;
+ let previewValue,anchor,scrollFrame=0,lastScrollTime=0,scrollPointer;
+ const clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
  function describe(panel,kind){
   const item=budget.describe(kind);
   for(const [selector,text] of [['.item-kind',item.kind],['.item-name',item.name],['.item-detail',item.details]]){
@@ -44,6 +46,15 @@ export function furniturePicker({canvas,world,camera,objects,budget,isWalking,on
     card.querySelector('.item-shortcut').textContent=count>1?'ПКМ · Выбрать из '+count+' вариантов':'Единственный вариант';
    }
   }
+  if(kind){
+   const {clientWidth:w,clientHeight:h}=canvas;
+   const locked=document.pointerLockElement===canvas;
+   const x=(locked?0.5:(pointer.x+1)/2)*w;
+   const y=(locked?0.5:(1-pointer.y)/2)*h;
+   const side=(point,size,limit)=>clamp(point+14+size<=limit?point+14:point-size-14,4,limit-size-4);
+   card.style.left=side(x,card.offsetWidth,w)+'px';
+   card.style.top=side(y,card.offsetHeight,h)+'px';
+  }
   return kind;
  }
  function locate(event){
@@ -72,20 +83,53 @@ export function furniturePicker({canvas,world,camera,objects,budget,isWalking,on
  }
  function positionMenu(){
   if(!opened)return;
-  const bounds=canvas.getBoundingClientRect();
-  const x=anchor.x*bounds.width,y=anchor.y*bounds.height;
-  function fit(point,size,limit){
-   const after=point+10,before=point-size-10;
-   return Math.max(6,Math.min(after+size<=limit-6?after:before,limit-size-6));
-  }
-  menu.style.left=fit(x,menu.offsetWidth,bounds.width)+'px';
-  menu.style.top=fit(y,menu.offsetHeight,bounds.height)+'px';
+  const {x,y}=anchor;
+  const above=y>innerHeight/2;
+  menu.classList.toggle('above',above);
+  const inset=(menu.offsetWidth-current.offsetWidth)/2;
+  const half=current.offsetHeight/2+inset;
+  menu.style.maxHeight=Math.min(325,(above?y:innerHeight-y)+half)+'px';
+  menu.style.left=clamp(x-menu.offsetWidth/2,-inset,innerWidth-menu.offsetWidth+inset)+'px';
+  const top=above?y-menu.offsetHeight+half:y-half;
+  menu.style.top=clamp(top,-inset,innerHeight-menu.offsetHeight+inset)+'px';
  }
- new ResizeObserver(positionMenu).observe(canvas);
+ window.addEventListener('resize',positionMenu);
+
+ function stopScroll(){
+  cancelAnimationFrame(scrollFrame);
+  scrollFrame=lastScrollTime=0;
+ }
+ function speed(){
+  if(!scrollPointer||choices.scrollHeight<=choices.clientHeight)return 0;
+  const rect=choices.getBoundingClientRect();
+  const edge=Math.min(42,rect.height/3);
+  const y=scrollPointer.y-rect.top;
+  const depth=y<edge?(y-edge)/edge:y>rect.height-edge?(y-rect.height+edge)/edge:0;
+  return depth===0?0:Math.sign(depth)*(140+580*Math.min(1,Math.abs(depth))**1.4);
+ }
+ function scroll(time){
+  const velocity=speed();
+  const before=choices.scrollTop;
+  choices.scrollTop+=velocity*Math.min(40,time-(lastScrollTime||time-16))/1000;
+  if(before===choices.scrollTop){stopScroll();return}
+  lastScrollTime=time;
+  const button=document.elementFromPoint(scrollPointer.x,scrollPointer.y)?.closest('button');
+  if(choices.contains(button))preview(button.value);
+  scrollFrame=requestAnimationFrame(scroll);
+ }
+ choices.addEventListener('pointermove',event=>{
+  if(event.pointerType==='touch')return;
+  scrollPointer={x:event.clientX,y:event.clientY};
+  if(!speed())stopScroll();
+  else if(!scrollFrame)scrollFrame=requestAnimationFrame(scroll);
+ });
+ choices.addEventListener('pointerleave',stopScroll);
  function close(){
   if(!opened)return;
   preview(budget.selector(opened).value);
+  stopScroll();
   opened=hovered=undefined;
+  menu.hidePopover?.();
   menu.hidden=card.hidden=true;
   canvas.focus({preventScroll:true});
   onClose(restoreLock);
@@ -101,34 +145,43 @@ export function furniturePicker({canvas,world,camera,objects,budget,isWalking,on
   if(!select||select.options.length<2)return;
   opened=kind;
   restoreLock=document.pointerLockElement===canvas;
-  anchor=restoreLock?{x:.5,y:.5}:{x:(pointer.x+1)/2,y:(1-pointer.y)/2};
+  // Locked mouse events keep the client coordinates of the native cursor.
+  // Unlocking returns the cursor there, even when the reticle is elsewhere.
+  anchor={x:event.clientX,y:event.clientY};
   previewValue=select.value;
   onOpen();
   if(restoreLock)document.exitPointerLock();
   card.hidden=true;
-  menu.querySelector('.item-name').textContent=budget.describe(kind).kind;
+  menu.setAttribute('aria-label',budget.describe(kind).kind+' · варианты');
+  current.replaceChildren();
   choices.replaceChildren();
   for(const option of select.options){
    const button=document.createElement('button');
    button.textContent=option.textContent;
+   button.value=option.value;
    button.setAttribute('aria-pressed',String(option.selected));
    button.onpointerenter=()=>preview(option.value);
    button.onfocus=()=>preview(option.value);
    button.onclick=()=>{budget.choose(kind,option.value);close()};
-   choices.append(button);
+   (option.selected?current:choices).append(button);
   }
   menu.hidden=false;
+  menu.showPopover?.();
+  choices.scrollTop=0;
   positionMenu();
-  (choices.querySelector('[aria-pressed=true]')??menu.querySelector('button')).focus({preventScroll:true});
+  current.querySelector('button').focus({preventScroll:true});
   onChange();
  }
  canvas.addEventListener('pointerdown',event=>{if(event.button===2)open(event)});
  canvas.addEventListener('contextmenu',open);
  menu.addEventListener('contextmenu',event=>event.preventDefault());
  menu.querySelector('#item-close').onclick=close;
+ document.addEventListener('fullscreenchange',()=>{
+  if(opened&&!document.fullscreenElement){restoreLock=false;close()}
+ });
  document.addEventListener('keydown',event=>{
   if(!opened)return;
-  if(event.key==='Escape'){event.preventDefault();close()}
+  if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();if(!event.repeat)close();return}
   if(event.key==='Tab'){
    const buttons=menu.querySelectorAll('button');
    const first=buttons[0],last=buttons[buttons.length-1];

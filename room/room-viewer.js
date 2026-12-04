@@ -480,12 +480,23 @@ try{
  }
  fullscreen.onclick=toggleFullscreen;
  document.addEventListener('keydown',event=>{
+  if(event.key!=='Escape'||picker?.open||document.fullscreenElement!==viewport)return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if(!event.repeat)leaveFullscreen();
+ },true);
+ document.addEventListener('keydown',event=>{
   if(event.code!=='KeyF'||event.repeat||event.ctrlKey||event.metaKey||event.altKey||
      event.target?.closest?.('input:not([type=range]), textarea, select, [contenteditable=true]'))return;
   event.preventDefault();
   toggleFullscreen(event);
  });
  document.addEventListener('fullscreenchange',()=>{
+  if(document.fullscreenElement===viewport){
+   navigator.keyboard?.lock?.(['Escape']).catch(()=>{});
+  }else{
+   navigator.keyboard?.unlock?.();
+  }
   if(document.fullscreenElement!==viewport&&document.pointerLockElement===canvas){
    document.exitPointerLock();
   }
