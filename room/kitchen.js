@@ -305,7 +305,7 @@ export function furnishKitchen(root,roof){
   const w=b-a-.038,drop=head-sill-.085;
   box(blind,'Кассета',0,0,0,w+.012,.05,.043,white,.008);
   const fabric=group(blind,'Полотно');
-  const sheer=new T.MeshStandardMaterial({color:'#b8b8b4',transparent:true,opacity:.78,depthWrite:false});
+  const sheer=new T.MeshStandardMaterial({color:'#b8b8b4',transparent:true,opacity:.86,depthWrite:false});
   box(fabric,'Сетка',0,-drop/2,0,w,drop,.003,sheer);
   for(let i=0;i<12;i++)box(fabric,'Полоса',0,-drop*(i+.33)/12,.006,w,drop*.66/12,.003,stripe);
   const rail=box(blind,'Утяжелитель',0,-drop,.006,w,.018,.021,ivory);
