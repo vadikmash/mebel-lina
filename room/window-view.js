@@ -36,6 +36,8 @@ export function windowView(batch){
  ];
  const lawn=finish('#829472','#2e4544');
  box(lawn,0,-8.25,28,140,.4,92,street);
+ // Lower floors beneath the player's apartment occlude the rear walkway.
+ box(side,-1.85,-4,-3.15,7.8,7.98,6.1,street);
  addStreetLayout(street,box,finish);
 
  // Looking toward the Kupriyanova Street facade, with its yellow portal and glass bays.

@@ -94,8 +94,29 @@ export function courtyardResidents(exterior,finish){
  }
  const tan=finish('#c18b50','#836349'),cream=finish('#e1ceaa','#958a7d');
  const dogs=[dog(tan,boots,1.03),dog(denim,cream,.81)];
- function run(dog,t,angle,x,z,rx,rz,speed){
-  dog.root.position.set(x+rx*Math.sin(angle),-8.01,z+rz*Math.cos(angle));
+ // Each half follows the front pavement, rounds one end of the house
+ // and makes a U-turn on the rear path before retracing that side.
+ const route=new T.Path();
+ route.moveTo(0,5.25);
+ for(const side of [1,-1]){
+  const lane=side*.30;
+  const front=5.55-lane,back=-10+lane;
+  const returnFront=5.55+lane,returnBack=-10-lane;
+  route.lineTo(side*10,front);
+  route.quadraticCurveTo(side*11,front,side*11,front-1);
+  route.lineTo(side*11,back+1);
+  route.quadraticCurveTo(side*11,back,side*10,back);
+  route.lineTo(side,back);
+  route.absarc(side,-10,.30,side*Math.PI/2,side*Math.PI/2+Math.PI,false);
+  route.lineTo(side*10,returnBack);
+  route.quadraticCurveTo(side*11.6,returnBack,side*11.6,returnBack+1.6);
+  route.lineTo(side*11.6,returnFront-1.6);
+  route.quadraticCurveTo(side*11.6,returnFront,side*10,returnFront);
+  route.lineTo(0,returnFront);
+ }
+ const routeLength=route.getLength(),position=new T.Vector2(),ahead=new T.Vector2();
+ function run(dog,t,angle,x,y,z,rx,rz,speed){
+  dog.root.position.set(x+rx*Math.sin(angle),y,z+rz*Math.cos(angle));
   dog.root.rotation.y=Math.atan2(rz*Math.sin(angle)*speed,rx*Math.cos(angle)*speed);
   const stride=t*(speed>0?13:15);
   dog.body.position.y=.045*Math.abs(Math.sin(stride));
@@ -103,19 +124,16 @@ export function courtyardResidents(exterior,finish){
   for(const {leg,phase} of dog.legs)leg.rotation.z=phase*.64*Math.sin(stride);
  }
  return function update(t){
-  // Two straight sidewalk runs joined by semicircular turns.
-  const length=15,radius=.32,turn=Math.PI*radius;
-  const s=(t*.84+length/2)%(2*(length+turn));
-  const returning=s>=length+turn,section=returning?s-length-turn:s;
-  const angle=Math.max(0,(section-length)/radius),sign=returning?-1:1;
-  walker.position.set(sign*(-length/2+Math.min(section,length)+radius*Math.sin(angle)),
-   -7.87,5.55-sign*radius*Math.cos(angle));
-  walker.rotation.y=-(returning?Math.PI+angle:angle);
-  const step=Math.sin(t*5.2);
+  const distance=t*.48;
+  route.getPoint(distance%routeLength/routeLength,position);
+  route.getPoint((distance+.02)%routeLength/routeLength,ahead);
+  walker.position.set(position.x,-7.87,position.y);
+  walker.rotation.y=Math.atan2(position.y-ahead.y,ahead.x-position.x);
+  const step=Math.sin(t*3.1);
   hips[0].rotation.z=.31*step;
   hips[1].rotation.z=-.31*step;
-  person.rotation.x=.042*Math.sin(t*2.6);
-  run(dogs[0],t,t*.48-.32,-1,4.13,5.2,.22,.48);
-  run(dogs[1],t,-t*.58+.55,1,6.99,4.6,.24,-.58);
+  person.rotation.x=.042*Math.sin(t*1.55);
+  run(dogs[0],t,t*.48-.32,-1,-8.01,4.13,5.2,.22,.48);
+  run(dogs[1],t,-t*.58+.55,-.9,-7.85,22.55,5.8,.22,-.58);
  };
 }

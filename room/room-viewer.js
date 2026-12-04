@@ -275,7 +275,7 @@ try{
    renderer.shadowMap.needsUpdate=true;
   }
  }
- const courtyardBounds=new T.Box3(new T.Vector3(-9,-8.1,3),new T.Vector3(9,-6,7.5));
+ const courtyardBounds=new T.Box3(new T.Vector3(-13,-8.1,-12),new T.Vector3(13,-6,24));
  const walkFrustum=new T.Frustum(),projectionView=new T.Matrix4();
  let courtyardInView=false;
  function paint(){
