@@ -491,12 +491,25 @@ export function makeTelevision(redraw){
  root.visible=false;
  const mount=group(root,'Кронштейн'),panel=group(root,'Телевизор');
  const wrist=group(mount,'Поворотная головка');
- const plate=box(mount,'Настенная пластина',-.009,0,0,.018,.25,.13,metal,.004);
+ // Metres. ONKRON rail and wall dimensions follow the front/side drawings on
+ // page 2 of each linked manual. Unspecified hardware sections are approximations.
+ const profiles={
+  m7l:{wallW:.668,wallH:.226,railW:.879,railH:.420,crossGap:.215,fork:.065},
+  m6l:{wallW:.473,wallH:.390,railW:.644,railH:.420,crossGap:.248,fork:.1},
+  mb02:{wallW:.082,wallH:.165,spokes:true,fork:.052},
+  mb03:{wallW:.064,wallH:.258,spokes:true,fork:.077},
+  optima407:{wallW:.12,wallH:.22,spokes:true,fork:.034}
+ };
+ const wallBars=[-1,1].map(()=>box(mount,'Настенная планка',-.009,0,0,.018,.036,1,metal));
+ const wallEnds=[-1,1].map(()=>box(mount,'Боковина основания',-.009,0,0,.018,1,.026,metal));
+ const wallSpine=box(mount,'Основание шарнира',-.009,0,0,.018,1,1,metal);
  const railMaterial=mat('Анодированная сталь','#46494b',.48,.65);
  const rails=[-1,1].map(()=>box(wrist,'Вертикальная шина VESA',.004,0,0,.008,1,.032,railMaterial));
- const cross=box(wrist,'Поперечина',.016,0,0,.016,.085,1,metal);
- const pins=Array.from({length:3},()=>mesh(mount,'Ось шарнира',new T.CylinderGeometry(.017,.017,.106,20),railMaterial));
- const arms=[0,1].map(()=>box(mount,'Стальное плечо',0,0,0,1,.041,.025,metal));
+ const crosses=[-1,1].map(()=>box(wrist,'Поперечина',.016,0,0,.016,.035,1,metal));
+ const hub=box(wrist,'Монтажная пластина',.016,0,0,.018,.21,.15,metal);
+ const spokes=Array.from({length:4},()=>box(wrist,'Монтажный луч',.005,0,0,.009,1,.03,railMaterial));
+ const pins=Array.from({length:3},()=>mesh(mount,'Ось шарнира',new T.CylinderGeometry(.014,.014,1,20),railMaterial));
+ const arms=Array.from({length:3},()=>box(mount,'Стальное плечо',0,0,0,1,.04,.021,metal));
  const bolts=[-1,1].flatMap(()=>[-1,1].map(()=>box(wrist,'Винт VESA',.010,0,0,.005,.014,.014,railMaterial,.002)));
  const cabinets=new Map();
  let product,bracket,limits,progress=0,goal=0,frame=0,last;
@@ -518,10 +531,16 @@ export function makeTelevision(redraw){
   const normal=new T.Vector2(span.y,-span.x).normalize();
   const elbow=start.clone().lerp(end,.5).addScaledVector(normal,height);
   const joints=[start,elbow,end];
-  pins.forEach((pin,i)=>pin.position.set(joints[i].x,0,joints[i].y));
+  const fork=profiles[bracket.id].fork;
+  pins.forEach((pin,i)=>{
+   pin.position.set(joints[i].x,0,joints[i].y);
+   pin.scale.y=i===2?.055:2*(fork||.025)+.04;
+  });
   arms.forEach((arm,i)=>{
-   const a=joints[i],b=joints[i+1];
-   arm.position.set((a.x+b.x)/2,i===0?.025:-.025,(a.y+b.y)/2);
+   const segment=i===2?0:i;
+   const a=joints[segment],b=joints[segment+1];
+   arm.visible=i!==2||Boolean(fork);
+   arm.position.set((a.x+b.x)/2,fork?[fork,0,-fork][i]:i===0?.025:-.025,(a.y+b.y)/2);
    arm.scale.x=a.distanceTo(b);
    arm.rotation.y=Math.atan2(a.y-b.y,b.x-a.x);
   });
@@ -540,12 +559,45 @@ export function makeTelevision(redraw){
   }
   product=tv;bracket=m;mount.name=m.name;
   limits=motionLimits(tv,m,placement,bed);
-  const compact=m.id==='mb02';
-  plate.scale.set(1,compact?.78:1,compact?.72:m.id==='m6l'?2.1:1.55);
+  const shape=profiles[m.id];
+  wallSpine.scale.set(1,shape.wallH,shape.crossGap ? .050 : shape.wallW);
+  wallEnds.forEach((side,i)=>{
+   side.visible=m.id==='m7l';
+   side.scale.y=shape.wallH;
+   side.position.z=(i-.5)*(shape.wallW-.026);
+  });
+  wallBars.forEach((bar,i)=>{
+   bar.scale.z=shape.wallW;
+   bar.position.y=(i-.5)*(shape.wallH-.036);
+  });
   const [horizontal,vertical]=tv.vesa.split(' × ').map(mm=>Number(mm)/1000);
-  rails.forEach((rail,i)=>{rail.position.z=(i-.5)*horizontal;rail.scale.y=vertical+.048});
-  cross.scale.z=horizontal+.06;
-  bolts.forEach((bolt,i)=>{bolt.position.y=(i%2-.5)*vertical;bolt.position.z=(Math.floor(i/2)-.5)*horizontal});
+  rails.forEach((rail,i)=>{
+   rail.visible=!shape.spokes;
+   rail.position.z=(i-.5)*horizontal;
+   rail.scale.y=shape.railH||1;
+  });
+  crosses.forEach((bar,i)=>{
+   bar.visible=!shape.spokes;
+   bar.position.y=(i-.5)*(shape.crossGap||.15);
+   bar.scale.z=shape.railW||1;
+  });
+  hub.scale.set(1,shape.crossGap?(shape.crossGap+.035)/.21:1,shape.spokes?1.4:1);
+  // Compact VESA patterns bolt directly to the centre plate. On larger
+  // patterns four slotted adapters pivot from its corners.
+  const adapters=shape.spokes&&Math.max(horizontal,vertical)>.2;
+  bolts.forEach((bolt,i)=>{
+   const y=(i%2-.5)*vertical,z=(Math.floor(i/2)-.5)*horizontal;
+   bolt.position.set(.010,y,z);
+   const spoke=spokes[i];
+   spoke.visible=Boolean(adapters);
+   if(!adapters)return;
+   const baseY=Math.sign(y)*.085,baseZ=Math.sign(z)*.085;
+   const dy=y-baseY,dz=z-baseZ;
+   const length=.18,distance=Math.hypot(dy,dz);
+   spoke.position.set(.005,baseY+dy/distance*length/2,baseZ+dz/distance*length/2);
+   spoke.rotation.x=Math.atan2(dz,dy);
+   spoke.scale.y=length;
+  });
   root.visible=true;
   root.position.set(tvWallX,tvPreviewHeight,placement.z);
   goal=turned?1:0;

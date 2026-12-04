@@ -24,3 +24,11 @@ test('each TV has a supported mount and reachable bed-view pose for every shelf 
   }
  }
 });
+
+test('mount choices respect screen size and the orientation of rectangular VESA patterns',()=>{
+ const compatible=id=>mounts.filter(m=>supportsTV(m,televisions.find(tv=>tv.id===id))).map(m=>m.id);
+ assert.deepEqual(compatible('samsung-70'),['m7l','m6l']);
+ assert.deepEqual(compatible('l50mbaru'),['mb02','mb03']);
+ assert.equal(compatible('l55mbaru').length,5);
+ assert.ok(compatible('65e7s').includes('m6l'));
+});

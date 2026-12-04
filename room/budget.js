@@ -1,5 +1,5 @@
 import {beds} from './dimensions.js';
-import {televisions,mounts,supportsTV,motionLimits,televisionPlacement} from './television.js';
+import {televisions,mounts,incompatibility,supportsTV,motionLimits,televisionPlacement} from './television.js';
 import folkgreen from './folk-green.jpg';
 import naomi from './naomi.jpg';
 import dali from './dali.jpg';
@@ -182,12 +182,18 @@ export function setupBudget(){
  function update(){
   const index=rugSelect.selectedIndex,rug=rugs[index],shelf=shelves[shelfSelect.selectedIndex];
   const tv=televisions[tvSelect.selectedIndex];
-  for(const [i,option] of [...mountSelect.options].entries())option.disabled=!supportsTV(mounts[i],tv);
+  for(const [i,option] of [...mountSelect.options].entries()){
+   const m=mounts[i],reason=incompatibility(m,tv);
+   option.disabled=Boolean(reason);
+   option.textContent=m.name+' · '+money(m.price)+(reason?' · '+reason:'');
+  }
   if(!supportsTV(selectedMount(),tv))mountSelect.selectedIndex=mounts.findIndex(m=>supportsTV(m,tv));
   const mount=selectedMount();
+  const compatibleCount=mountSelect.querySelectorAll('option:enabled').length;
 
   mountRow.querySelector('a').replaceWith(link(mount.name,mount.url));
-  mountRow.querySelector('small').replaceChildren(money(mount.price)+' · до '+mount.load+' кг · наклон вниз до '+mount.down+'° · вылет до '+(mount.maxReach*100).toLocaleString('ru')+' см. ',link('Паспорт',mount.specs));
+  mountRow.querySelector('small').replaceChildren('Подходят '+compatibleCount+' из '+mounts.length+' · '+money(mount.price)+' · до '+mount.load+' кг · наклон вниз до '+mount.down+'° · от стены '+Math.round(mount.foldedReach*1000)+'–'+Math.round(mount.maxReach*1000)+' мм. ',link('Характеристики',mount.specs));
+  if(mount.reachNote)mountRow.querySelector('small').append(' '+mount.reachNote);
   const placement=televisionPlacement(tv,shelf.width,shelf.depth);
   const turned=tvTurn.getAttribute('aria-pressed')==='true';
   for(const [row,item] of [[rugRow,rug],[shelfRow,shelf],[tvRow,tv]]){

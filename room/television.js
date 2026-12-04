@@ -27,33 +27,43 @@ export const televisions=[
   url:'https://buytech.by/tv/lg/oled65c5rla',specs:'https://www.lg.com/ru/televisions/lg-oled65c5rla'}
 ];
 
+// VESA is horizontal × vertical. Some rectangular patterns work in only one orientation.
+const patterns=list=>list.split(' ').map(pair=>pair.replace('x',' × '));
+const weissgauffVesa=patterns('100x100 100x200 200x100 200x200 200x300 200x400 300x100 300x200 300x300 300x400 400x200 400x300 400x400');
+
 export const tvMount={
- id:'m7l',down:12,maxDiagonal:90,patterns:['200 × 200','200 × 300','200 × 400','300 × 200','400 × 200','400 × 300','400 × 400'],name:'ONKRON M7L · версия 42–90″',price:25861,load:65,foldedReach:.086,maxReach:1.086,ean:'4262392443537',
+ id:'m7l',down:12,minDiagonal:42,maxDiagonal:90,patterns:patterns('200x200 200x300 200x400 300x100 300x200 300x300 300x400 400x200 400x300 400x400 500x200 500x400 600x200 600x300 600x400 800x200 800x300 800x400'),name:'ONKRON M7L · версия 42–90″',price:25861,load:65,foldedReach:.086,maxReach:1.086,ean:'4262392443537',
  url:'https://ozon.by/product/onkron-kronshteyn-dlya-televizora-42-90-naklonno-povorotnyy-chernyy-m7l-147581182/?at=1iis1QEyGA5lU5Ua0FN6_QfDSTfKlbTe',
- specs:'https://onkron.com/data_sheet_new/files/M7L-B-uk.pdf#page=1'
+ specs:'https://onkron.com/manual/get.php?m=M7L-B&region=RU#page=2'
 };
 
 export const mounts=[tvMount,{
- id:'mb02',down:15,name:'Weissgauff WG-MB02-B',load:35,maxDiagonal:55,foldedReach:.070,maxReach:.450,price:4617,
- patterns:['100 × 200','200 × 200','200 × 300','200 × 400','400 × 300'],
+ id:'mb02',down:15,name:'Weissgauff WG-MB02-B',load:35,minDiagonal:26,maxDiagonal:55,foldedReach:.070,maxReach:.450,price:4617,
+ patterns:weissgauffVesa,reachNote:'На схеме продавца указан вылет 60–440 мм.',
  url:'https://ozon.by/product/6229379726/',
  specs:'https://www.weissgauff.ru/goods_186040/kronshtejn_naklonnopovorotnyj_dlya_televizora_2655_weissgauff_wgmb02b.html'
 },{
- id:'m6l',down:8,name:'ONKRON M6L',load:45,maxDiagonal:70,foldedReach:.054,maxReach:.500,price:28300,
- patterns:['200 × 200','300 × 200','300 × 300','400 × 300','400 × 400'],
+ id:'m6l',down:8,name:'ONKRON M6L · версия 54–500 мм',load:45.5,minDiagonal:40,maxDiagonal:75,foldedReach:.054,maxReach:.500,price:28300,
+ patterns:patterns('200x100 200x200 200x300 200x400 300x100 300x200 300x300 300x400 400x200 400x300 400x400 500x400 600x200 600x300 600x400'),
  url:'https://m-sell.by/wallmount/onkron/onkronm6l',
- specs:'https://uni.by/shop/w/Item/onkron_m6l_black_40%60-75%60_45kg/'
+ specs:'https://onkron.com/manual/get.php?m=M6L-W&region=RU#page=2'
 },{
- id:'mb03',name:'Weissgauff WG-MB03-B',down:8,load:35,maxDiagonal:65,foldedReach:.047,maxReach:.46,price:5998,
- patterns:['100 × 200','200 × 200','200 × 300','200 × 400','300 × 200','400 × 200','400 × 300','400 × 400'],
+ id:'mb03',name:'Weissgauff WG-MB03-B',down:8,load:35,minDiagonal:32,maxDiagonal:65,foldedReach:.047,maxReach:.46,price:5998,
+ patterns:weissgauffVesa,
  url:'https://ozon.by/product/6229381099/',specs:'https://www.weissgauff.ru/goods_186044/kronshtejn_naklonnopovorotnyj_dlya_televizora_3265_weissgauff_wgmb03b.html'
 },{
- id:'optima407',name:'Kromax OPTIMA-407',down:15,load:45,maxDiagonal:65,foldedReach:.055,maxReach:.47,price:14901,
- patterns:['200 × 200','300 × 200','400 × 200','400 × 300','400 × 400'],
+ id:'optima407',name:'Kromax OPTIMA-407',down:15,load:45,minDiagonal:22,maxDiagonal:65,foldedReach:.055,maxReach:.47,price:14901,
+ patterns:patterns('75x75 100x100 200x100 200x200 200x300 200x400 300x200 300x300 300x400 400x200 400x300 400x400'),
  url:'https://justmobile.by/wallmount/kromax/optima407gr',specs:'https://www.kromax.ru/produce/pan_tilt/4465/'
 }];
+export function incompatibility(m,tv){
+ if(tv.diagonal<m.minDiagonal||tv.diagonal>m.maxDiagonal)return 'для экранов '+m.minDiagonal+'–'+m.maxDiagonal+'″';
+ if(tv.weight>m.load)return 'нагрузка до '+m.load+' кг';
+ if(!m.patterns.includes(tv.vesa))return 'не подходит VESA '+tv.vesa+' мм';
+ return '';
+}
 export function supportsTV(m,tv){
- return tv.diagonal<=m.maxDiagonal&&tv.weight<=m.load&&m.patterns.includes(tv.vesa);
+ return !incompatibility(m,tv);
 }
 export function motionLimits(tv,m,placement,bed=beds.original){
  const reach=Math.min(.82,m.maxReach-.03);
