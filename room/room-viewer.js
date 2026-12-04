@@ -161,7 +161,8 @@ try{
  const interior=batch(model.root,new Set([...separate.map(key=>model[key]),...shelfGroups,...fixtureObjects,model.rug.group,model.sleeper.group,model.curtains.group,slot]));
  const rugDisplay=model.rug.group.clone();
  const television=makeTelevision(()=>{updateWalkFixtures();renderer.shadowMap.needsUpdate=true;actions.invalidateAim();paint()});
- const fixedFixtures=walkFixtures(model.root,[model.root],new Set([...shelfGroups,slot,model.sleeper.group]));
+ const movingFixtures=model.fixtureControls.filter(control=>control.movingFixture).map(control=>control.object);
+ const fixedFixtures=walkFixtures(model.root,[model.root],new Set([...movingFixtures,...shelfGroups,slot,model.sleeper.group]));
  world.add(interior,...fixtureObjects,rugDisplay,bedDisplay,television.root,model.sleeper.group,model.curtains.group,...Object.values(visual));
  const rugOutline=createRugOutline();
  rugOutline.raycast=()=>false; // The selection overlay is never a walking interaction target.
@@ -200,8 +201,11 @@ try{
  const doors={...saved.doors},curtains={};
  const collision=createWalkCollision({doors,sofaOpen:saved.sofaOpen===true});
  model.sleeper.setUnfolded(collision.sofaIsOpen());
+ function measureWalkFixtures(){
+  collision.setFixtures([...fixedFixtures,...walkFixtures(world,[...movingFixtures,...shelfDisplays,model.sleeper.group,television.root])]);
+ }
  function updateWalkFixtures(){
-  collision.setFixtures([...fixedFixtures,...walkFixtures(world,[...shelfDisplays,model.sleeper.group,television.root])]);
+  measureWalkFixtures();
   movement.refreshCollision();
  }
  const targets=new Map();
@@ -241,6 +245,15 @@ try{
    }
    active=!active;
    control.apply(active);
+   if(control.movingFixture){
+    measureWalkFixtures();
+    if(!movement.hasClearance()){
+     active=!active;
+     control.apply(active);
+     measureWalkFixtures();
+     return;
+    }
+   }
    if(control.sound==='tap')audio.setTap(control.object,active);
    if(button)button.textContent=label();
    actions.invalidateAim();

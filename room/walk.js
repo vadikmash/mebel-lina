@@ -297,7 +297,7 @@ export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>fa
    else if(opening&&!airborne){
     if(opening===blockedDoor)message='Отойдите от двери';
     else if(opening.prompt)message=opening.prompt();
-    else message=collision.isOpen(opening)?'E — закрыть дверь':'E — открыть дверь';
+    else message='E — '+(collision.isOpen(opening)?'закрыть ':'открыть ')+(opening.mirrored?'зеркальную дверцу':'дверь');
    }
    else if(sofaFrame&&!airborne)message=collision.sofaIsOpen()?'E — сложить диван':'E — разложить диван';
    else if(item&&!airborne){
@@ -564,6 +564,7 @@ export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>fa
    nextHint=0;
    if(running&&standingPose?.item.id==='bed'){savePose();resume()}
   },
+  hasClearance(){return !running||collision.canStand(position.x,position.z,feet,headHeight())},
   refreshCollision(){
    if(running&&!collision.canStand(position.x,position.z,feet,headHeight())){savePose();resume()}
   },

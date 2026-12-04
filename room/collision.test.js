@@ -156,3 +156,19 @@ test('the furnished entrance has a walking route around the open bathroom door',
   assert(Math.hypot(x-walker.x,z-walker.z)<.001,'Blocked on the way to '+[x,z]);
  }
 });
+
+test('both end cupboard mirrors face the entrance and swing clear of each other',async t=>{
+ const {doorModels}=await buildRoom(t);
+ const leaves=doorModels.filter(({door})=>door.mirrored);
+ assert.equal(leaves.length,2);
+ for(const {door,leaf,rotate} of leaves){
+  const face=leaf.getObjectByName('Зеркало шкафа');
+  const closed=face.getWorldPosition(new Vector3());
+  face.updateWorldMatrix(true,false);
+  assert(new Vector3(1,0,0).transformDirection(face.matrixWorld).x<-.99);
+  rotate(door.angle);
+  assert(face.getWorldPosition(new Vector3()).x<closed.x-.18);
+ }
+ const boxes=leaves.map(({leaf})=>new Box3().setFromObject(leaf,true));
+ assert(!boxes[0].intersectsBox(boxes[1]));
+});

@@ -77,9 +77,9 @@ function shelves(root,controls){
  const levels=[.06,.53,.80,1.095,1.40,1.71,2.02,2.35];
  for(const y of levels)walkFixture(box(unit,'Полка',0,y,0,w,.017,.33,ivory));
  const lid=group(root,'Откидная дверца тумбы',cx,.069,cz+.169);
- box(lid,'Фасад',0,.222,0,w-.016,.445,.018,ivory);
+ walkFixture(box(lid,'Фасад',0,.222,0,w-.016,.445,.018,ivory));
  curve(lid,'Скоба',[[-.063,.397,.013],[-.048,.391,.034],[.048,.391,.034],[.063,.397,.013]],.005,nickel);
- controls.push({object:lid,off:'Открыть обувную тумбу',on:'Закрыть обувную тумбу',apply(open){lid.rotation.x=open?1.00:0}});
+ controls.push({object:lid,movingFixture:true,off:'Открыть обувную тумбу',on:'Закрыть обувную тумбу',apply(open){lid.rotation.x=open?1.00:0}});
  const rose=mat('Пыльная роза','#b88086');
  for(const [x,y,m] of [[-.19,1.41,rose],[.055,1.41,ivory]]){
   box(unit,'Корзинка',x,y+.068,.019,.204,.132,.193,m,.01);
