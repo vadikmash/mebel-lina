@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {beds,chairWallOffset,bookcase,couch,sofaTravel,vacuum,deskCenters,deskTop,chairSeat,rack as rackBody,livingRug} from './dimensions.js';
-import {tvMount,tvWallX,tvPreviewAngle,tvPreviewReach,tvPreviewHeight} from './television.js';
+import {tvMount,motionLimits,tvWallX,tvPreviewHeight} from './television.js';
 const mat=(name,color,roughness=.74,metalness=0)=>new T.MeshStandardMaterial({name,color,roughness,metalness});
 const white=mat('Белый гладкий','#f7f4ed'), metal=mat('Чёрный металл','#272321',.43,.5);
 const brass=mat('Латунь','#af793f',.36,.62), ceramic=mat('Керамика','#cb9b7b');
@@ -442,38 +442,173 @@ export function makeBeds(root){
  return {slot,models};
 }
 
-export function makeTelevision(){
+// Approximate cabinet profiles. Dimensions and VESA spacing come from the catalog.
+const cabinetProfiles={
+ '65p6k':[.79,.67,.011,.015,'#353638'],
+ '55p6k':[.80,.65,.012,.014,'#353638'],
+ '50e7s':[.82,.64,.010,.014,'#383c40'],
+ '65e7s':[.84,.62,.010,.015,'#383c40'],
+ 'samsung-70':[.91,.73,.014,.010,'#333537'],
+ 'hisense-65':[.75,.69,.012,.019,'#505356'],
+ 'lg-65':[.68,.46,.005,.009,'#494b50'],
+ l43mbapru:[.77,.57,.010,.013,'#585856'],
+ l50mbaru:[.83,.64,.013,.018,'#323334'],
+ l55mbaru:[.85,.61,.013,.018,'#323334']
+};
+
+function televisionCabinet(tv){
+ const g=new T.Group();
+ g.name=tv.name;
+ const [backWidth,backHeight,thin,chin,color]=cabinetProfiles[tv.id];
+ const trim=mat('Рамка '+tv.name,color,.45,.28);
+ const back=mat('Задняя крышка','#27292b',.85);
+ const front=-tv.depth;
+ const backY=-(1-backHeight)*tv.height*.27;
+ walkFixture(box(g,'Панель с окантовкой',front+thin/2,0,0,thin,tv.height,tv.width,trim,.002));
+ walkFixture(box(g,'Кожух электроники',front/2+thin/2,backY,0,tv.depth-thin,tv.height*backHeight,tv.width*backWidth,back,.009));
+ box(g,'Стекло',front-.001,chin/2,0,.002,tv.height-chin-.006,tv.width-.009,mat('Экран','#11151b',.52),.0008);
+ const brand=tv.name.split(' ')[0];
+ const badge=texture(256,48,(c,w,h)=>{
+  c.fillStyle=color;c.fillRect(0,0,w,h);c.fillStyle='#cecfd0';c.font='bold 34px sans-serif';c.textAlign='center';c.fillText(brand,w/2,36);
+ });
+ const mark=mesh(g,'Маркировка '+brand,new T.PlaneGeometry(chin*3.7,chin*.72),new T.MeshStandardMaterial({map:badge}),front-.0015,-tv.height/2+chin*.48,brand==='Samsung'?tv.width*.39:0);
+ mark.rotation.y=-Math.PI/2;
+ const receiverZ=brand==='Samsung'?tv.width*.39:0;
+ box(g,'Приёмник пульта',front+.006,-tv.height/2+.001,receiverZ,.012,.007,brand==='Xiaomi'?.055:.025,back,.002);
+ if(tv.id==='hisense-65'){
+  const grille=mesh(g,'Задняя решётка сабвуфера',new T.CylinderGeometry(.065,.065,.003,32),trim,.001,backY+.06,-tv.width*.23);
+  grille.rotation.z=Math.PI/2;
+  for(let i=-4;i<=4;i++)box(g,'Прорезь динамика',.003,backY+.06+i*.010,-tv.width*.23,.001,.004,.088,back);
+ }
+ if(brand==='Samsung'){
+  for(let i=0;i<5;i++)box(g,'Канавка для кабеля',.001,backY-.10-i*.014,-tv.width*.22,.002,.003,tv.width*.33,trim);
+ }
+ const vent=mat('Отверстия вентиляции','#101112',.95);
+ for(let i=-9;i<=9;i++)
+  box(g,'Вентиляционная решётка',.0006,backY+tv.height*backHeight*.40,i*.022,.001,.025,.006,vent);
+ box(g,'Ниша разъёмов',.0008,backY-.015,tv.width*backWidth*.39,.002,.095,.044,vent,.001);
+ return g;
+}
+
+export function makeTelevision(redraw){
  const root=new T.Group();
  root.visible=false;
- const mount=group(root,tvMount.name);
- const panel=group(root,'Телевизор');
- const frame=mat('Графитовый корпус','#191a1c',.48);
- const glass=mat('Выключенный экран','#171c23',.20);
- walkFixture(box(mount,'Настенная пластина',-.016,0,0,.030,.24,.14,metal));
- const arms=[0,1].map(()=>walkFixture(box(mount,'Рычаг',0,0,0,1,.065,.037,metal)));
- const body=walkFixture(box(panel,'Корпус',0,0,0,1,1,1,frame));
- const screen=walkFixture(box(panel,'Экран',0,0,0,.002,1,1,glass));
- return {root,mount,panel,update(tv,placement,turned){
-  root.visible=placement.fits;
-  root.traverse(part=>{if(part.isMesh)part.layers.set(placement.fits?0:1)});
-  root.position.set(tvWallX,tvPreviewHeight,placement.z);
-  panel.name=tv.name;
-  panel.rotation.y=turned?-T.MathUtils.degToRad(tvPreviewAngle):0;
-  panel.position.x=-(turned?tvPreviewReach:tvMount.foldedReach);
-  body.position.x=-tv.depth/2;
-  body.scale.set(tv.depth,tv.height,tv.width);
-  screen.position.x=-tv.depth;
-  screen.scale.set(1,tv.height-.012,tv.width-.012);
-  const start=-.031,end=panel.position.x;
-  const mid=(start+end)/2;
-  const linkLength=(tvMount.maxReach+start)/2;
-  const elbow=-Math.sqrt(linkLength**2-((start-end)/2)**2);
-  for(const [index,arm] of arms.entries()){
-   const x=index===0?start:end;
-   arm.position.set((x+mid)/2,index===0?.025:-.025,elbow/2);
-   arm.rotation.y=Math.atan2(-elbow,mid-x);
-   arm.scale.x=linkLength+.025;
+ const mount=group(root,'Кронштейн'),panel=group(root,'Телевизор');
+ const wrist=group(mount,'Поворотная головка');
+ // Metres. ONKRON rail and wall dimensions follow the front/side drawings on
+ // page 2 of each linked manual. Unspecified hardware sections are approximations.
+ const profiles={
+  m7l:{wallW:.668,wallH:.226,railW:.879,railH:.420,crossGap:.215,fork:.065},
+  m6l:{wallW:.473,wallH:.390,railW:.644,railH:.420,crossGap:.248,fork:.1},
+  mb02:{wallW:.082,wallH:.165,spokes:true,fork:.052},
+  mb03:{wallW:.064,wallH:.258,spokes:true,fork:.077},
+  optima407:{wallW:.12,wallH:.22,spokes:true,fork:.034}
+ };
+ const wallBars=[-1,1].map(()=>box(mount,'Настенная планка',-.009,0,0,.018,.036,1,metal));
+ const wallEnds=[-1,1].map(()=>box(mount,'Боковина основания',-.009,0,0,.018,1,.026,metal));
+ const wallSpine=box(mount,'Основание шарнира',-.009,0,0,.018,1,1,metal);
+ const railMaterial=mat('Анодированная сталь','#46494b',.48,.65);
+ const rails=[-1,1].map(()=>box(wrist,'Вертикальная шина VESA',.004,0,0,.008,1,.032,railMaterial));
+ const crosses=[-1,1].map(()=>box(wrist,'Поперечина',.016,0,0,.016,.035,1,metal));
+ const hub=box(wrist,'Монтажная пластина',.016,0,0,.018,.21,.15,metal);
+ const spokes=Array.from({length:4},()=>box(wrist,'Монтажный луч',.005,0,0,.009,1,.03,railMaterial));
+ const pins=Array.from({length:3},()=>mesh(mount,'Ось шарнира',new T.CylinderGeometry(.014,.014,1,20),railMaterial));
+ const arms=Array.from({length:3},()=>box(mount,'Стальное плечо',0,0,0,1,.04,.021,metal));
+ const bolts=[-1,1].flatMap(()=>[-1,1].map(()=>box(wrist,'Винт VESA',.010,0,0,.005,.014,.014,railMaterial,.002)));
+ mount.traverse(part=>{if(part.isMesh)walkFixture(part)});
+ const cabinets=new Map();
+ let product,bracket,limits,progress=0,goal=0,frame=0,last;
+ function pose(){
+  const {reach,angle,tilt,parked}=limits;
+  const smooth=x=>x*x*(3-2*x);
+  const extension=smooth(Math.min(1,progress/.70));
+  const rotation=smooth(Math.max(0,(progress-.65)/.35))*angle*Math.PI/180;
+  const distance=parked+(reach-parked)*extension;
+  panel.rotation.y=wrist.rotation.y=-rotation;
+  panel.rotation.z=wrist.rotation.z=smooth(Math.max(0,(progress-.65)/.35))*tilt*Math.PI/180;
+  panel.position.x=wrist.position.x=-distance;
+  const standOff=bracket.foldedReach<=.055?.028:.038;
+  const start=new T.Vector2(-.018,0);
+  const end=new T.Vector2(-distance+standOff*Math.cos(rotation),standOff*Math.sin(rotation));
+  const span=end.clone().sub(start);
+  const length=(bracket.maxReach+start.x-standOff)/2;
+  const height=Math.sqrt(Math.max(0,length**2-span.lengthSq()/4));
+  const normal=new T.Vector2(span.y,-span.x).normalize();
+  const elbow=start.clone().lerp(end,.5).addScaledVector(normal,height);
+  const joints=[start,elbow,end];
+  const fork=profiles[bracket.id].fork;
+  pins.forEach((pin,i)=>{
+   pin.position.set(joints[i].x,0,joints[i].y);
+   pin.scale.y=i===2?.055:2*(fork||.025)+.04;
+  });
+  arms.forEach((arm,i)=>{
+   const segment=i===2?0:i;
+   const a=joints[segment],b=joints[segment+1];
+   arm.visible=i!==2||Boolean(fork);
+   arm.position.set((a.x+b.x)/2,fork?[fork,0,-fork][i]:i===0?.025:-.025,(a.y+b.y)/2);
+   arm.scale.x=a.distanceTo(b);
+   arm.rotation.y=Math.atan2(a.y-b.y,b.x-a.x);
+  });
+ }
+ function animate(now){
+  const step=Math.min((now-last)/1250,.1);
+  last=now;
+  progress+=Math.sign(goal-progress)*Math.min(step,Math.abs(goal-progress));
+  pose();redraw();
+  frame=progress===goal?0:requestAnimationFrame(animate);
+ }
+ return {root,mount,panel,update(tv,placement,turned,m=tvMount,bed){
+  if(tv!==product){
+   if(!cabinets.has(tv))cabinets.set(tv,televisionCabinet(tv));
+   panel.clear();panel.add(cabinets.get(tv));panel.name=tv.name;
   }
+  product=tv;bracket=m;mount.name=m.name;
+  limits=motionLimits(tv,m,placement,bed);
+  const shape=profiles[m.id];
+  wallSpine.scale.set(1,shape.wallH,shape.crossGap ? .050 : shape.wallW);
+  wallEnds.forEach((side,i)=>{
+   side.visible=m.id==='m7l';
+   side.scale.y=shape.wallH;
+   side.position.z=(i-.5)*(shape.wallW-.026);
+  });
+  wallBars.forEach((bar,i)=>{
+   bar.scale.z=shape.wallW;
+   bar.position.y=(i-.5)*(shape.wallH-.036);
+  });
+  const [horizontal,vertical]=tv.vesa.split(' × ').map(mm=>Number(mm)/1000);
+  rails.forEach((rail,i)=>{
+   rail.visible=!shape.spokes;
+   rail.position.z=(i-.5)*horizontal;
+   rail.scale.y=shape.railH||1;
+  });
+  crosses.forEach((bar,i)=>{
+   bar.visible=!shape.spokes;
+   bar.position.y=(i-.5)*(shape.crossGap||.15);
+   bar.scale.z=shape.railW||1;
+  });
+  hub.scale.set(1,shape.crossGap?(shape.crossGap+.035)/.21:1,shape.spokes?1.4:1);
+  // Compact VESA patterns bolt directly to the centre plate. On larger
+  // patterns four slotted adapters pivot from its corners.
+  const adapters=shape.spokes&&Math.max(horizontal,vertical)>.2;
+  bolts.forEach((bolt,i)=>{
+   const y=(i%2-.5)*vertical,z=(Math.floor(i/2)-.5)*horizontal;
+   bolt.position.set(.010,y,z);
+   const spoke=spokes[i];
+   spoke.visible=Boolean(adapters);
+   if(!adapters)return;
+   const baseY=Math.sign(y)*.085,baseZ=Math.sign(z)*.085;
+   const dy=y-baseY,dz=z-baseZ;
+   const length=.18,distance=Math.hypot(dy,dz);
+   spoke.position.set(.005,baseY+dy/distance*length/2,baseZ+dz/distance*length/2);
+   spoke.rotation.x=Math.atan2(dz,dy);
+   spoke.scale.y=length;
+  });
+  root.visible=placement.fits!==false;
+  root.position.set(tvWallX,tvPreviewHeight,placement.z);
+  goal=turned?1:0;
+  if(!redraw||matchMedia('(prefers-reduced-motion: reduce)').matches)progress=goal;
+  pose();
+  if(progress!==goal&&!frame){last=performance.now();frame=requestAnimationFrame(animate)}
  }};
 }
 

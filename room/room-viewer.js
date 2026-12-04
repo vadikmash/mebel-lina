@@ -16,7 +16,7 @@ import {rugs,setupBudget} from './budget.js';
 import {furniturePicker} from './furniture-picker.js';
 import {roomModel} from './room.js';
 import {makeTelevision} from './furniture.js';
-import {center,livingRug,onLivingRug,rooms} from './dimensions.js';
+import {beds,center,livingRug,onLivingRug,rooms} from './dimensions.js';
 import {createDoorDisplay,doorwayTarget,openingTarget} from './interaction.js';
 import {walkFixtures} from './walk-fixtures.js';
 import {createWalkCollision,walkingControls} from './walk.js';
@@ -160,7 +160,7 @@ try{
  const fixtureObjects=model.fixtureControls.map(control=>control.object);
  const interior=batch(model.root,new Set([...separate.map(key=>model[key]),...shelfGroups,...fixtureObjects,model.rug.group,model.sleeper.group,model.curtains.group,slot]));
  const rugDisplay=model.rug.group.clone();
- const television=makeTelevision();
+ const television=makeTelevision(()=>{updateWalkFixtures();renderer.shadowMap.needsUpdate=true;actions.invalidateAim();paint()});
  const fixedFixtures=walkFixtures(model.root,[model.root],new Set([...shelfGroups,slot,model.sleeper.group]));
  world.add(interior,...fixtureObjects,rugDisplay,bedDisplay,television.root,model.sleeper.group,model.curtains.group,...Object.values(visual));
  const rugOutline=createRugOutline();
@@ -701,7 +701,7 @@ try{
  mode.setAttribute('aria-pressed',String(evening));
  setGlazing(saved.glazingOpen===true);
  resize();
- const budget=connectBudget(({rug,rugIndex,shelf,bedId,tv,placement,turned,preview})=>{
+ const budget=connectBudget(({rug,rugIndex,shelf,bedId,tv,mount,placement,turned,preview})=>{
   selectedRug=rug;
   const {group,surface,edge}=model.rug;
   group.name='Ковёр '+rug.name;
@@ -735,7 +735,8 @@ try{
    bedDisplay.clear();
    bedDisplay.add(bedDisplays[bedId]);
   }
-  television.update(tv,placement,turned);
+  television.update(tv,placement,turned,mount,beds[bedId]);
+  registerTarget(television.panel,televisionAction);
   renderer.shadowMap.needsUpdate=true;
   actions.invalidateAim();
   if(!preview&&committedBed!==bedId){
