@@ -10,6 +10,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import bookSpinesUrl from './book-spines.jpg';
 import tapestryUrl from './tapestry.jpg';
 import {rugs,setupBudget} from './budget.js';
+import {furniturePicker} from './furniture-picker.js';
 import {roomModel} from './room.js';
 import {center,livingRug,onLivingRug,rooms} from './dimensions.js';
 import {createDoorDisplay,doorwayTarget,openingTarget} from './interaction.js';
@@ -152,9 +153,9 @@ try{
   bed:[bedDisplay]
  };
  for(const display of shelfDisplays)display.children[0].material=shelfMaterial;
- let highlightedKind,outline;
+ let listKind,outline,picker;
  function highlightPurchase(kind){
-  highlightedKind=kind;
+  listKind=kind;
   paint();
  }
  let selectedRug=rugs[0];
@@ -250,6 +251,13 @@ try{
    walkCamera.rotateZ(walkPose.rotation.z);
   }
   const activeCamera=view==='walk'?walkCamera:view==='plan'?ortho:camera;
+  let sceneKind;
+  if(view==='walk'&&picker){
+   walkCamera.updateMatrixWorld();
+   world.updateMatrixWorld(true);
+   sceneKind=picker.refresh();
+  }
+  const highlightedKind=sceneKind??listKind;
   rugOutline.visible=highlightedKind==='rug';
   if(rugOutline.visible){
    for(const line of rugOutline.children)line.material.depthTest=view==='walk';
@@ -307,7 +315,7 @@ try{
   onLockChange(locked){
    const wasLocked=viewport.classList.contains('is-locked');
    viewport.classList.toggle('is-locked',locked);
-   if(wasLocked&&!locked)leaveFullscreen();
+   if(wasLocked&&!locked&&!picker?.open)leaveFullscreen();
   }
  });
  function fitOverview(){
@@ -362,6 +370,7 @@ try{
   const previous=view;
   if(previous==='walk')movement.stop();
   view=next;
+  if(view!=='walk')picker?.refresh();
   feedback.textContent='';
   orbit.enabled=view==='overview';
   viewport.classList.toggle('is-walking',view==='walk');
@@ -502,7 +511,7 @@ try{
  new ResizeObserver(resize).observe(viewport);
  renderer.shadowMap.needsUpdate=true;
  resize();setView('overview');
- setupBudget(({rug,rugIndex,shelf,bedId})=>{
+ const budget=setupBudget(({rug,rugIndex,shelf,bedId})=>{
   selectedRug=rug;
   const {group,surface,edge}=model.rug;
   group.name='Ковёр '+rug.name;
@@ -539,6 +548,10 @@ try{
   actions.invalidateAim();
   if(bedChanged)movement.selectBed(bedId);
  },highlightPurchase);
+ picker=furniturePicker({canvas,world,camera:walkCamera,objects:{...purchaseObjects,rug:[rugDisplay]},budget,
+  isWalking:()=>view==='walk',onChange:paint,onOpen:()=>movement.pause(true),
+  onClose(restoreLock){movement.pause(false);if(restoreLock)movement.capture()}
+ });
 }catch(error){status.hidden=false;status.textContent='Для просмотра квартиры нужен браузер с WebGL.';console.error(error)}
 }
 initialize();

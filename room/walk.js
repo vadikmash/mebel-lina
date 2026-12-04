@@ -113,6 +113,7 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
  const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
  const position={x:spawn.x,z:spawn.z};
  let yaw=0,pitch=0,running=false,drag=null,frame=0,last=null;
+ let paused=false;
  let nextHint=0,blockedDoor=null;
  let eyeLevel=defaultEyeLevel,crouchOffset=0,crouched=false;
  const crouchInputs=new Set();
@@ -168,6 +169,7 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
  }
  function tick(time){
   if(!running)return;
+  if(paused){last=null;frame=requestAnimationFrame(tick);return}
   const elapsed=last===null?0:Math.min((time-last)/1000,.5);
   last=time;
   if(time>=nextHint){
@@ -305,7 +307,7 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
  }
  function clearKeys(){activeKeys.clear();heldTouch.clear();crouchInputs.clear();syncCrouch()}
  function requestLock(){
-  if(!running||isLocked()||!canvas.requestPointerLock)return;
+  if(!running||paused||isLocked()||!canvas.requestPointerLock)return;
   try{
    const result=canvas.requestPointerLock();
    if(result?.catch)result.catch(()=>{});
@@ -353,7 +355,7 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
   if(!locked){clearKeys();drag=null;}
   onLockChange(locked);
  });
- document.addEventListener('mousemove',e=>{if(running&&isLocked())changeLook(e.movementX,e.movementY)});
+ document.addEventListener('mousemove',e=>{if(running&&!paused&&isLocked())changeLook(e.movementX,e.movementY)});
  canvas.addEventListener('pointerdown',e=>{
   if(!running||isLocked()||e.button!==0)return;
   dragged=false;
@@ -403,6 +405,7 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
   place,
   interact,
   holdCrouch,
+  pause(value){paused=value;clearKeys();drag=null;last=null},
   capture:requestLock,
   setEyeLevel(next){
    eyeLevel=next;

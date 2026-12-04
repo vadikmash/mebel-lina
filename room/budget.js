@@ -155,4 +155,27 @@ export function setupBudget(onSelect,onHighlight){
   highlight();
  }
  update();
+ const selectors={rug:rugSelect,shelf:shelfSelect,bed:bedSelect};
+ return {
+  describe(kind){
+   const select=selectors[kind];
+   if(kind==='rug'){
+    const rug=rugs[select.selectedIndex];
+    return {kind:'Ковёр',name:rug.name,details:rugSize(rug)+' · '+money(rug.price),note:rug.description};
+   }
+   if(kind==='shelf'){
+    const shelf=shelves[select.selectedIndex];
+    return {kind:'Настенная полка',name:shelf.name,details:[shelf.width,shelf.depth,shelf.height].join(' × ')+' см · '+money(shelf.price),note:'Выбор применяется ко всем четырём полкам.'};
+   }
+   if(kind==='bed')return {kind:'Кровать',name:beds[select.value].name,details:bedRow.querySelector('small').textContent};
+   const item=furniture.find(item=>item.id===kind);
+   const size=kind==='desk'?'120 × 55 × 78':'70,8 × 28 × 174,6';
+   return {kind:item.kind,name:item.name,details:size+' см · '+money(item.price)};
+  },
+  selector:kind=>selectors[kind],
+  choose(kind,value){
+   selectors[kind].value=value;
+   update();
+  }
+ };
 }
