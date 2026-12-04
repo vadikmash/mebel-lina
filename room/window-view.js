@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {texture} from './furniture.js';
+import {courtyardResidents} from './courtyard.js';
 import {addStreetLayout} from './street.js';
 
 export function windowView(batch){
@@ -92,6 +93,16 @@ export function windowView(batch){
  const trunk=finish('#6b6253','#3d3b3c');
  const leaves=[finish('#6c8958','#344a47'),finish('#879b63','#3c5350'),finish('#59734e','#293e40')];
  const crown=new T.IcosahedronGeometry(1,1);
+ for(const [x,z,size] of [[-8,2.4,.84],[-4.8,7.00,.60],[-1.8,3.05,.74],[2.5,3.15,.55],[6.8,6.95,.71],[10,2.6,.69]]){
+  for(const [i,offset] of [-.62,0,.54].entries()){
+   const foliage=new T.Mesh(crown,leaves[i]);
+   foliage.position.set(x+offset*size,-8.01+size*.31,z+.1*i);
+   foliage.scale.set(size*.64,size*(i===1?.71:.48),size*.55);
+   foliage.rotation.y=x+i;
+   street.add(foliage);
+  }
+ }
+
  for(const [x,z,height] of [[-13,19,4.9],[12,21,5.5],[17,28,5.7],[-18,23,5.4],[-22,26,6.1],[20,35,6.1]]){
   box(trunk,x,-8+height*.3,z,.29,height*.6,.29,street);
   for(let lobe=0;lobe<3;lobe++){
@@ -184,6 +195,7 @@ export function windowView(batch){
 
  return {
   scene:exterior,
+  update:courtyardResidents(exterior,finish),
   setLighting(evening){
    for(const {material,night,day} of palettes)material.color.set(evening?night:day);
    skyMaterial.uniforms.horizon.value.set(evening?'#526789':'#d0e3ef');

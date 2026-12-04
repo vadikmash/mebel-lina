@@ -275,6 +275,9 @@ try{
    renderer.shadowMap.needsUpdate=true;
   }
  }
+ const courtyardBounds=new T.Box3(new T.Vector3(-9,-8.1,3),new T.Vector3(9,-6,7.5));
+ const walkFrustum=new T.Frustum(),projectionView=new T.Matrix4();
+ let courtyardInView=false;
  function paint(){
   setVisibility();
   if(view==='walk'){
@@ -282,6 +285,10 @@ try{
    walkDirection.set(0,0,-1).applyQuaternion(walkPose.quaternion);walkDirection.z*=-1;
    walkCamera.lookAt(walkDirection.add(walkCamera.position));
    walkCamera.rotateZ(walkPose.rotation.z);
+   walkCamera.updateMatrixWorld();
+   walkFrustum.setFromProjectionMatrix(projectionView.multiplyMatrices(walkCamera.projectionMatrix,walkCamera.matrixWorldInverse));
+   courtyardInView=walkFrustum.intersectsBox(courtyardBounds);
+   if(courtyardInView)outside.update(performance.now()/1000);
   }
   const activeCamera=view==='walk'?walkCamera:view==='plan'?ortho:camera;
   let sceneKind;
@@ -320,7 +327,7 @@ try{
   paint();
  },audio.playPile,targets,proxies);
  const movement=walkingControls({
-  canvas,camera:walkPose,paint,audio,collision,
+  canvas,camera:walkPose,paint,audio,collision,ambientVisible:()=>courtyardInView,
   isOnRug:position=>onLivingRug(position,selectedRug.width/100,selectedRug.length/100),
   onCrouchChange(crouched){
    crouchButton.setAttribute('aria-pressed',String(crouched));
