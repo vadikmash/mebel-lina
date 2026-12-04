@@ -1,5 +1,5 @@
 import {sharedFloor,fitsStairwell,floorElevation,streetDoors,ground,farWall} from './stair-layout.js';
-import {beds,kitchenChairs,chairWallOffset,width,bookcase,couch,openCouch,vacuum,deskCenters,deskTop,chairSeat,rack,onLivingRug,balcony,balconyCeiling,balconyDepth,doors,walkDoors,doorJambWidth,doorLeaf,height,rooms,spawn,walls,woodDoorHandle} from './dimensions.js';
+import {beds,hallBench,hallChair,kitchenChairs,chairWallOffset,width,bookcase,couch,openCouch,vacuum,deskCenters,deskTop,chairSeat,rack,onLivingRug,balcony,balconyCeiling,balconyDepth,doors,walkDoors,doorJambWidth,doorLeaf,height,rooms,spawn,walls,woodDoorHandle} from './dimensions.js';
 
 import {createGait} from './gait.js';
 
@@ -30,7 +30,7 @@ const furniture=[
  ...kitchenChairs,
  ...deskCenters.map((z,i)=>({id:"desk-"+i,x:1.297,z,width:.55,depth:1.20,top:deskTop,label:'На столе'})),
  ...deskCenters.map((z,i)=>({id:"chair-"+i,action:"Сесть в кресло",x:width/2-chairWallOffset,z:z+(i===0?.184:-.184),width:.50,depth:.50,top:chairSeat,label:'На кресле'})),
- couch,{...bookcase,top:1.86},{...vacuum,top:1.19},rack
+ hallChair,hallBench,couch,{...bookcase,top:1.86},{...vacuum,top:1.19},rack
 ];
 const platform=item=>({...wallFootprint(furnitureFootprint(item)),item});
 const platformsByBed=Object.fromEntries(Object.entries(beds).map(([id,bed])=>[
@@ -39,7 +39,7 @@ const platformsByBed=Object.fromEntries(Object.entries(beds).map(([id,bed])=>[
 const bedHeads=Object.fromEntries(Object.entries(beds).map(([id,bed])=>[
  id,wallFootprint(furnitureFootprint({...bed,z:bed.z-(bed.depth-bed.headDepth)/2,depth:bed.headDepth}))
 ]));
-const jambs=doors.flatMap(({a,b,thickness=.10})=>{
+const jambs=doors.filter(door=>!door.mirrored).flatMap(({a,b,thickness=.10})=>{
  const span=Math.hypot(b[0]-a[0],b[1]-a[1]);
  const dx=(b[0]-a[0])/span*doorJambWidth/2,dz=(b[1]-a[1])/span*doorJambWidth/2;
  return [a,b].map(([x,z])=>({a:[x-dx,z-dz],b:[x+dx,z+dz],thickness}));
@@ -71,9 +71,11 @@ function doorColliders(door,angle){
  const [a,b]=doorLeaf({...door,angle});
  const parts=[wallFootprint({a,b,thickness:door.leafThickness??.035})];
  if(doors.includes(door)){
-  const {position,width,depth}=door.handle??woodDoorHandle;
+  const {position,width,depth}=door.mirrored?{position:.87,width:.012,depth:.041}:woodDoorHandle;
+  // The cupboard pull projects only from the mirrored side of the leaf.
+  const offset=door.mirrored?Math.sign(door.b[1]-door.a[1])*.041:0;
   const span=parts[0].span;
-  const point=distance=>[a[0]+(b[0]-a[0])*distance,a[1]+(b[1]-a[1])*distance];
+  const point=distance=>[a[0]+(b[0]-a[0])*distance-parts[0].uz*offset,a[1]+(b[1]-a[1])*distance+parts[0].ux*offset];
   parts.push(wallFootprint({a:point(position-width/(2*span)),b:point(position+width/(2*span)),thickness:depth}));
  }
  return parts;
@@ -309,7 +311,7 @@ export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>fa
    else if(opening&&!airborne){
     if((opening.door??opening)===blockedDoor)message='Отойдите от двери';
     else if(opening.prompt)message=opening.prompt();
-    else message=collision.isOpen(opening)?'E — закрыть дверь':'E — открыть дверь';
+    else message='E — '+(collision.isOpen(opening)?'закрыть ':'открыть ')+(opening.mirrored?'зеркальную дверцу':'дверь');
    }
    else if(sofaFrame&&!airborne)message=collision.sofaIsOpen()?'E — сложить диван':'E — разложить диван';
    else if(item&&!airborne){
@@ -388,12 +390,12 @@ export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>fa
  }
  function headHeight(){return Math.min(cameraHeight()+.10,ceiling)}
  function jump(){
-  if(!running||standingPose||crouched)return;
+  if(!running||paused||standingPose||crouched)return;
   audio.enable();
   if(gait.jump())airborne=true;
  }
  function place(){
-  if(!running)return;
+  if(!running||paused)return;
   const x=standingPose?camera.position.x:position.x;
   const z=standingPose?camera.position.z:position.z;
   placePile(x,(standingPose?.item.top??feet)+position.elevation+.18,-z);
@@ -421,7 +423,7 @@ export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>fa
   camera.position.set(item.x+Math.sin(restYaw)*headOffset,cameraHeight(),item.z+Math.cos(restYaw)*headOffset);
  }
  function interact(){
-  if(!running)return;
+  if(!running||paused)return;
   nextHint=0;
   if(removePile())return;
   if(standingPose){
@@ -471,7 +473,7 @@ export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>fa
   }catch{}
  }
  document.addEventListener('keydown',e=>{
-  if(!running)return;
+  if(!running||paused)return;
   const editing=e.target?.closest?.('input, textarea, select, [contenteditable=true]');
   if(e.code==='ControlLeft'||e.code==='ControlRight'){
    if(!e.repeat&&!editing&&!e.metaKey&&!e.altKey)holdCrouch(e.code,true);
@@ -522,7 +524,7 @@ export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>fa
  });
  document.addEventListener('mousemove',e=>{if(running&&!paused&&isLocked())changeLook(e.movementX,e.movementY)});
  canvas.addEventListener('pointerdown',e=>{
-  if(!running||isLocked()||e.button!==0)return;
+  if(!running||paused||isLocked()||e.button!==0)return;
   dragged=false;
   drag={id:e.pointerId,x:e.clientX,y:e.clientY};
   canvas.setPointerCapture(e.pointerId);
@@ -578,6 +580,7 @@ export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>fa
    nextHint=0;
    if(running&&standingPose?.item.id==='bed'){savePose();resume()}
   },
+  hasClearance(){return !running||collision.canStand(position.x,position.z,feet,headHeight())},
   clearsFixtures(fixtures){
    return !running||!fixtures.some(fixture=>fixture.bottom<headHeight()&&fixture.top>feet&&
     touchesWall(position.x,position.z,wallFootprint(fixture)));

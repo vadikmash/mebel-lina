@@ -1,3 +1,4 @@
+import {peepholeView} from './peephole.js';
 import {makeStairwell} from './stairwell.js';
 import {sections,sideWalk,ground} from './stair-layout.js';
 import * as T from 'three';
@@ -11,6 +12,8 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import bookSpinesUrl from './book-spines.jpg';
+import coatUrl from './hall-coats.jpg';
+import printUrl from './hall-print.jpg';
 import tapestryUrl from './tapestry.jpg';
 import {rugs,setupBudget} from './budget.js';
 import {furniturePicker} from './furniture-picker.js';
@@ -124,10 +127,10 @@ try{
  scene.environmentIntensity=.38;
  roomEnvironment.dispose();pmrem.dispose();
  const loader=new T.TextureLoader();
- const [tapestryMap,spinesMap,...rugMaps]=await Promise.all([tapestryUrl,bookSpinesUrl,...rugs.map(rug=>rug.image)].map(url=>loader.loadAsync(url)));
- for(const map of [tapestryMap,spinesMap,...rugMaps])map.colorSpace=T.SRGBColorSpace;
+ const [tapestryMap,spinesMap,coatMap,printMap,...rugMaps]=await Promise.all([tapestryUrl,bookSpinesUrl,coatUrl,printUrl,...rugs.map(rug=>rug.image)].map(url=>loader.loadAsync(url)));
+ for(const map of [tapestryMap,spinesMap,coatMap,printMap,...rugMaps])map.colorSpace=T.SRGBColorSpace;
  for(const map of rugMaps)map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
- const model=roomModel(tapestryMap,spinesMap,rugMaps[0]);
+ const model=roomModel(tapestryMap,spinesMap,rugMaps[0],coatMap,printMap);
  model.root.updateMatrixWorld(true);
  const separate=['partitions','exterior','openings','roof','plan','balconyGroup'];
  const leaves=new Set(model.doorModels.map(({leaf,outline})=>[leaf,outline]).flat());
@@ -161,7 +164,8 @@ try{
  const interior=batch(model.root,new Set([...separate.map(key=>model[key]),...shelfGroups,...fixtureObjects,model.kitchen.moving,model.rug.group,model.sleeper.group,model.curtains.group,slot]));
  const rugDisplay=model.rug.group.clone();
  const television=makeTelevision(()=>{updateWalkFixtures();renderer.shadowMap.needsUpdate=true;actions.invalidateAim();paint()});
- const fixedFixtures=walkFixtures(model.root,[model.root],new Set([...shelfGroups,slot,model.kitchen.moving,model.sleeper.group]));
+ const movingFixtures=model.fixtureControls.filter(control=>control.movingFixture).map(control=>control.object);
+ const fixedFixtures=walkFixtures(model.root,[model.root],new Set([...movingFixtures,...shelfGroups,slot,model.kitchen.moving,model.sleeper.group]));
  world.add(interior,model.kitchen.moving,...fixtureObjects,rugDisplay,bedDisplay,television.root,model.sleeper.group,model.curtains.group,...Object.values(visual));
  const rugOutline=createRugOutline();
  rugOutline.raycast=()=>false; // The selection overlay is never a walking interaction target.
@@ -182,24 +186,26 @@ try{
  }
  let selectedRug=rugs[0];
  const outside=windowView(batch);
- const mirrorSize=model.mirrorFace.geometry.parameters;
- const mirror=new Reflector(new T.PlaneGeometry(mirrorSize.depth,mirrorSize.height),{
-  color:0xf1f5f4,textureWidth:512,textureHeight:768,clipBias:.001
- });
- const reflectiveNormal=new T.Vector3();
- function alignMirror(){
-  const face=model.mirrorFace;
-  mirror.position.set(mirrorSize.width/2+.001,0,0);
-  face.localToWorld(mirror.position);
-  reflectiveNormal.set(1,0,0).transformDirection(face.matrixWorld);
-  mirror.rotation.y=Math.atan2(reflectiveNormal.x,reflectiveNormal.z);
+ function createMirror({face,range}){
+  const {depth,height,width}=face.geometry.parameters;
+  const mirror=new Reflector(new T.PlaneGeometry(depth,height),{
+   color:0xf1f5f4,textureWidth:512,textureHeight:768,clipBias:.001
+  });
+  const renderReflection=mirror.onBeforeRender;
+  mirror.onBeforeRender=function(renderer,scene,camera,...args){
+   if(camera===walkCamera)renderReflection.call(this,renderer,scene,camera,...args);
+  };
+  scene.add(mirror);
+  return {face,mirror,range,offset:width/2+.001};
  }
- scene.add(world,outside.scene,mirror);
- const doors={...saved.doors},curtains={};
+ const mirrors=model.mirrors.map(createMirror);
+ const reflectiveNormal=new T.Vector3();
+ scene.add(world,outside.scene);
+ const doors={...saved.doors,entrance:false},curtains={};
  const collision=createWalkCollision({doors,sofaOpen:saved.sofaOpen===true});
  model.sleeper.setUnfolded(collision.sofaIsOpen());
  function measureWalkFixtures(){
-  collision.setFixtures([...fixedFixtures,...walkFixtures(world,[...shelfDisplays,model.kitchen.moving,model.sleeper.group,television.root])]);
+  collision.setFixtures([...fixedFixtures,...walkFixtures(world,[...movingFixtures,model.kitchen.moving,...shelfDisplays,model.sleeper.group,television.root])]);
  }
  function updateWalkFixtures(){
   measureWalkFixtures();
@@ -307,6 +313,15 @@ try{
    }
    active=!active;
    control.apply(active);
+   if(control.movingFixture){
+    measureWalkFixtures();
+    if(!movement.hasClearance()){
+     active=!active;
+     control.apply(active);
+     measureWalkFixtures();
+     return;
+    }
+   }
    if(control.sound==='tap')audio.setTap(control.object,active);
    if(button)button.textContent=label();
    actions.invalidateAim();
@@ -367,6 +382,29 @@ try{
  const stairwells=new T.Group();
  world.add(stairwells);
  const doorVisuals=new Map();
+ const exitPeephole=document.getElementById('peephole-exit');
+ const entrance=model.doorModels.find(({door})=>door.id==='entrance').door;
+ let peeking=false,landing;
+ function setPeeking(value,{resumeWalk=true}={}){
+  peeking=value;
+  movement.pause(value);
+  if(!value&&resumeWalk)canvas.focus({preventScroll:true});
+  viewport.classList.toggle('is-peeking',value);
+  exitPeephole.hidden=!value;
+  if(value)exitPeephole.textContent=document.pointerLockElement===canvas?'Отойти · E или щелчок':'Отойти от глазка · E';
+  actions.invalidateAim();
+  paint();
+ }
+ exitPeephole.onclick=()=>setPeeking(false);
+ canvas.addEventListener('click',event=>{
+  if(peeking&&event.button===0&&document.pointerLockElement===canvas)setPeeking(false);
+ });
+ document.addEventListener('keydown',event=>{
+  if(!peeking||!['KeyE','Escape'].includes(event.code))return;
+  event.preventDefault();event.stopImmediatePropagation();
+  if(!event.repeat)setPeeking(false);
+ },true);
+
  for(const section of sections){
   const stairwell=makeStairwell(batch,section);
   stairwells.add(stairwell.display);
@@ -386,8 +424,20 @@ try{
   display.update(collision.isOpen(door)?door.angle:0);
   const {displayLeaf,displayOutline}=display;
   visual.openings.add(displayLeaf);
+  if(door.mirrored)mirrors.push(createMirror({face:displayLeaf.getObjectByName('Зеркало шкафа'),range:5}));
   visual.plan.add(displayOutline);
   registerTarget(displayLeaf,door);
+  if(door.id==='entrance'){
+   const lens=displayLeaf.children.find(mesh=>mesh.name==='Линза'&&mesh.position.z<0);
+   // Give the tiny lens a finger-sized aiming area on the apartment side.
+   const hit=new T.Mesh(new T.CircleGeometry(.051,24),new T.MeshBasicMaterial({side:T.DoubleSide}));
+   hit.position.set(lens.position.x,lens.position.y,-.030);
+   hit.visible=false;
+   displayLeaf.add(hit);
+   const target={prompt:()=>'E — посмотреть в глазок',toggle:()=>setPeeking(true)};
+   display.setPeepholeOpen=open=>{targets.set(hit,open?door:target)};
+   display.setPeepholeOpen(false);
+  }
   if(door.targetOpening){
    const opening=doorwayTarget(door);
    proxies.add(opening);
@@ -405,7 +455,8 @@ try{
  Object.assign(sunlight.shadow.camera,{left:-5.5,right:5.5,top:5.5,bottom:-5.5,near:.1,far:22});
  sunlight.shadow.normalBias=.007;sunlight.shadow.bias=-.0002;sunlight.shadow.radius=2.7;
  scene.add(sunlight,sunlight.target);
- const fills=rooms.filter(room=>room.id!=='balcony').map(({label:[x,z]})=>{
+ const fills=rooms.filter(room=>room.id!=='balcony').map(({id,label:[x,z]})=>{
+  if(id==='hall')return model.hallLight;
   const light=new T.PointLight('#fff0dd',5.4,4,2);
   light.position.set(x,2.24,-z);scene.add(light);
   return light;
@@ -443,6 +494,11 @@ try{
  const walkFrustum=new T.Frustum(),projectionView=new T.Matrix4();
  let courtyardInView=false;
  function paint(){
+  if(peeking){
+   landing??=peepholeView(scene,entrance);
+   landing.render(renderer,viewport.clientWidth,viewport.clientHeight);
+   return;
+  }
   setVisibility();
   if(view==='walk'){
    walkCamera.position.set(walkPose.position.x,walkPose.position.y,-walkPose.position.z);
@@ -455,8 +511,15 @@ try{
    if(courtyardInView)outside.update(performance.now()/1000);
   }
   const activeCamera=view==='walk'?walkCamera:view==='plan'?ortho:camera;
-  alignMirror();
-  mirror.visible=view==='walk'&&walkCamera.position.distanceToSquared(mirror.position)<4;
+  for(const {face,mirror,range,offset} of mirrors){
+   mirror.visible=false;
+   if(view!=='walk')continue;
+   mirror.position.set(offset,0,0);
+   face.localToWorld(mirror.position);
+   reflectiveNormal.set(1,0,0).transformDirection(face.matrixWorld);
+   mirror.rotation.y=Math.atan2(reflectiveNormal.x,reflectiveNormal.z);
+   mirror.visible=walkCamera.position.distanceToSquared(mirror.position)<range*range;
+  }
   let sceneKind;
   if(view==='walk'&&picker){
    walkCamera.updateMatrixWorld();
@@ -513,7 +576,9 @@ try{
    redrawScene();
   },
   onDoorChange(door,angle){
-   doorVisuals.get(door).update(angle);
+   const display=doorVisuals.get(door);
+   display.update(angle);
+   display.setPeepholeOpen?.(angle!==0);
    doors[door.id]=angle!==0;
    saveObjects({doors});
    redrawScene();
@@ -535,7 +600,10 @@ try{
   onLockChange(locked){
    const wasLocked=viewport.classList.contains('is-locked');
    viewport.classList.toggle('is-locked',locked);
-   if(wasLocked&&!locked&&!picker?.open)leaveFullscreen();
+   if(wasLocked&&!locked){
+    if(peeking)setPeeking(false);
+    else if(!picker?.open)leaveFullscreen();
+   }
   }
  });
  function fitOverview(position){
@@ -589,6 +657,7 @@ try{
   paint();
  }
  function setView(next,{restoring=false}={}){
+  if(peeking)setPeeking(false,{resumeWalk:false});
   const previous=view;
   if(previous==='walk')movement.stop();
   view=next;
@@ -628,12 +697,14 @@ try{
  document.getElementById('bathroom').onclick=event=>{
   if(view!=='walk')setView('walk');
   feedback.textContent='';
+  if(peeking)setPeeking(false,{resumeWalk:false});
   movement.visitBathroom();
   if(desktopActivation(event))movement.capture();
   canvas.focus({preventScroll:true});
  };
  document.getElementById('reset').onclick=()=>{
   feedback.textContent='';
+  if(peeking)setPeeking(false);
   movement.reset();
   canvas.focus({preventScroll:true});
  };
@@ -647,7 +718,8 @@ try{
  };
  document.getElementById('interact').onclick=()=>{
   canvas.focus({preventScroll:true});
-  movement.interact();
+  if(peeking)setPeeking(false);
+  else movement.interact();
  };
  crouchButton.onpointerdown=e=>{
   if(e.button!==0)return;
@@ -822,7 +894,7 @@ try{
   if(preview)paint();
  },highlightPurchase);
  picker=furniturePicker({canvas,world,camera:walkCamera,objects:{...purchaseObjects,rug:[rugDisplay]},budget,
-  isWalking:()=>view==='walk',onChange:paint,onOpen:()=>movement.pause(true),
+  isWalking:()=>view==='walk'&&!peeking,onChange:paint,onOpen:()=>movement.pause(true),
   onClose:()=>movement.pause(false)
  });
  actions.restorePiles(saved.piles);

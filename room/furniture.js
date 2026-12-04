@@ -670,4 +670,4 @@ export function furnishLivingRoom(root,ceiling,tapestryMap,spinesMap,rugMap){
  return {rug,sleeper,curtains};
 }
 
-export {box,group,mat,mesh,floorMats,plaster,white,linen,rod,texture,walkFixture};
+export {kraft,curve,sphere,box,group,mat,mesh,floorMats,plaster,white,linen,rod,texture,walkFixture};

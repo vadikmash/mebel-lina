@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {Box3,Group,Texture,Vector3} from 'three';
-import {balconyDoor,beds,bookcase,couch} from './dimensions.js';
+import {Box3,Group,Raycaster,Texture,Vector3} from 'three';
+import {OBB} from 'three/addons/math/OBB.js';
+import {balconyDoor,beds,bookcase,couch,spawn} from './dimensions.js';
 import {televisions,televisionPlacement} from './television.js';
 import {createWalkCollision,stepWalk} from './walk.js';
 import {kitchenClearance} from './kitchen-clearance.js';
@@ -248,6 +249,105 @@ test('cabinet and both swinging doors clear the heated towel rail',async t=>{
   for(let i=0;i<=16;i++){
    door.object.rotation.y=end*i/16;
    assert(!rail.intersectsBox(new Box3().setFromObject(door.object,true)));
+  }
+ }
+});
+
+test('the furnished entrance has a walking route around the open bathroom door',async t=>{
+ const {root}=await buildRoom(t);
+ const collision=createWalkCollision();
+ collision.setFixtures(walkFixtures(root));
+ const walker={x:spawn.x,z:spawn.z};
+ assert(collision.canStand(walker.x,walker.z));
+ for(const [x,z] of [[-4.90,5.05],[-3.67,5.05],[-3.48,5.16],[-2.85,5.16],[-2.50,4.35],[-1.40,4.35]]){
+  const steps=Math.ceil(Math.hypot(x-walker.x,z-walker.z)/.02);
+  const dx=(x-walker.x)/steps,dz=(z-walker.z)/steps;
+  for(let i=0;i<steps;i++)stepWalk(walker,dx,dz,0,collision);
+  assert(Math.hypot(x-walker.x,z-walker.z)<.001,'Blocked on the way to '+[x,z]);
+ }
+});
+
+test('both end cupboard mirrors face the entrance and swing clear of each other',async t=>{
+ const {doorModels}=await buildRoom(t);
+ const leaves=doorModels.filter(({door})=>door.mirrored);
+ assert.equal(leaves.length,2);
+ for(const {door,leaf,rotate} of leaves){
+  const face=leaf.getObjectByName('Зеркало шкафа');
+  const closed=face.getWorldPosition(new Vector3());
+  face.updateWorldMatrix(true,false);
+  assert(new Vector3(1,0,0).transformDirection(face.matrixWorld).x<-.99);
+  rotate(door.angle);
+  assert(face.getWorldPosition(new Vector3()).x<closed.x-.18);
+ }
+ const boxes=leaves.map(({leaf})=>new Box3().setFromObject(leaf,true));
+ assert(!boxes[0].intersectsBox(boxes[1]));
+});
+
+test('corridor door leaves and hardware clear the walls, frames and furniture throughout their swing',async t=>{
+ const {root,partitions,exterior,doorModels}=await buildRoom(t);
+ function bounds(mesh){
+  mesh.geometry.computeBoundingBox();
+  const box=new OBB().fromBox3(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld);
+  mesh.geometry.boundingBox.getCenter(box.center).applyMatrix4(mesh.matrixWorld);
+  return box;
+ }
+ const obstacles=[];
+ for(const node of [partitions,exterior,...['Стеллаж с нижней тумбой','Стул с гнутой спинкой','Обувница со скамьёй','Антресоль над дверью кухни'].map(name=>root.getObjectByName(name))]){
+  node.traverse(mesh=>{if(mesh.isMesh)obstacles.push([mesh.name,bounds(mesh)])});
+ }
+ root.traverse(mesh=>{
+  if(mesh.isMesh&&['Дверная коробка','Верх дверной коробки','Боковой наличник','Притвор санузла','Верхний наличник','Верхний фасад ниши'].includes(mesh.name))
+   obstacles.push([mesh.name,bounds(mesh)]);
+ });
+ for(const {door,leaf,rotate} of doorModels.filter(model=>model.door.id!=='balcony')){
+  const steps=Math.ceil(Math.abs(door.angle)*180/Math.PI);
+  for(let i=0;i<=steps;i++){
+   rotate(door.angle*i/steps);
+   leaf.updateWorldMatrix(true,true);
+   leaf.traverse(mesh=>{
+    if(!mesh.isMesh)return;
+    const part=bounds(mesh);
+    for(const [name,obstacle] of obstacles){
+     assert(!part.intersectsOBB(obstacle),door.name+' / '+mesh.name+' intersects '+name+' at step '+i);
+    }
+   });
+  }
+ }
+});
+
+test('door faces have no overlapping front surfaces at the same depth',async t=>{
+ const {doorModels}=await buildRoom(t);
+ for(const {door,leaf} of doorModels.filter(({door})=>['entrance','kitchen','bathroom'].includes(door.id))){
+  const panels=leaf.children.filter(mesh=>['BoxGeometry','RoundedBoxGeometry'].includes(mesh.geometry.type));
+  const bounds=panels.map(mesh=>{
+   mesh.geometry.computeBoundingBox();
+   return mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrix);
+  });
+  for(let i=0;i<bounds.length;i++)for(let j=i+1;j<bounds.length;j++){
+   const a=bounds[i],b=bounds[j];
+   const overlap=axis=>Math.min(a.max[axis],b.max[axis])-Math.max(a.min[axis],b.min[axis]);
+   if(overlap('x')<.0001||overlap('y')<.0001)continue;
+   for(const side of ['min','max']){
+    assert(Math.abs(a[side].z-b[side].z)>.0005,door.name+' / '+panels[i].name+' overlaps '+panels[j].name);
+   }
+  }
+ }
+});
+
+
+test('the closed bathroom door blocks sightlines through both side reveals',async t=>{
+ const {doorModels}=await buildRoom(t);
+ const {door,leaf,rotate}=doorModels.find(({door})=>door.id==='bathroom');
+ rotate(0);
+ leaf.parent.updateWorldMatrix(true,true);
+ const casing=leaf.parent.getObjectByName('Наличники');
+ const width=Math.hypot(door.b[0]-door.a[0],door.b[1]-door.a[1]);
+ for(const x of [.015,.027,.037,width-.015,width-.027,width-.037]){
+  const seam=casing.localToWorld(new Vector3(x,1.02,door.hingeOffset));
+  for(const angle of [-55,0,55]){
+   const dir=new Vector3(Math.tan(angle*Math.PI/180),0,-1).transformDirection(casing.matrixWorld);
+   const ray=new Raycaster(seam.clone().addScaledVector(dir,-.3),dir,0,.60);
+   assert(ray.intersectObject(leaf.parent,true).length>0,'Visible gap at '+x+' from '+angle+' degrees');
   }
  }
 });

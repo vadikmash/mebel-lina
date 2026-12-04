@@ -18,7 +18,7 @@ const livingEntry=3.72,nicheFront=4.68,nicheRight=-.92;
 export const closetFront=4.99;
 export const closetFaceThickness=.055;
 export const center={x:(hallLeft+balcony.right)/2,z:(length-balconyDepth)/2};
-export const spawn={x:-4.90,z:4.73,yaw:-1.47,pitch:-.05};
+export const spawn={x:-4.90,z:5.24,yaw:-1.54,pitch:-.05};
 const entranceLeft=-5.34,entranceRight=-4.47;
 export const entranceThreshold={a:[entranceLeft,length+.20],b:[entranceRight,length+.20],thickness:0};
 export const balconyWindow={left:-.87,right:balconyDoor.left,sill:.83,head:2.14};
@@ -44,6 +44,8 @@ export const couch={id:"sofa",top:.4505,action:"Сесть на диван",rest
 // Two pull-out sections extend towards the centre of the room (negative X).
 export const sofaTravel=1.266;
 export const openCouch={...couch,action:"Лечь на диван",lying:true,x:couch.x-sofaTravel/2,width:couch.width+sofaTravel};
+export const hallChair={id:'hall-chair',x:-3.58,z:4.70,width:.40,depth:.40,top:.45,action:'Сесть на стул',restYaw:Math.PI};
+export const hallBench={id:'hall-bench',x:-5.00,z:4.678,width:.87,depth:.35,top:.44,action:'Сесть на скамью',restYaw:Math.PI};
 export const vacuum={x:1.35,z:4.72,width:.32,depth:.245};
 export const deskCenters=[.786,2.734];
 export const deskTop=.780;
@@ -111,10 +113,13 @@ wall('Стена шкафа 24–5',[nicheRight,nicheFront],[nicheRight,length])
 wall('Фасад встроенного шкафа',[nicheRight,closetFront],[right,closetFront],{thickness:closetFaceThickness});
 
 export const doors=[
- {id:'entrance',name:'Входная дверь',a:[entranceLeft,length+.10],b:[entranceRight,length+.10],head:2.10,thickness:.20,exterior:true,angle:-Math.PI*.48,closed:true,targetOpening:true},
- {id:'kitchen',name:'Дверь кухни',glazed:true,handle:{position:.85,width:.142,depth:.136},a:[left-.05,kitchenDoorZ],b:[-2.57,kitchenDoorZ],head:2.06,angle:Math.PI*.41,targetOpening:true},
- {id:'bathroom',name:'Дверь санузла',a:bathJamb,b:bathHinge,head:2.04,angle:Math.PI*.65,targetOpening:true,checkSweep:false},
- {id:'closet',name:'Дверца шкафа 24–5',a:[left,length],b:[left,nicheFront],head:2.07,angle:-Math.PI*.48,closed:true}
+ {id:'entrance',leafThickness:.042,name:'Входная дверь',a:[entranceLeft,length+.10],b:[entranceRight,length+.10],head:2.10,thickness:.20,exterior:true,angle:Math.PI*.48,closed:true,targetOpening:true},
+ {id:'kitchen',glazed:true,leafThickness:.035,name:'Дверь кухни',a:[left-.05,kitchenDoorZ],b:[-2.57,kitchenDoorZ],head:2.06,angle:Math.PI*.41,targetOpening:true},
+ {id:'bathroom',hingeOffset:.050,leafThickness:.035,name:'Дверь санузла',a:bathJamb,b:bathHinge,head:2.04,angle:Math.PI*.65,targetOpening:true,checkSweep:false},
+ ...[[length,-1],[nicheFront,1]].map(([hinge,side],i)=>({
+  id:i?'closet-right':'closet',name:'Зеркальная дверца шкафа 24–5',mirrored:true,
+  a:[left,hinge],b:[left,(length+nicheFront)/2],hingeOffset:side*.036,hingeGap:.026,jamb:.006,head:2.08,angle:side*Math.PI*.45,closed:true
+ }))
 ];
 for(const {name,a,b,head,thickness,exterior} of doors)wall('Перемычка · '+name,a,b,{thickness,base:head,exterior});
 
@@ -123,13 +128,13 @@ export const balconyDoorLeaf={
  head:balconyWindow.head,angle:Math.PI/2,leafThickness:.046,jamb:0
 };
 export const walkDoors=[...doors,balconyDoorLeaf,...streetDoors];
-export const doorJambWidth=.055;
-export const woodDoorHandle={position:.87,width:.067,depth:.067};
+export const doorJambWidth=.025;
+export const woodDoorHandle={position:.87,width:.12,depth:.124};
 
-export function doorLeaf({a,b,angle=0,jamb=.033}){
+export function doorLeaf({a,b,angle=0,jamb=.038,hingeGap=jamb,hingeOffset=0}){
  const bearing=Math.atan2(b[1]-a[1],b[0]-a[0]);
  const direction=bearing+angle;
- const start=[a[0]+Math.cos(bearing)*jamb,a[1]+Math.sin(bearing)*jamb];
- const span=Math.hypot(b[0]-a[0],b[1]-a[1])-2*jamb;
+ const start=[a[0]+Math.cos(bearing)*hingeGap-Math.sin(bearing)*hingeOffset,a[1]+Math.sin(bearing)*hingeGap+Math.cos(bearing)*hingeOffset];
+ const span=Math.hypot(b[0]-a[0],b[1]-a[1])-hingeGap-jamb;
  return [start,[start[0]+Math.cos(direction)*span,start[1]+Math.sin(direction)*span]];
 }
