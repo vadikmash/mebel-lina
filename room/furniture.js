@@ -499,20 +499,21 @@ export function makeTelevision(redraw){
  const arms=[0,1].map(()=>box(mount,'Стальное плечо',0,0,0,1,.041,.025,metal));
  const bolts=[-1,1].flatMap(()=>[-1,1].map(()=>box(wrist,'Винт VESA',.010,0,0,.005,.014,.014,railMaterial,.002)));
  const cabinets=new Map();
- let product,bracket,progress=0,goal=0,frame=0,last;
+ let product,bracket,limits,progress=0,goal=0,frame=0,last;
  function pose(){
-  const {reach,angle}=motionLimits(product,bracket);
+  const {reach,angle,tilt,parked}=limits;
   const smooth=x=>x*x*(3-2*x);
   const extension=smooth(Math.min(1,progress/.70));
   const rotation=smooth(Math.max(0,(progress-.65)/.35))*angle*Math.PI/180;
-  const distance=bracket.foldedReach+(reach-bracket.foldedReach)*extension;
+  const distance=parked+(reach-parked)*extension;
   panel.rotation.y=wrist.rotation.y=-rotation;
+  panel.rotation.z=wrist.rotation.z=smooth(Math.max(0,(progress-.65)/.35))*tilt*Math.PI/180;
   panel.position.x=wrist.position.x=-distance;
-  const standOff=bracket.id==='m6l'?.022:.038;
-  const start=new T.Vector2(-.024,0);
+  const standOff=bracket.foldedReach<=.055?.028:.038;
+  const start=new T.Vector2(-.018,0);
   const end=new T.Vector2(-distance+standOff*Math.cos(rotation),standOff*Math.sin(rotation));
   const span=end.clone().sub(start);
-  const length=(bracket.maxReach-.024-standOff)/2;
+  const length=(bracket.maxReach+start.x-standOff)/2;
   const height=Math.sqrt(Math.max(0,length**2-span.lengthSq()/4));
   const normal=new T.Vector2(span.y,-span.x).normalize();
   const elbow=start.clone().lerp(end,.5).addScaledVector(normal,height);
@@ -532,20 +533,20 @@ export function makeTelevision(redraw){
   pose();redraw();
   frame=progress===goal?0:requestAnimationFrame(animate);
  }
- return {root,mount,panel,update(tv,placement,turned,m){
+ return {root,mount,panel,update(tv,placement,turned,m,bed){
   if(tv!==product){
    if(!cabinets.has(tv))cabinets.set(tv,televisionCabinet(tv));
    panel.clear();panel.add(cabinets.get(tv));panel.name=tv.name;
   }
   product=tv;bracket=m;mount.name=m.name;
+  limits=motionLimits(tv,m,placement,bed);
   const compact=m.id==='mb02';
   plate.scale.set(1,compact?.78:1,compact?.72:m.id==='m6l'?2.1:1.55);
   const [horizontal,vertical]=tv.vesa.split(' × ').map(mm=>Number(mm)/1000);
   rails.forEach((rail,i)=>{rail.position.z=(i-.5)*horizontal;rail.scale.y=vertical+.048});
   cross.scale.z=horizontal+.06;
   bolts.forEach((bolt,i)=>{bolt.position.y=(i%2-.5)*vertical;bolt.position.z=(Math.floor(i/2)-.5)*horizontal});
-  root.visible=placement.fits;
-  root.traverse(part=>{if(part.isMesh)part.layers.set(placement.fits?0:1)});
+  root.visible=true;
   root.position.set(tvWallX,tvPreviewHeight,placement.z);
   goal=turned?1:0;
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)progress=goal;

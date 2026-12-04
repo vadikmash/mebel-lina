@@ -185,10 +185,10 @@ export function setupBudget(){
   for(const [i,option] of [...mountSelect.options].entries())option.disabled=!supportsTV(mounts[i],tv);
   if(!supportsTV(selectedMount(),tv))mountSelect.selectedIndex=mounts.findIndex(m=>supportsTV(m,tv));
   const mount=selectedMount();
-  const {angle,reach}=motionLimits(tv,mount);
+
   mountRow.querySelector('a').replaceWith(link(mount.name,mount.url));
-  mountRow.querySelector('small').replaceChildren(money(mount.price)+' · до '+mount.load+' кг · вылет до '+(mount.maxReach*100).toLocaleString('ru')+' см. ',link('Паспорт',mount.specs));
-  const placement=televisionPlacement(tv,shelf.width);
+  mountRow.querySelector('small').replaceChildren(money(mount.price)+' · до '+mount.load+' кг · наклон вниз до '+mount.down+'° · вылет до '+(mount.maxReach*100).toLocaleString('ru')+' см. ',link('Паспорт',mount.specs));
+  const placement=televisionPlacement(tv,shelf.width,shelf.depth);
   const turned=tvTurn.getAttribute('aria-pressed')==='true';
   for(const [row,item] of [[rugRow,rug],[shelfRow,shelf],[tvRow,tv]]){
    const anchor=row.querySelector('a');
@@ -212,9 +212,11 @@ export function setupBudget(){
    (tv.width*100).toLocaleString('ru-BY',{maximumFractionDigits:1})+' см шириной',
    tv.weight.toLocaleString('ru-BY')+' кг','VESA '+tv.vesa].join(' · ')+'. ';
   if(tv.specs)tvDetails.append(link('Паспорт',tv.specs));
-  tvFit.textContent='Между выбранными полками и шкафом около '+Math.round(placement.gap*100)+' см. '+
-   (placement.fits?'До шкафа у сложенного экрана '+Math.round(placement.closetGap*100)+' см. Поворот к кровати '+angle+'°, вылет около '+Math.round(reach*100)+' см.':televisionPlacement(tv,100).fits?'Для зазора 10 см выберите полки шириной 100 см.':'Для зазора 10 см потребуется больше места. Выберите меньшую диагональ.');
-  tvTurn.disabled=!onSelect||!placement.fits;
+  const {angle,reach,tilt,parked}=motionLimits(tv,mount,placement,bed);
+  tvFit.textContent='До шкафа около '+Math.round(placement.closetGap*100)+' см. '+
+   (placement.shelfOffset?'Экран перед краем полок, исходный вылет '+Math.round(parked*100)+' см. ':'')+
+   'К кровати — поворот '+angle+'°, наклон вниз '+tilt+'°, вылет '+Math.round(reach*100)+' см.';
+  tvTurn.disabled=!onSelect;
   updateTotal();
   onSelect?.({rug,rugIndex:index,shelf,bedId,tv,mount,placement,turned});
   highlight();
@@ -250,7 +252,7 @@ export function setupBudget(){
    const candidate=kind==='mount'?mounts[index]:selectedMount();
    const mount=supportsTV(candidate,tv)?candidate:mounts.find(m=>supportsTV(m,tv));
    onSelect({mount,rug:rugs[rugIndex],rugIndex,shelf,bedId,tv,preview:true,
-    placement:televisionPlacement(tv,shelf.width),turned:tvTurn.getAttribute('aria-pressed')==='true'});
+    placement:televisionPlacement(tv,shelf.width,shelf.depth),turned:tvTurn.getAttribute('aria-pressed')==='true'});
   },
   choose(kind,value){
    selectors[kind].value=value;

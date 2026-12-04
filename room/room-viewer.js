@@ -13,7 +13,7 @@ import {rugs,setupBudget} from './budget.js';
 import {furniturePicker} from './furniture-picker.js';
 import {roomModel} from './room.js';
 import {makeTelevision} from './furniture.js';
-import {center,livingRug,onLivingRug,rooms} from './dimensions.js';
+import {beds,center,livingRug,onLivingRug,rooms} from './dimensions.js';
 import {createDoorDisplay,doorwayTarget,openingTarget} from './interaction.js';
 import {createWalkCollision,walkingControls} from './walk.js';
 import {roomActions} from './room-actions.js';
@@ -591,7 +591,7 @@ try{
    bedDisplay.clear();
    bedDisplay.add(bedDisplays[bedId]);
   }
-  television.update(tv,placement,turned,mount);
+  television.update(tv,placement,turned,mount,beds[bedId]);
   registerTarget(television.panel,televisionAction);
   renderer.shadowMap.needsUpdate=true;
   actions.invalidateAim();

@@ -1,4 +1,4 @@
-import {width as roomWidth,closetFront,closetFaceThickness,deskCenters} from './dimensions.js';
+import {width as roomWidth,closetFront,closetFaceThickness,deskCenters,beds} from './dimensions.js';
 
 export const televisions=[
  {id:'65p6k',name:'TCL 65P6K',diagonal:65,width:1.445,height:0.838,depth:0.073,weight:12.2,vesa:'200 × 200',price:198900,
@@ -28,29 +28,43 @@ export const televisions=[
 ];
 
 export const tvMount={
- id:'m7l',maxDiagonal:90,patterns:['200 × 200','200 × 300','200 × 400','300 × 200','400 × 200','400 × 300','400 × 400'],name:'ONKRON M7L · версия 42–90″',price:25861,load:65,foldedReach:.086,maxReach:1.086,ean:'4262392443537',
+ id:'m7l',down:12,maxDiagonal:90,patterns:['200 × 200','200 × 300','200 × 400','300 × 200','400 × 200','400 × 300','400 × 400'],name:'ONKRON M7L · версия 42–90″',price:25861,load:65,foldedReach:.086,maxReach:1.086,ean:'4262392443537',
  url:'https://ozon.by/product/onkron-kronshteyn-dlya-televizora-42-90-naklonno-povorotnyy-chernyy-m7l-147581182/?at=1iis1QEyGA5lU5Ua0FN6_QfDSTfKlbTe',
  specs:'https://onkron.com/data_sheet_new/files/M7L-B-uk.pdf#page=1'
 };
 
 export const mounts=[tvMount,{
- id:'mb02',name:'Weissgauff WG-MB02-B',load:35,maxDiagonal:55,foldedReach:.070,maxReach:.450,price:4617,
+ id:'mb02',down:15,name:'Weissgauff WG-MB02-B',load:35,maxDiagonal:55,foldedReach:.070,maxReach:.450,price:4617,
  patterns:['100 × 200','200 × 200','200 × 300','200 × 400','400 × 300'],
  url:'https://ozon.by/product/6229379726/',
  specs:'https://www.weissgauff.ru/goods_186040/kronshtejn_naklonnopovorotnyj_dlya_televizora_2655_weissgauff_wgmb02b.html'
 },{
- id:'m6l',name:'ONKRON M6L',load:45,maxDiagonal:70,foldedReach:.054,maxReach:.500,price:28300,
+ id:'m6l',down:8,name:'ONKRON M6L',load:45,maxDiagonal:70,foldedReach:.054,maxReach:.500,price:28300,
  patterns:['200 × 200','300 × 200','300 × 300','400 × 300','400 × 400'],
  url:'https://m-sell.by/wallmount/onkron/onkronm6l',
  specs:'https://uni.by/shop/w/Item/onkron_m6l_black_40%60-75%60_45kg/'
+},{
+ id:'mb03',name:'Weissgauff WG-MB03-B',down:8,load:35,maxDiagonal:65,foldedReach:.047,maxReach:.46,price:5998,
+ patterns:['100 × 200','200 × 200','200 × 300','200 × 400','300 × 200','400 × 200','400 × 300','400 × 400'],
+ url:'https://ozon.by/product/6229381099/',specs:'https://www.weissgauff.ru/goods_186044/kronshtejn_naklonnopovorotnyj_dlya_televizora_3265_weissgauff_wgmb03b.html'
+},{
+ id:'optima407',name:'Kromax OPTIMA-407',down:15,load:45,maxDiagonal:65,foldedReach:.055,maxReach:.47,price:14901,
+ patterns:['200 × 200','300 × 200','400 × 200','400 × 300','400 × 400'],
+ url:'https://justmobile.by/wallmount/kromax/optima407gr',specs:'https://www.kromax.ru/produce/pan_tilt/4465/'
 }];
 export function supportsTV(m,tv){
  return tv.diagonal<=m.maxDiagonal&&tv.weight<=m.load&&m.patterns.includes(tv.vesa);
 }
-export function motionLimits(tv,m){
+export function motionLimits(tv,m,placement,bed=beds.original){
  const reach=Math.min(.82,m.maxReach-.03);
- const angle=Math.min(65,Math.floor(Math.asin(Math.min(1,(reach-.04)/(tv.width/2)))*180/Math.PI),m.id==='mb02'?45:65);
- return {reach,angle};
+ const distance=Math.hypot(tvWallX-reach-bed.x,placement.z-(bed.z-.66));
+ const sightAngle=Math.atan2(tvPreviewHeight-(bed.top+.17),distance)*180/Math.PI;
+ const tilt=Math.min(8,m.down,Math.round(sightAngle));
+ const obstruction=placement.shelfOffset;
+ const parked=Math.max(m.foldedReach,obstruction);
+ const clearance=reach-obstruction-.025-tv.height/2*Math.sin(tilt*Math.PI/180);
+ const angle=Math.min(65,Math.floor(Math.asin(Math.max(0,Math.min(1,clearance/(tv.width/2))))*180/Math.PI),m.id==='mb02'?45:65);
+ return {reach,angle,tilt,parked};
 }
 
 export const tvWallX=roomWidth/2;
@@ -58,11 +72,12 @@ export const tvPreviewHeight=1.70;
 export const closetClearance=.10;
 const shelfClearance=.025;
 
-export function televisionPlacement(tv,shelfWidth){
+export function televisionPlacement(tv,shelfWidth,shelfDepth=26){
  const shelfEdge=deskCenters.at(-1)+shelfWidth/200;
  const closetEdge=closetFront-closetFaceThickness/2;
  const gap=closetEdge-shelfEdge;
- const sweepRadius=Math.hypot(tv.width/2,tv.depth);
+ const sweepRadius=Math.hypot(tv.width/2,tv.depth+tv.height/2*Math.sin(8*Math.PI/180));
  const z=Math.min((shelfEdge+closetEdge)/2,closetEdge-closetClearance-sweepRadius);
- return {gap,z,closetGap:closetEdge-z-tv.width/2,fits:z-sweepRadius>=shelfEdge+shelfClearance};
+ const shelfOffset=z-sweepRadius<shelfEdge+shelfClearance?shelfDepth/100+.08:0;
+ return {gap,z,closetGap:closetEdge-z-tv.width/2,shelfOffset};
 }
