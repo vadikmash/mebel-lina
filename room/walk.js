@@ -1,9 +1,6 @@
-import {
- balcony,balconyCeiling,balconyDepth,bed,bookcase,couch,vacuum,deskCenters,doorLeaf,height,rackCenter,rooms,spawn,walkDoors,walls
-} from './dimensions.js';
+import {bed,bookcase,couch,vacuum,deskCenters,deskTop,chairSeat,rackCenter,balcony,balconyCeiling,balconyDepth,walkDoors,doorLeaf,height,rooms,spawn,walls} from './dimensions.js';
 
 import {createGait} from './gait.js';
-import {footsteps} from './footsteps.js';
 
 const radius=.135;
 export const defaultEyeLevel=1.72;
@@ -17,37 +14,43 @@ function inOutline(x,z,outline){
 }
 
 const floorAt=(x,z)=>rooms.find(room=>inOutline(x,z,room.outline));
-function wallCollider({a,b,thickness}){
+function wallFootprint({a,b,thickness}){
  const dx=b[0]-a[0],dz=b[1]-a[1],span=Math.hypot(dx,dz);
  return {a,span,wide:thickness/2,ux:dx/span,uz:dz/span};
 }
-const lintels=walls.filter(wall=>wall.base>0).map(wall=>({...wallCollider(wall),head:wall.base}));
+const lintels=walls.filter(wall=>wall.base>0).map(wall=>({...wallFootprint(wall),head:wall.base}));
+function furnitureFootprint({x,z,width,depth}){
+ return {a:[x,z-depth/2],b:[x,z+depth/2],thickness:width};
+}
+const maxJumpHeight=1.05;
 const furniture=[
- bed,bookcase,couch,vacuum,
- ...deskCenters.map(z=>({x:1.297,z,width:.55,depth:1.20})),
- {x:1.442,z:rackCenter,width:.28,depth:.708},
- ...deskCenters.map((z,i)=>({x:.715,z:z+(i===0?.184:-.184),width:.50,depth:.50}))
+ ...deskCenters.map((z,i)=>({id:"desk-"+i,x:1.297,z,width:.55,depth:1.20,top:deskTop,label:'На столе'})),
+ ...deskCenters.map((z,i)=>({id:"chair-"+i,action:"Сесть в кресло",x:.715,z:z+(i===0?.184:-.184),width:.50,depth:.50,top:chairSeat,label:'На кресле'})),
+ bed,couch,{...bookcase,top:1.86},{...vacuum,top:1.19},{x:1.442,z:rackCenter,width:.28,depth:.708,top:1.746}
 ];
+const platforms=furniture.filter(item=>item.top<=maxJumpHeight).sort((a,b)=>b.top-a.top).map(item=>({...wallFootprint(furnitureFootprint(item)),item}));
 const obstacles=[
- ...furniture.map(({x,z,width,depth})=>({
-  a:[x,z-depth/2],b:[x,z+depth/2],thickness:width
- })),
+ ...furniture.filter(item=>item.top>maxJumpHeight).map(furnitureFootprint),
  ...walls.filter(wall=>wall.base===0),
  {a:[balcony.left,-balconyDepth],b:[balcony.right,-balconyDepth],thickness:.088},
  ...[balcony.left,balcony.right].map(x=>({a:[x,-balconyDepth],b:[x,-.16],thickness:.088}))
-].map(wallCollider);
+].map(wallFootprint);
 
-function doorCollider(door,angle){
- const [a,b]=doorLeaf({...door,angle});
- return wallCollider({a,b,thickness:door.leafThickness??.035});
-}
-
-function touchesWall(x,z,{a,span,wide,ux,uz}){
+function touchesWall(x,z,{a,span,wide,ux,uz},reach=radius){
  const dx=x-a[0],dz=z-a[1];
  const along=dx*ux+dz*uz,across=dx*uz-dz*ux;
  const endGap=Math.max(0,-along,along-span);
  const sideGap=Math.max(0,Math.abs(across)-wide);
- return endGap**2+sideGap**2<radius**2;
+ return endGap**2+sideGap**2<reach**2;
+}
+
+function platformAt(x,z){
+ return platforms.find(platform=>touchesWall(x,z,platform))?.item;
+}
+
+function doorCollider(door,angle){
+ const [a,b]=doorLeaf({...door,angle});
+ return wallFootprint({a,b,thickness:door.leafThickness??.035});
 }
 
 export function createWalkCollision(){
@@ -57,7 +60,8 @@ export function createWalkCollision(){
  }));
 
  return {
-  canStand(x,z){
+  canStand(x,z,feet=0){
+   if((platformAt(x,z)?.top??0)>Math.max(0,feet))return false;
    if(!floorAt(x,z)||obstacles.some(wall=>touchesWall(x,z,wall)))return false;
    for(const {wall} of leaves.values())if(touchesWall(x,z,wall))return false;
    return true;
@@ -83,31 +87,35 @@ export function createWalkCollision(){
 
 const defaultCollision=createWalkCollision();
 export const canStand=defaultCollision.canStand;
-export function stepWalk(position,dx,dz,collision=defaultCollision){
- if(collision.canStand(position.x+dx,position.z))position.x+=dx;
- if(collision.canStand(position.x,position.z+dz))position.z+=dz;
+export function stepWalk(position,dx,dz,feet=0,collision=defaultCollision){
+ if(collision.canStand(position.x+dx,position.z,feet))position.x+=dx;
+ if(collision.canStand(position.x,position.z+dz,feet))position.z+=dz;
 }
 
-export function walkingControls({
- canvas,camera,paint,footstepSamples,collision,onDoorChange,onCrouchChange,onExit,onLockChange
-}){
+export function walkingControls({canvas,camera,paint,audio,collision=defaultCollision,onDoorChange,onExit,onLockChange,placePile,removePile,aim,onHint,onCrouchChange=()=>{}}){
  const activeKeys=new Set();
  const movementKeys=new Map([
   ['KeyW','forward'],['ArrowUp','forward'],['KeyS','back'],['ArrowDown','back'],
   ['KeyA','left'],['ArrowLeft','left'],['KeyD','right'],['ArrowRight','right']
  ]);
  const gait=createGait();
- const audio=footsteps(footstepSamples);
  const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
  const position={x:spawn.x,z:spawn.z};
  let yaw=0,pitch=0,running=false,drag=null,frame=0,last=null;
- let eyeLevel=defaultEyeLevel,posedHeight=eyeLevel;
- let crouched=false,seatedFrom=null,target=null,blockedDoor=null;
+ let nextHint=0,blockedDoor=null;
+ let eyeLevel=defaultEyeLevel,crouchOffset=0,crouched=false;
  const crouchInputs=new Set();
  let velocityX=0,velocityZ=0,airborne=false,roll=0,animated=false,dragged=false;
+ let feet=0,ceiling=height,standingPose=null;
  const heldTouch=new Set();
  const isLocked=()=>document.pointerLockElement===canvas;
  const has=(dir)=>heldTouch.has(dir)||[...activeKeys].some(key=>movementKeys.get(key)===dir);
+ function direction(){
+  const forward=Number(has('forward'))-Number(has('back'));
+  const sideways=Number(has('right'))-Number(has('left'));
+  const sin=Math.sin(yaw),cos=Math.cos(yaw);
+  return {x:-sin*forward-cos*sideways,z:-cos*forward+sin*sideways};
+ }
  function look(){
   camera.rotation.set(pitch,yaw,roll,'YXZ');
  }
@@ -117,65 +125,29 @@ export function walkingControls({
   onCrouchChange(next);
  }
  function syncCrouch(){
-  setCrouched(running&&!seatedFrom&&!airborne&&crouchInputs.size>0);
+  setCrouched(running&&!standingPose&&!airborne&&crouchInputs.size>0);
  }
  function holdCrouch(input,held){
   if(held)crouchInputs.add(input);
   else crouchInputs.delete(input);
   syncCrouch();
  }
- function prompt(next){
-  target=next;
-  if(blockedDoor!==target)blockedDoor=null;
-  if(seatedFrom)return 'Встать';
-  if(!target||airborne)return '';
-  if(target.kind==='seat')return 'Сесть';
-  if(target.kind==='glazing')return target.prompt();
-  if(target===blockedDoor)return 'Отойдите от двери';
-  return collision.isOpen(target)?'Закрыть дверь':'Открыть дверь';
- }
- function interact(){
-  if(!running||airborne)return;
-  if(seatedFrom){
-   Object.assign(position,seatedFrom);
-   seatedFrom=null;
-  }else if(target?.kind==='seat'){
-   seatedFrom={...position};
-   Object.assign(position,{x:target.x,z:target.z});
-   yaw=target.yaw;
-   pitch=-.05;
-   setCrouched(false);
-  }else if(target?.kind==='glazing'){
-   target.toggle();
-   return;
-  }else if(target){
-   const angle=collision.toggleDoor(target,position);
-   blockedDoor=angle===null?target:null;
-   if(angle!==null){
-    onDoorChange(target,angle);
-    audio.playDoor(angle!==0);
-   }
-   paint();
-   return;
-  }else return;
-  velocityX=velocityZ=roll=0;
-  gait.reset();
-  camera.position.x=position.x;
-  camera.position.z=position.z;
-  look();
-  paint();
+ function cameraHeight(){
+  return standingPose?standingPose.item.top+(standingPose.item===bed?.17:.76):Math.min(eyeLevel-crouchOffset+feet,ceiling-.10);
  }
  function reset(){
-  setCrouched(false);
-  seatedFrom=target=blockedDoor=null;
-  posedHeight=eyeLevel;
   position.x=spawn.x;position.z=spawn.z;
   camera.position.set(position.x,eyeLevel,position.z);
   yaw=spawn.yaw;
   pitch=spawn.pitch;
   velocityX=velocityZ=roll=0;
+  feet=0;ceiling=height;crouchOffset=0;
+  crouchInputs.clear();setCrouched(false);
+  standingPose=null;
+  blockedDoor=null;
   airborne=animated=false;
   gait.reset();
+  onHint('');
   look();
   paint();
  }
@@ -183,46 +155,67 @@ export function walkingControls({
   if(!running)return;
   const dt=last===null?0:Math.min((time-last)/1000,.05);
   last=time;
-  const forward=seatedFrom?0:Number(has('forward'))-Number(has('back'));
-  const sideways=seatedFrom?0:Number(has('left'))-Number(has('right'));
+  if(time>=nextHint){
+   const {pile,item,opening}=focus();
+   let message='';
+   if(opening!==blockedDoor)blockedDoor=null;
+   if(pile)message='E — убрать кучу';
+   else if(standingPose)message='E — встать';
+   else if(opening&&!airborne){
+    if(opening===blockedDoor)message='Отойдите от двери';
+    else if(opening.kind==='glazing')message=opening.prompt();
+    else message=collision.isOpen(opening)?'E — закрыть дверь':'E — открыть дверь';
+   }
+   else if(item&&!airborne){
+    if(item.action)message='E — '+item.action.toLowerCase();
+   }
+   onHint(message);
+   nextHint=time+120;
+  }
+  if(standingPose){
+   frame=requestAnimationFrame(tick);
+   return;
+  }
+  syncCrouch();
+  const desiredOffset=crouched?.55:0;
+  const changingHeight=Math.abs(desiredOffset-crouchOffset)>.001;
+  crouchOffset=changingHeight&&!reducedMotion.matches?crouchOffset+(desiredOffset-crouchOffset)*(1-Math.exp(-dt*17)):desiredOffset;
   const sprinting=!crouched&&(activeKeys.has('ShiftLeft')||activeKeys.has('ShiftRight'));
   const speed=crouched?.68:sprinting?2.16:1.39;
-  const desiredHeight=seatedFrom?eyeLevel-.53:crouched?eyeLevel-.55:eyeLevel;
-  const changingHeight=Math.abs(desiredHeight-posedHeight)>.001;
-  posedHeight=changingHeight&&!reducedMotion.matches
-   ?posedHeight+(desiredHeight-posedHeight)*(1-Math.exp(-dt*17))
-   :desiredHeight;
-  const norm=Math.max(1,Math.hypot(forward,sideways));
+  const travel=direction();
+  const norm=Math.max(1,Math.hypot(travel.x,travel.z));
   const sin=Math.sin(yaw),cos=Math.cos(yaw);
-  const targetX=(-sin*forward+cos*sideways)*speed/norm;
-  const targetZ=(-cos*forward-sin*sideways)*speed/norm;
+  const targetX=travel.x*speed/norm;
+  const targetZ=travel.z*speed/norm;
   const smoothing=1-Math.exp(-dt*(airborne?4.8:15));
   velocityX+=(targetX-velocityX)*smoothing;
   velocityZ+=(targetZ-velocityZ)*smoothing;
   const prevX=position.x,prevZ=position.z;
   if(Math.hypot(velocityX,velocityZ)>.009){
-   stepWalk(position,velocityX*dt,velocityZ*dt,collision);
+   stepWalk(position,velocityX*dt,velocityZ*dt,feet,collision);
   }
   const distance=Math.hypot(position.x-prevX,position.z-prevZ);
   if(distance>0)blockedDoor=null;
   const floor=floorAt(position.x,position.z);
-  let ceiling=floor?.id==='balcony'?balconyCeiling:height;
+  const platform=platformAt(position.x,position.z);
+  const support=platform?.top??(floor?.id==='balcony'?-.005:0);
+  ceiling=floor?.id==='balcony'?balconyCeiling:height;
   for(const lintel of lintels)
    if(touchesWall(position.x,position.z,lintel))ceiling=Math.min(ceiling,lintel.head);
-  const motion=gait.tick(dt,distance,sprinting,Math.max(0,ceiling-posedHeight-.10));
+  const clearance=ceiling-.60;
+  const motion=gait.tick(dt,distance,sprinting,Math.max(support,clearance),support);
+  feet=motion.height;
   airborne=motion.airborne;
-  syncCrouch();
   if(motion.impact){
    const onRug=position.x>-.44&&position.x<1.16&&position.z>.61&&position.z<2.91;
-   audio.play(onRug?'carpet':floor?.finish==='tile'?'balcony':'wood',motion.impact);
+   audio.play(platform===bed||(!platform&&onRug)?'carpet':floor?.finish==='tile'?'balcony':'wood',motion.impact);
   }
   const scale=reducedMotion.matches?.10:1;
   const lateral=motion.sway*scale;
   const cameraOffset=(motion.bob-motion.landing)*scale;
   const transitioning=changingHeight||distance>0||airborne||Math.abs(cameraOffset)>.00025||Math.abs(lateral)>.00025;
   if(transitioning||animated){
-   const ground=position.z<-.15?-.005:0;
-   camera.position.set(position.x-cos*lateral,posedHeight+ground+motion.height+cameraOffset,position.z+sin*lateral);
+   camera.position.set(position.x-cos*lateral,Math.min(cameraHeight()+cameraOffset,ceiling-.10),position.z+sin*lateral);
    roll=motion.roll*scale;
    look();
    paint();
@@ -232,20 +225,64 @@ export function walkingControls({
  }
  function changeLook(dx,dy){
   yaw+=dx*.0023;
-  pitch=Math.max(-1.34,Math.min(1.34,pitch-dy*.0023));
+  pitch=Math.max(-Math.PI/2+.001,Math.min(1.34,pitch-dy*.0023));
   look();paint();
  }
  function jump(){
-  if(!running||crouched||seatedFrom)return;
+  if(!running||standingPose||crouched)return;
   audio.enable();
   if(gait.jump())airborne=true;
  }
- function clearKeys(){
-  activeKeys.clear();
-  heldTouch.clear();
-  crouchInputs.clear();
-  syncCrouch();
+ function place(){
+  if(!running)return;
+  const x=standingPose?camera.position.x:position.x;
+  const z=standingPose?camera.position.z:position.z;
+  placePile(x,(standingPose?.item.top??feet)+.18,-z);
+  nextHint=0;
  }
+ function focus(){
+  const hit=aim();
+  const item=platforms.find(({item})=>item.id===hit?.id)?.item;
+  const close=item&&Math.hypot(Math.max(0,Math.abs(position.x-item.x)-item.width/2),
+   Math.max(0,Math.abs(position.z-item.z)-item.depth/2))<=1.05;
+  return {opening:hit?.opening,pile:hit?.pile,item:close?item:null};
+ }
+ function interact(){
+  if(!running)return;
+  nextHint=0;
+  if(removePile())return;
+  if(standingPose){
+   ({yaw,pitch}=standingPose);
+   standingPose=null;
+   camera.position.set(position.x,cameraHeight(),position.z);
+  }else{
+   if(airborne)return;
+   const target=focus();
+   if(target.opening){
+    if(target.opening.kind==='glazing')target.opening.toggle();
+    else{
+     const angle=collision.toggleDoor(target.opening,position);
+     blockedDoor=angle===null?target.opening:null;
+     if(angle!==null){
+      onDoorChange(target.opening,angle);
+      audio.playDoor(angle!==0);
+     }
+    }
+    return;
+   }
+   const item=target.item??platformAt(position.x,position.z);
+   if(!item?.action)return;
+   standingPose={yaw,pitch,item};
+   setCrouched(false);
+   velocityX=velocityZ=roll=0;
+   yaw=item===bed?Math.PI:item===couch?Math.PI/2:-Math.PI/2;
+   pitch=item===bed?.45:-.08;
+   camera.position.set(item.x,cameraHeight(),item.z-(item===bed?.66:0));
+  }
+  look();
+  paint();
+ }
+ function clearKeys(){activeKeys.clear();heldTouch.clear();crouchInputs.clear();syncCrouch()}
  function requestLock(){
   if(!running||isLocked()||!canvas.requestPointerLock)return;
   try{
@@ -268,9 +305,9 @@ export function walkingControls({
    return;
   }
   if(editing)return;
-  if(e.code==='KeyE'){
+  if(e.code==='KeyE'||e.code==='KeyH'){
    e.preventDefault();
-   if(!e.repeat)interact();
+   if(!e.repeat)(e.code==='KeyE'?interact:place)();
    return;
   }
   if(e.code==='Space'&&!e.target?.closest?.('button')){
@@ -337,14 +374,13 @@ export function walkingControls({
  return {
   reset,
   jump,
+  place,
   interact,
   holdCrouch,
-  prompt,
   capture:requestLock,
   setEyeLevel(next){
-   camera.position.y+=next-eyeLevel;
-   posedHeight+=next-eyeLevel;
    eyeLevel=next;
+   camera.position.y=cameraHeight();
    if(running)paint();
   },
   setMuted:next=>audio.setMuted(next),

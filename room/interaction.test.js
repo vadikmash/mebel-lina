@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {BoxGeometry,Group,Mesh,Raycaster,Vector3} from 'three';
+import {BoxGeometry,Group,Mesh,PerspectiveCamera,Vector3} from 'three';
+import {roomActions} from './room-actions.js';
 import {doors,doorLeaf} from './dimensions.js';
-import {createDoorDisplay,doorwayTarget,visibleTarget} from './interaction.js';
+import {createDoorDisplay,doorwayTarget} from './interaction.js';
 import {createWalkCollision,stepWalk} from './walk.js';
 
 const interiorDoors=doors.filter(door=>door.targetOpening);
@@ -21,22 +22,25 @@ for(const door of interiorDoors){
   const target=doorwayTarget(door);
   const world=new Group();
   world.scale.z=-1;
-  world.add(target);
+  const proxies=new Group();
+  world.add(proxies);
+  proxies.add(target);
   const blocker=new Mesh(new BoxGeometry(.1,.2,.1));
   world.add(blocker);
-  const ray=new Raycaster();
+  const camera=new PerspectiveCamera();
+  const actions=roomActions(world,null,camera,()=>{},undefined,new Map([[target,door]]),proxies);
   const aim=new Vector3(cx,1.72,-cz);
 
   for(const distance of [-.55,1.05]){
    const {x,z}=at(distance);
    const origin=new Vector3(x,1.72,-z);
-   ray.set(origin,aim.clone().sub(origin).normalize());
+   camera.position.copy(origin);camera.lookAt(aim);camera.updateMatrixWorld(true);
    const between=at(distance/2);
    blocker.position.set(between.x,1.72,between.z);
    world.updateMatrixWorld(true);
-   assert.equal(visibleTarget(ray,[target],[],1.5),target);
-   assert.equal(visibleTarget(ray,[target],[blocker],1.5),null);
-   assert.equal(visibleTarget(ray,[target],[],.4),null);
+   assert.equal(actions.aim()?.opening,undefined);
+   blocker.position.y=-2;world.updateMatrixWorld(true);actions.invalidateAim();
+   assert.equal(actions.aim().opening,door);
   }
  });
 
@@ -47,14 +51,14 @@ for(const door of interiorDoors){
 
   function crossFrom(direction){
    const walker=at(direction*.55);
-   for(let i=0;i<55;i++)stepWalk(walker,-direction*nx*.025,-direction*nz*.025,collision);
+   for(let i=0;i<55;i++)stepWalk(walker,-direction*nx*.025,-direction*nz*.025,0,collision);
    return side(walker)*direction;
   }
 
   assert(collision.isOpen(door));
   assert.equal(collision.toggleDoor(door,at(0)),null);
   const fromHall=at(-.55);
-  for(let i=0;i<44;i++)stepWalk(fromHall,nx*.025,nz*.025,collision);
+  for(let i=0;i<44;i++)stepWalk(fromHall,nx*.025,nz*.025,0,collision);
   assert(side(fromHall)>.4);
   assert.equal(collision.toggleDoor(door,fromHall),0);
   assert(crossFrom(-1)>0);

@@ -207,6 +207,6 @@ export function roomModel(tapestryMap,spinesMap){
  const balconyCenter=(balcony.left+balcony.right)/2;
  box(balconyGroup,'Плита балкона',balconyCenter,-.096,front/2,balconyWidth,.18,balconyDepth,slab);
  box(balconyGroup,'Козырёк закрытого балкона',balconyCenter,glazingTop+.045,front/2,balconyWidth+.09,.09,balconyDepth+.08,wallOutside);
- const seats=furnishLivingRoom(root,roof,tapestryMap,spinesMap);
- return {root,partitions,exterior,openings,balconyGroup,roof,plan,sliders,doorModels,seats};
+ furnishLivingRoom(root,roof,tapestryMap,spinesMap);
+ return {root,partitions,exterior,openings,balconyGroup,roof,plan,sliders,doorModels};
 }

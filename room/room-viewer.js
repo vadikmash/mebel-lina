@@ -6,19 +6,18 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import bookSpinesUrl from './book-spines.jpg';
 import tapestryUrl from './tapestry.jpg';
 import {roomModel} from './room.js';
-import {createDoorDisplay,doorwayTarget,openingTarget,visibleTarget} from './interaction.js';
 import {center,rooms} from './dimensions.js';
+import {createDoorDisplay,doorwayTarget,openingTarget} from './interaction.js';
 import {createWalkCollision,walkingControls} from './walk.js';
+import {roomActions} from './room-actions.js';
+import {footsteps} from './footsteps.js';
 import {recordings} from './recordings.js';
 
 const viewport=document.getElementById('viewport');
 const status=document.getElementById('scene-status');
 const viewer=document.querySelector('.viewer');
-const hud=document.getElementById('walk-hud');
 const hint=document.getElementById('walk-hint');
-const actionButton=document.getElementById('action');
-const actionText=document.getElementById('action-text');
-const crouchButton=document.getElementById('crouch');
+const feedback=document.getElementById('walk-feedback');
 const walkBar=document.getElementById('walk-controls');
 const planLabels=document.getElementById('plan-labels');
 const mode=document.getElementById('mode');
@@ -26,8 +25,7 @@ const cameraSettings=document.getElementById('camera-settings');
 const eyeInput=document.getElementById('eye-level');
 const fieldInput=document.getElementById('field-of-view');
 const sound=document.getElementById('sound');
-const glazing=document.getElementById('glazing');
-const canvasLabel='Трёхмерная квартира. В режиме прогулки используйте WASD или стрелки.';
+const canvasLabel='Трёхмерная квартира. WASD или стрелки — движение, пробел — прыжок, H — насрать, E — взаимодействие.';
 
 function batch(source,skip){
  const bins=new Map(),sampled=new T.Group();
@@ -38,16 +36,20 @@ function batch(source,skip){
   const {geometry,material,castShadow,receiveShadow}=object;
   const buffer=geometry.index?geometry.toNonIndexed():geometry.clone();
   buffer.applyMatrix4(object.matrixWorld);
-  const key=material.uuid+'-'+Number(castShadow)+'-'+Number(receiveShadow);
+  let parent=object;
+  while(parent!==source&&!parent.userData.furnitureId)parent=parent.parent;
+  const furnitureId=parent.userData.furnitureId;
+  const key=(furnitureId??'')+material.uuid+'-'+Number(castShadow)+'-'+Number(receiveShadow);
   if(material.transparent){
    const pane=new T.Mesh(buffer,material);pane.castShadow=castShadow;pane.receiveShadow=receiveShadow;
    sampled.add(pane);return;
   }
-  if(!bins.has(key))bins.set(key,{parts:[],material,castShadow,receiveShadow});
+  if(!bins.has(key))bins.set(key,{parts:[],material,castShadow,receiveShadow,furnitureId});
   bins.get(key).parts.push(buffer);
  });
- for(const {parts,material,castShadow,receiveShadow} of bins.values()){
+ for(const {parts,material,castShadow,receiveShadow,furnitureId} of bins.values()){
   const combined=new T.Mesh(parts.length===1?parts[0]:mergeGeometries(parts),material);
+  combined.userData.furnitureId=furnitureId;
   combined.castShadow=castShadow;combined.receiveShadow=receiveShadow;
   if(parts.length>1)parts.forEach(part=>part.dispose());
   sampled.add(combined);
@@ -56,6 +58,7 @@ function batch(source,skip){
 }
 
 async function initialize(){
+status.textContent='Загружается 3D-квартира…';
 try{
  const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,powerPreference:'high-performance'});
  const canvas=renderer.domElement;
@@ -91,41 +94,31 @@ try{
  for(const slider of sliders)visual.balconyGroup.add(slider.visual);
  const world=new T.Group();
  world.scale.z=-1;
- const interior=batch(model.root,new Set([...separate.map(key=>model[key]),...model.seats]));
- world.add(interior,...Object.values(visual));
+ world.add(batch(model.root,new Set(separate.map(key=>model[key]))),...Object.values(visual));
  scene.add(world);
-
  const collision=createWalkCollision();
  const targets=new Map();
  function registerTarget(group,target){
   group.traverse(object=>{if(object.isMesh)targets.set(object,target)});
  }
- const seats=model.seats.map(seat=>{
-  const display=seat.clone();
-  seat.matrixWorld.decompose(display.position,display.quaternion,display.scale);
-  const forward=new T.Vector3(0,0,-1).applyQuaternion(display.quaternion);
-  const {x,z}=display.position;
-  world.add(display);
-  registerTarget(display,{kind:'seat',x,z,yaw:Math.atan2(-forward.x,-forward.z)});
-  return display;
- });
  const glazingAction={
   kind:'glazing',
-  prompt:()=>glazing.getAttribute('aria-pressed')==='true'?'Закрыть створки балкона':'Открыть створки балкона',
+  prompt:()=>glazing.getAttribute('aria-pressed')==='true'?'E — закрыть створки балкона':'E — открыть створки балкона',
   toggle:toggleGlazing
  };
- const glazingTargets=[];
+ const proxies=new T.Group();
+ world.add(proxies);
  for(const {panel,x,width,bottom,top,visual:display} of sliders){
   const z=panel.position.z;
   const opening=openingTarget([x,z],[x+width,z],bottom,top);
-  world.add(opening);
+  proxies.add(opening);
   targets.set(opening,glazingAction);
   registerTarget(display,glazingAction);
-  glazingTargets.push(opening,display);
+
  }
 
  const doorVisuals=new Map();
- const doorwayTargets=[];
+
  for(const doorModel of model.doorModels){
   const {door}=doorModel;
   const display=createDoorDisplay(doorModel);
@@ -135,24 +128,13 @@ try{
   registerTarget(displayLeaf,door);
   if(door.targetOpening){
    const opening=doorwayTarget(door);
-   world.add(opening);
+   proxies.add(opening);
    targets.set(opening,door);
-   doorwayTargets.push(opening);
+
   }
   doorVisuals.set(door,display);
  }
 
- const ray=new T.Raycaster();
- const screenCenter=new T.Vector2();
- const actionDistance=1.5;
- const interactive=[...seats,...[...doorVisuals.values()].map(({displayLeaf})=>displayLeaf),...doorwayTargets,...glazingTargets];
- const blockers=[visual.exterior,visual.partitions,visual.openings,visual.balconyGroup,interior];
- function aimedTarget(){
-  const {x,z}=walkCamera.position;
-  if(!interactive.some(({position})=>Math.hypot(x-position.x,z+position.z)<actionDistance+1))return null;
-  ray.setFromCamera(screenCenter,walkCamera);
-  return targets.get(visibleTarget(ray,interactive,blockers,actionDistance))??null;
- }
  const hemisphere=new T.HemisphereLight('#fff1dd','#a67f61',1.14);
  scene.add(hemisphere);
  const sunlight=new T.DirectionalLight('#fff0d6',2.52);
@@ -204,28 +186,40 @@ try{
    walkCamera.rotateZ(walkPose.rotation.z);
   }
   renderer.render(scene,view==='walk'?walkCamera:view==='plan'?ortho:camera);
-  if(view==='walk'){
-   const label=movement.prompt(aimedTarget());
-   if(actionText.textContent!==label)actionText.textContent=label;
-   actionButton.hidden=!label;
-  }
  }
+ const crouchButton=document.getElementById('crouch');
+ const audio=footsteps(recordings);
+ const actions=roomActions(world,visual.plan,walkCamera,()=>{
+  renderer.shadowMap.needsUpdate=true;
+  paint();
+ },audio.playPile,targets,proxies);
  const movement=walkingControls({
-  canvas,camera:walkPose,paint,footstepSamples:recordings,collision,
-  onDoorChange(door,angle){
-   doorVisuals.get(door).update(angle);
-   renderer.shadowMap.needsUpdate=true;
-  },
+  canvas,camera:walkPose,paint,audio,collision,
   onCrouchChange(crouched){
    crouchButton.setAttribute('aria-pressed',String(crouched));
   },
+  onDoorChange(door,angle){
+   doorVisuals.get(door).update(angle);
+   actions.invalidateAim();
+   renderer.shadowMap.needsUpdate=true;
+   paint();
+  },
+  placePile(x,y,z){
+   feedback.textContent=actions.placePile(x,y,z);
+  },
+  aim:actions.aim,
+  removePile(){
+   const removed=actions.removePile();
+   feedback.textContent=removed?'Куча убрана':'';
+   return removed;
+  },
+  onHint(message){if(hint.textContent!==message)hint.textContent=message},
   onExit:()=>{
    setView('overview');
    leaveFullscreen();
   },
   onLockChange(locked){
    const wasLocked=viewport.classList.contains('is-locked');
-   hint.textContent=locked?'WASD · пробел — прыжок · Esc — выход':'WASD · клик — захват мыши';
    viewport.classList.toggle('is-locked',locked);
    if(wasLocked&&!locked)leaveFullscreen();
   }
@@ -279,14 +273,14 @@ try{
   const previous=view;
   if(previous==='walk')movement.stop();
   view=next;
+  feedback.textContent='';
   orbit.enabled=view==='overview';
   viewport.classList.toggle('is-walking',view==='walk');
   viewport.classList.toggle('is-plan',view==='plan');
   walkBar.hidden=view!=='walk';
   cameraSettings.hidden=view!=='walk';
   lightPreset();
-  hud.hidden=view!=='walk';
-  if(view!=='walk')actionButton.hidden=true;
+  hint.hidden=view!=='walk';
   planLabels.hidden=view!=='plan';
   status.hidden=true;
   for(const button of document.querySelectorAll('[data-view]'))button.setAttribute('aria-pressed',String(button.dataset.view===view));
@@ -304,6 +298,7 @@ try{
   if(view==='walk'&&desktopActivation(event))movement.capture();
  });
  document.getElementById('reset').onclick=()=>{
+  feedback.textContent='';
   movement.reset();
   canvas.focus({preventScroll:true});
  };
@@ -311,7 +306,14 @@ try{
   canvas.focus({preventScroll:true});
   movement.jump();
  };
- actionButton.onclick=()=>{movement.interact();canvas.focus({preventScroll:true})};
+ document.getElementById('place-pile').onclick=()=>{
+  canvas.focus({preventScroll:true});
+  movement.place();
+ };
+ document.getElementById('interact').onclick=()=>{
+  canvas.focus({preventScroll:true});
+  movement.interact();
+ };
  crouchButton.onpointerdown=e=>{
   if(e.button!==0)return;
   e.preventDefault();
@@ -343,7 +345,9 @@ try{
   renderer.shadowMap.needsUpdate=true;
   paint();
  };
+ const glazing=document.getElementById('glazing');
  function toggleGlazing(){
+  actions.invalidateAim();
   const open=glazing.getAttribute('aria-pressed')!=='true';
   glazing.setAttribute('aria-pressed',String(open));
   for(const {panel,visual,x,travel} of sliders){
