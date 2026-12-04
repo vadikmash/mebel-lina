@@ -1,11 +1,12 @@
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {dirname,resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 
 const output=resolve(process.argv[2]??'dist/index.html');
 const template=await readFile(new URL('./room-template.html',import.meta.url),'utf8');
 const result=await build({
-  entryPoints:[new URL('./room-viewer.js',import.meta.url).pathname],
+  entryPoints:[fileURLToPath(new URL('./room-viewer.js',import.meta.url))],
   bundle:true,
   minify:true,
   write:false
