@@ -15,6 +15,7 @@ import {roomModel} from './room.js';
 import {makeTelevision} from './furniture.js';
 import {center,livingRug,onLivingRug,rooms} from './dimensions.js';
 import {createDoorDisplay,doorwayTarget,openingTarget} from './interaction.js';
+import {walkFixtures} from './walk-fixtures.js';
 import {createWalkCollision,walkingControls} from './walk.js';
 import {roomActions} from './room-actions.js';
 import {footsteps} from './footsteps.js';
@@ -167,6 +168,11 @@ try{
  const outside=windowView(batch);
  scene.add(world,outside.scene);
  const collision=createWalkCollision();
+ const fixedFixtures=walkFixtures(model.root,[model.root],new Set([...shelfGroups,slot]));
+ function updateWalkFixtures(){
+  collision.setFixtures([...fixedFixtures,...walkFixtures(world,[...shelfDisplays,model.sleeper.group,television.root])]);
+  movement.refreshCollision();
+ }
  const targets=new Map();
  function registerTarget(group,target){
   group.traverse(object=>{if(object.isMesh)targets.set(object,target)});
@@ -321,6 +327,7 @@ try{
   },
   onSofaChange(open){
    model.sleeper.setUnfolded(open);
+   updateWalkFixtures();
    actions.invalidateAim();
    renderer.shadowMap.needsUpdate=true;
    paint();
@@ -598,6 +605,7 @@ try{
    committedBed=bedId;
    movement.selectBed(bedId);
   }
+  if(!preview)updateWalkFixtures();
   if(preview)paint();
  },highlightPurchase);
  picker=furniturePicker({canvas,world,camera:walkCamera,objects:{...purchaseObjects,rug:[rugDisplay]},budget,

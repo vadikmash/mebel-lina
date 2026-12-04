@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createGait} from './gait.js';
 import {canStand,createWalkCollision,stepWalk} from './walk.js';
-import {balconyDoor,balconyDoorLeaf,beds,chairSeat,deskTop,length,spawn,width} from './dimensions.js';
+import {balconyDoor,balconyDoorLeaf,beds,chairSeat,deskTop,doors,length,spawn,width} from './dimensions.js';
 
 test('footfalls follow walked distance and quiet down when standing still',()=>{
   const gait=createGait();
@@ -108,8 +108,8 @@ test('furniture blocks movement below its top and supports landing and stepping 
   for(const [x,z,dx,top,bedId='original'] of [
     [.25,beds.original.z,-.015,beds.original.top],
     [.48,beds.kassiopeya.z,-.015,beds.kassiopeya.top,'kassiopeya'],
-    [.48,.97,.015,chairSeat],
-    [.48,2.55,.015,chairSeat],
+    [.51,.97,.015,chairSeat],
+    [.51,2.55,.015,chairSeat],
     [.88,.37,.015,deskTop],
     [.88,3.18,.015,deskTop]
   ]){
@@ -155,6 +155,30 @@ test('the balcony door blocks walking only when closed and cannot swing through 
   assert.equal(collision.toggleDoor(balconyDoorLeaf,walker),balconyDoorLeaf.angle);
   for(let i=0;i<25;i++)stepWalk(walker,0,-.025,0,collision);
   assert(walker.z<-.4);
+});
+
+test('the entrance opens from the starting position and leaves a usable threshold',()=>{
+  const collision=createWalkCollision();
+  const entrance=doors[0];
+  assert(!collision.canStand(spawn.x,length));
+  assert.equal(collision.toggleDoor(entrance,spawn),entrance.angle);
+  const walker={x:spawn.x,z:spawn.z};
+  for(let i=0;i<80;i++)stepWalk(walker,0,.02,0,collision);
+  assert(walker.z>length+.04&&walker.z<length+.10,'The open threshold is walkable up to the edge of the floor');
+  assert.equal(collision.toggleDoor(entrance,walker),null,'The door cannot close onto the player');
+  for(let i=0;i<80&&walker.z>spawn.z;i++)stepWalk(walker,0,-.02,0,collision);
+  assert.equal(collision.toggleDoor(entrance,walker),0);
+});
+
+test('both bed headboards stay solid at mattress height',()=>{
+  const collision=createWalkCollision();
+  for(const [id,bed] of Object.entries(beds)){
+    collision.setBed(id);
+    const walker={x:bed.x,z:bed.z};
+    for(let i=0;i<80;i++)stepWalk(walker,0,-.02,bed.top,collision);
+    assert(walker.z>=bed.z-bed.depth/2+bed.headDepth+.13);
+    assert(walker.z<bed.z-.4);
+  }
 });
 
 test('unfolding the sleeper extends the walkable surface and clears space for the player',()=>{
