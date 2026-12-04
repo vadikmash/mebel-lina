@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Object3D} from 'three';
-import {walkingControls} from './walk.js';
-import {bed,couch,chairSeat,deskCenters,spawn} from './dimensions.js';
+import {createWalkCollision,walkingControls} from './walk.js';
+import {beds,couch,chairSeat,deskCenters,spawn} from './dimensions.js';
 
 test('E rests on nearby targeted furniture from the floor and restores the standing pose',t=>{
  const originalSpawn={...spawn};
@@ -17,15 +17,18 @@ test('E rests on nearby targeted furniture from the floor and restores the stand
   t.after(()=>previous?Object.defineProperty(globalThis,name,previous):delete globalThis[name]);
  }
  t.after(()=>Object.assign(spawn,originalSpawn));
- for(const [id,x,z,height] of [
-  ['bed',.12,bed.z,bed.top+.17],
+ for(const [id,x,z,height,bedId='original'] of [
+  ['bed',.25,beds.original.z,beds.original.top+.17],
+  ['bed',.48,beds.kassiopeya.z,beds.kassiopeya.top+.17,'kassiopeya'],
   ['sofa',.45,couch.z,couch.top+.76],
   ['chair-0',.18,deskCenters[0]+.184,chairSeat+.76],
   ['chair-1',.18,deskCenters[1]-.184,chairSeat+.76]
  ]){
   Object.assign(spawn,{x,z});
   const camera=new Object3D();
-  const walk=walkingControls({camera,canvas:new EventTarget(),audio:{enable(){}},paint(){},
+  const collision=createWalkCollision();
+  collision.setBed(bedId);
+  const walk=walkingControls({camera,collision,canvas:new EventTarget(),audio:{enable(){}},paint(){},
    onHint(){},aim:()=>({id}),removePile:()=>false});
   walk.start();
   const before=camera.position.clone();

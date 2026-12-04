@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {box,group,mat,mesh,furnishLivingRoom,floorMats,plaster,white,rod,texture} from './furniture.js';
+import {box,group,mat,mesh,furnishLivingRoom,makeBeds,floorMats,plaster,white,rod,texture} from './furniture.js';
 import {
  balcony,balconyCeiling,balconyDepth,balconyDoor,balconyDoorLeaf,balconyWindow,doors,doorLeaf,height,kitchenWindow,rooms,walls
 } from './dimensions.js';
@@ -208,5 +208,6 @@ export function roomModel(tapestryMap,spinesMap,rugMap){
  box(balconyGroup,'Плита балкона',balconyCenter,-.096,front/2,balconyWidth,.18,balconyDepth,slab);
  box(balconyGroup,'Козырёк закрытого балкона',balconyCenter,glazingTop+.045,front/2,balconyWidth+.09,.09,balconyDepth+.08,wallOutside);
  const rug=furnishLivingRoom(root,roof,tapestryMap,spinesMap,rugMap);
- return {root,partitions,exterior,openings,balconyGroup,roof,plan,sliders,doorModels,rug};
+ const bedModels=makeBeds(root);
+ return {root,bedModels,partitions,exterior,openings,balconyGroup,roof,plan,sliders,doorModels,rug};
 }

@@ -90,7 +90,7 @@ small{font-size:12px;color:var(--muted);display:block}
  </section>
  <aside class="details">
   <section aria-labelledby="budget-title">
-   <h2 id="budget-title">Смета рабочей зоны</h2>
+   <h2 id="budget-title">Предметы и смета</h2>
    <ul id="budget-items" class="budget-items"><li id="budget-shelf" data-kind="shelf">
     <label class="budget-kind" for="shelf-choice">Настенная полка</label>
     <a></a><small></small><select id="shelf-choice" disabled></select>
@@ -99,8 +99,11 @@ small{font-size:12px;color:var(--muted);display:block}
     <a id="rug-link"></a>
     <small id="rug-details"></small>
     <select id="rug-choice" disabled></select>
+   </li><li id="budget-bed" data-kind="bed">
+    <label class="budget-kind" for="bed-choice">Кровать</label>
+    <a></a><small></small><select id="bed-choice" disabled></select>
    </li></ul>
-   <p class="budget-total">Итого <output id="budget-total" for="rug-choice shelf-choice" aria-live="polite"></output></p>
+   <p class="budget-total"><span id="budget-total-label">Итого</span> <output id="budget-total" for="rug-choice shelf-choice bed-choice" aria-live="polite"></output></p>
    <small>Цены на <time datetime="2026-12-04">4 декабря 2026</time>. Без доставки и сборки.</small>
   </section>
   <section><h2>Планировка</h2><p class="layout-note">Из коридора — открытый проход в жилую комнату и отдельная дверь на кухню. Встроенный шкаф занимает заднюю стену жилой комнаты от шкафа 24–5 до правой стены. Дубовый паркет проходит через всю квартиру и балкон, в санузле — плитка.</p></section>

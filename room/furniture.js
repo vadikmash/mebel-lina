@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
-import {bed,bookcase,couch,vacuum,deskCenters,deskTop,chairSeat,rackCenter,livingRug} from './dimensions.js';
+import {beds,chairWallOffset,bookcase,couch,vacuum,deskCenters,deskTop,chairSeat,rackCenter,livingRug} from './dimensions.js';
 const mat=(name,color,roughness=.74,metalness=0)=>new T.MeshStandardMaterial({name,color,roughness,metalness});
 const white=mat('Белый гладкий','#f7f4ed'), metal=mat('Чёрный металл','#272321',.43,.5);
 const brass=mat('Латунь','#af793f',.36,.62), ceramic=mat('Керамика','#cb9b7b');
@@ -215,7 +215,7 @@ export function makeFurniture(root){
   laptop(run,xx-side*.216,.78,.399);
   vase(run,xx-side*.409,.78,.153,.87);
   plant(run,xx+side*.412,.78,.445,.40);
-  chair(run,xx-side*.184,.885,mat('Обивка кресла',side<0?'#687052':'#d9c2a8',.95),side>0);
+  chair(run,xx-side*.184,chairWallOffset,mat('Обивка кресла',side<0?'#687052':'#d9c2a8',.95),side>0);
  }
  const r=rack(run);
  for(let row=0;row<5;row++){
@@ -379,19 +379,48 @@ function ceilingLamp(ceiling){
  }
 }
 
+export function makeBeds(root){
+ const slot=group(root,'Кровать');
+ const blush=mat('Покрывало','#bba39a',.96);
+ const cotton=mat('Хлопок','#e4dfd1',.98);
+ const grey=mat('Светло-серое покрывало','#b3b6b8',.96);
+ const drawerGap=mat('Зазоры ящиков','#bdbaaf',.88);
+ const models=Object.fromEntries(Object.entries(beds).map(([id,bed])=>{
+  const original=id==='original';
+  const {mattressWidth,mattressDepth,headDepth}=bed;
+  const g=group(slot,bed.name,bed.x,0,bed.z);
+  g.userData.furnitureId=bed.id;
+  const foot=bed.depth/2,head=-foot;
+  const mattressZ=foot-.02-mattressDepth/2;
+  if(original){
+   box(g,'Белое основание',0,.17,0,bed.width,.28,bed.depth,white,.035);
+   box(g,'Изголовье',0,.38,head+headDepth/2,bed.width,bed.height,headDepth,white,.014);
+  }else{
+   const unitDepth=headDepth;
+   const unitZ=head+unitDepth/2;
+   box(g,'Корпус с ящиками',0,.207,(foot+head+unitDepth)/2,bed.width-.024,.414,bed.depth-unitDepth,drawerGap);
+   box(g,'Панель изножья',0,.26,foot-.01,bed.width,.52,.02,white,.005);
+   box(g,'Боковина у стены',-bed.width/2+.009,.215,mattressZ,.018,.43,2.01,white);
+   for(let i=0;i<3;i++)
+    box(g,'Фасад выдвижного ящика',bed.width/2-.009,.207,mattressZ+(i-1)*.668,.018,.399,.663,white,.003);
+   box(g,'Задняя стенка изголовья',0,.60,head+.009,bed.width,bed.height,.018,white);
+   box(g,'Панель под полками',0,.397,head+unitDepth-.009,bed.width,.794,.018,white);
+   for(const y of [.794,bed.height-.011])box(g,'Полка изголовья',0,y,unitZ,bed.width,.022,unitDepth,white);
+   for(const x of [-bed.width/2+.009,-bed.width/6,bed.width/6,bed.width/2-.009])
+    box(g,'Перегородка ниши',x,.992,unitZ,.018,.374,unitDepth,white);
+  }
+  const mattressTop=bed.top;
+  box(g,'Матрас '+Math.round(mattressWidth*100)+' × 200 см',0,mattressTop-.10,mattressZ,mattressWidth,.20,mattressDepth,original?blush:cotton,.065);
+  for(const x of [-.36,.36])box(g,'Подушка',x,mattressTop+.045,mattressZ-.73,.64,.13,.37,cotton,.061);
+  box(g,'Покрывало',0,mattressTop+.016,mattressZ+(original?.58:.19),mattressWidth-.03,.045,original?.48:1.53,original?cotton:grey,.021);
+  return [id,g];
+ }));
+ return {slot,models};
+}
+
 export function furnishLivingRoom(root,ceiling,tapestryMap,spinesMap,rugMap){
  makeFurniture(root);
  const rug=makeRug(root,rugMap);
- const blush=mat('Покрывало','#bba39a',.96);
- const cotton=mat('Хлопок','#e4dfd1',.98);
- const bedGroup=group(root,'Двуспальная кровать',bed.x,0,bed.z);
- bedGroup.userData.furnitureId=bed.id;
- box(bedGroup,'Белое основание',0,.17,0,bed.width,.28,bed.depth,white,.035);
- box(bedGroup,'Матрас в чехле',0,bed.top-.10,0,bed.width-.04,.20,bed.depth-.045,blush,.065);
- box(bedGroup,'Изголовье',0,.40,-bed.depth/2+.033,bed.width,.72,.066,white,.023);
- for(const x of [-.32,.32])box(bedGroup,'Подушка',x,.50,-.66,.57,.13,.37,cotton,.061);
- box(bedGroup,'Сложенное покрывало',0,.476,.58,bed.width-.07,.055,.48,cotton,.026);
-
  foldedChair(root);
 
  const cleaner=group(root,'Вертикальный пылесос на станции',vacuum.x,0,vacuum.z);
@@ -421,7 +450,7 @@ export function furnishLivingRoom(root,ceiling,tapestryMap,spinesMap,rugMap){
   mesh(root,'Собранная портьера',fabric,textile,(a+b)/2,1.23,.12);
  }
  const hanging=mesh(root,'Гобелен с солнцем и луной',new T.PlaneGeometry(1.47,1.03),
-  new T.MeshStandardMaterial({map:tapestryMap,roughness:1}),-1.542,1.53,bed.z);
+  new T.MeshStandardMaterial({map:tapestryMap,roughness:1}),-1.542,1.53,beds.original.z);
  hanging.rotation.y=Math.PI/2;
 
  ceilingLamp(ceiling);

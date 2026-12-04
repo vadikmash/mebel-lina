@@ -1,4 +1,4 @@
-import {bed,bookcase,couch,vacuum,deskCenters,deskTop,chairSeat,rackCenter,onLivingRug,balcony,balconyCeiling,balconyDepth,walkDoors,doorLeaf,height,rooms,spawn,walls} from './dimensions.js';
+import {beds,chairWallOffset,width,bookcase,couch,vacuum,deskCenters,deskTop,chairSeat,rackCenter,onLivingRug,balcony,balconyCeiling,balconyDepth,walkDoors,doorLeaf,height,rooms,spawn,walls} from './dimensions.js';
 
 import {createGait} from './gait.js';
 
@@ -25,10 +25,16 @@ function furnitureFootprint({x,z,width,depth}){
 const maxJumpHeight=1.05;
 const furniture=[
  ...deskCenters.map((z,i)=>({id:"desk-"+i,x:1.297,z,width:.55,depth:1.20,top:deskTop,label:'На столе'})),
- ...deskCenters.map((z,i)=>({id:"chair-"+i,action:"Сесть в кресло",x:.715,z:z+(i===0?.184:-.184),width:.50,depth:.50,top:chairSeat,label:'На кресле'})),
- bed,couch,{...bookcase,top:1.86},{...vacuum,top:1.19},{x:1.442,z:rackCenter,width:.28,depth:.708,top:1.746}
+ ...deskCenters.map((z,i)=>({id:"chair-"+i,action:"Сесть в кресло",x:width/2-chairWallOffset,z:z+(i===0?.184:-.184),width:.50,depth:.50,top:chairSeat,label:'На кресле'})),
+ couch,{...bookcase,top:1.86},{...vacuum,top:1.19},{x:1.442,z:rackCenter,width:.28,depth:.708,top:1.746}
 ];
-const platforms=furniture.filter(item=>item.top<=maxJumpHeight).sort((a,b)=>b.top-a.top).map(item=>({...wallFootprint(furnitureFootprint(item)),item}));
+const platform=item=>({...wallFootprint(furnitureFootprint(item)),item});
+const platformsByBed=Object.fromEntries(Object.entries(beds).map(([id,bed])=>[
+ id,[...furniture.filter(item=>item.top<=maxJumpHeight),bed].sort((a,b)=>b.top-a.top).map(platform)
+]));
+const bedHeads=Object.fromEntries(Object.entries(beds).filter(([,bed])=>bed.height>maxJumpHeight).map(([id,bed])=>[
+ id,wallFootprint(furnitureFootprint({...bed,z:bed.z-(bed.depth-bed.headDepth)/2,depth:bed.headDepth}))
+]));
 const obstacles=[
  ...furniture.filter(item=>item.top>maxJumpHeight).map(furnitureFootprint),
  ...walls.filter(wall=>wall.base===0),
@@ -44,23 +50,28 @@ function touchesWall(x,z,{a,span,wide,ux,uz},reach=radius){
  return endGap**2+sideGap**2<reach**2;
 }
 
-function platformAt(x,z){
- return platforms.find(platform=>touchesWall(x,z,platform))?.item;
-}
-
 function doorCollider(door,angle){
  const [a,b]=doorLeaf({...door,angle});
  return wallFootprint({a,b,thickness:door.leafThickness??.035});
 }
 
 export function createWalkCollision(){
+ let bedId='original';
+ function platformAt(x,z){
+  return platformsByBed[bedId].find(platform=>touchesWall(x,z,platform))?.item;
+ }
  const leaves=new Map(walkDoors.map(door=>{
   const angle=door.closed?0:door.angle;
   return [door,{angle,wall:doorCollider(door,angle)}];
  }));
 
  return {
+  setBed(id){bedId=id},
+  platformAt,
+  platformFor(id){return platformsByBed[bedId].find(({item})=>item.id===id)?.item},
   canStand(x,z,feet=0){
+   const head=bedHeads[bedId];
+   if(head&&touchesWall(x,z,head))return false;
    if((platformAt(x,z)?.top??0)>Math.max(0,feet))return false;
    if(!floorAt(x,z)||obstacles.some(wall=>touchesWall(x,z,wall)))return false;
    for(const {wall} of leaves.values())if(touchesWall(x,z,wall))return false;
@@ -133,7 +144,7 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
   syncCrouch();
  }
  function cameraHeight(){
-  return standingPose?standingPose.item.top+(standingPose.item===bed?.17:.76):Math.min(eyeLevel-crouchOffset+feet,ceiling-.10);
+  return standingPose?standingPose.item.top+(standingPose.item.id==='bed'?.17:.76):Math.min(eyeLevel-crouchOffset+feet,ceiling-.10);
  }
  function reset(){
   position.x=spawn.x;position.z=spawn.z;
@@ -197,7 +208,7 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
   const distance=Math.hypot(position.x-prevX,position.z-prevZ);
   if(distance>0)blockedDoor=null;
   const floor=floorAt(position.x,position.z);
-  const platform=platformAt(position.x,position.z);
+  const platform=collision.platformAt(position.x,position.z);
   const support=platform?.top??(floor?.id==='balcony'?-.005:0);
   ceiling=floor?.id==='balcony'?balconyCeiling:height;
   for(const lintel of lintels)
@@ -207,7 +218,7 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
   feet=motion.height;
   airborne=motion.airborne;
   if(motion.impact){
-   audio.play(platform===bed||(!platform&&isOnRug(position))?'carpet':floor?.finish==='tile'?'balcony':'wood',motion.impact);
+   audio.play(platform?.id==='bed'||(!platform&&isOnRug(position))?'carpet':floor?.finish==='tile'?'balcony':'wood',motion.impact);
   }
   const scale=reducedMotion.matches?.10:1;
   const lateral=motion.sway*scale;
@@ -241,7 +252,7 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
  }
  function focus(){
   const hit=aim();
-  const item=platforms.find(({item})=>item.id===hit?.id)?.item;
+  const item=collision.platformFor(hit?.id);
   const close=item&&Math.hypot(Math.max(0,Math.abs(position.x-item.x)-item.width/2),
    Math.max(0,Math.abs(position.z-item.z)-item.depth/2))<=1.05;
   return {opening:hit?.opening,pile:hit?.pile,item:close?item:null};
@@ -269,14 +280,14 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
     }
     return;
    }
-   const item=target.item??platformAt(position.x,position.z);
+   const item=target.item??collision.platformAt(position.x,position.z);
    if(!item?.action)return;
    standingPose={yaw,pitch,item};
    setCrouched(false);
    velocityX=velocityZ=roll=0;
-   yaw=item===bed?Math.PI:item===couch?Math.PI/2:-Math.PI/2;
-   pitch=item===bed?.45:-.08;
-   camera.position.set(item.x,cameraHeight(),item.z-(item===bed?.66:0));
+   yaw=item.id==='bed'?Math.PI:item===couch?Math.PI/2:-Math.PI/2;
+   pitch=item.id==='bed'?.45:-.08;
+   camera.position.set(item.x,cameraHeight(),item.z-(item.id==='bed'?.66:0));
   }
   look();
   paint();
@@ -372,6 +383,11 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
  }
  return {
   reset,
+  selectBed(id){
+   collision.setBed(id);
+   nextHint=0;
+   if(running&&(standingPose?.item.id==='bed'||!collision.canStand(position.x,position.z,feet)))reset();
+  },
   jump,
   place,
   interact,
