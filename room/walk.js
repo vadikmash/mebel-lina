@@ -547,6 +547,18 @@ export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>fa
  }
  return {
   reset,
+  inTub(){return floorAt(position.x,position.z)?.id==='bath'&&position.z<3.16},
+  crossTubRim(){
+   const z=this.inTub()?3.46:2.865;
+   const x=-3.44,support=collision.platformAt(x,z)?.top??0;
+   if(!collision.canStand(x,z,support))return;
+   restorePose({x,z,yaw,pitch},support);
+   savePose();
+  },
+  visitBathroom(){
+   restorePose({x:-3.06,z:3.64,yaw:1.38,pitch:-.52});
+   savePose();
+  },
   selectBed(id){
    collision.setBed(id);
    nextHint=0;
