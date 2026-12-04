@@ -37,6 +37,17 @@ const fieldInput=document.getElementById('field-of-view');
 const sound=document.getElementById('sound');
 const canvasLabel='Трёхмерная квартира. WASD или стрелки — движение, пробел — прыжок, H — навалить кучу, E — взаимодействие.';
 const connectBudget=setupBudget();
+const sceneStorageKey='mebel-lina.apartment';
+let saved={};
+try{
+ const state=JSON.parse(localStorage.getItem(sceneStorageKey));
+ if(state&&typeof state==='object'&&!Array.isArray(state))saved=state;
+}catch{}
+
+function saveState(changes){
+ saved={...saved,...changes};
+ try{localStorage.setItem(sceneStorageKey,JSON.stringify(saved))}catch{}
+}
 
 function batch(source,skip){
  const bins=new Map(),sampled=new T.Group();
@@ -148,7 +159,7 @@ try{
  const interior=batch(model.root,new Set([...separate.map(key=>model[key]),...shelfGroups,...fixtureObjects,model.rug.group,model.sleeper.group,model.curtains.group,slot]));
  const rugDisplay=model.rug.group.clone();
  const television=makeTelevision();
- const fixedFixtures=walkFixtures(model.root,[model.root],new Set([...shelfGroups,slot]));
+ const fixedFixtures=walkFixtures(model.root,[model.root],new Set([...shelfGroups,slot,model.sleeper.group]));
  world.add(interior,...fixtureObjects,rugDisplay,bedDisplay,television.root,model.sleeper.group,model.curtains.group,...Object.values(visual));
  const rugOutline=createRugOutline();
  rugOutline.raycast=()=>false; // The selection overlay is never a walking interaction target.
@@ -182,7 +193,9 @@ try{
   mirror.rotation.y=Math.atan2(reflectiveNormal.x,reflectiveNormal.z);
  }
  scene.add(world,outside.scene,mirror);
- const collision=createWalkCollision();
+ const doors={...saved.doors},curtains={};
+ const collision=createWalkCollision({doors,sofaOpen:saved.sofaOpen===true});
+ model.sleeper.setUnfolded(collision.sofaIsOpen());
  function updateWalkFixtures(){
   collision.setFixtures([...fixedFixtures,...walkFixtures(world,[...shelfDisplays,model.sleeper.group,television.root])]);
   movement.refreshCollision();
@@ -262,16 +275,20 @@ try{
 
  for(const {side,label,panel,setClosed} of model.curtains.halves){
   const button=document.querySelector(`[data-curtain="${side}"]`);
-  let closed=false;
+  let closed=saved.curtains?.[side]===true;
   const actionLabel=()=>`${closed?'Открыть':'Закрыть'} ${label}`;
-  function toggle(){
-   closed=!closed;
+  function apply(){
+   curtains[side]=closed;
    setClosed(closed);
    button.textContent=actionLabel();
-   actions.invalidateAim();
-   renderer.shadowMap.needsUpdate=true;
-   paint();
   }
+  function toggle(){
+   closed=!closed;
+   apply();
+   saveObjects({curtains});
+   redrawScene();
+  }
+  apply();
   button.onclick=toggle;
   button.disabled=false;
   targets.set(panel,{prompt:()=>`E — ${actionLabel().toLowerCase()}`,toggle});
@@ -282,6 +299,7 @@ try{
  for(const doorModel of model.doorModels){
   const {door}=doorModel;
   const display=createDoorDisplay(doorModel);
+  display.update(collision.isOpen(door)?door.angle:0);
   const {displayLeaf,displayOutline}=display;
   visual.openings.add(displayLeaf);
   visual.plan.add(displayOutline);
@@ -322,7 +340,7 @@ try{
  const ortho=new T.OrthographicCamera(-1,1,1,-1,.025,30);
  const orbit=new OrbitControls(camera,canvas);
  orbit.minDistance=2.2;orbit.maxDistance=20;orbit.maxPolarAngle=Math.PI*.48;orbit.enablePan=false;
- let view='overview',evening=false,initialized=false,leavingFullscreen=false;
+ let view='overview',evening=saved.evening===true,initialized=false,sceneReady=false,leavingFullscreen=false;
  function setVisibility(){
   const newState={
    exterior:view!=='plan',
@@ -337,6 +355,9 @@ try{
    renderer.shadowMap.needsUpdate=true;
   }
  }
+ const courtyardBounds=new T.Box3(new T.Vector3(-13,-8.1,-12),new T.Vector3(13,-6,24));
+ const walkFrustum=new T.Frustum(),projectionView=new T.Matrix4();
+ let courtyardInView=false;
  function paint(){
   setVisibility();
   if(view==='walk'){
@@ -344,6 +365,10 @@ try{
    walkDirection.set(0,0,-1).applyQuaternion(walkPose.quaternion);walkDirection.z*=-1;
    walkCamera.lookAt(walkDirection.add(walkCamera.position));
    walkCamera.rotateZ(walkPose.rotation.z);
+   walkCamera.updateMatrixWorld();
+   walkFrustum.setFromProjectionMatrix(projectionView.multiplyMatrices(walkCamera.projectionMatrix,walkCamera.matrixWorldInverse));
+   courtyardInView=walkFrustum.intersectsBox(courtyardBounds);
+   if(courtyardInView)outside.update(performance.now()/1000);
   }
   const activeCamera=view==='walk'?walkCamera:view==='plan'?ortho:camera;
   alignMirror();
@@ -379,12 +404,20 @@ try{
  }
  const crouchButton=document.getElementById('crouch');
  const audio=footsteps(recordings);
- const actions=roomActions(world,visual.plan,walkCamera,()=>{
+ function redrawScene(){
+  actions.invalidateAim();
   renderer.shadowMap.needsUpdate=true;
   paint();
+ }
+ function saveObjects(changes){
+  if(sceneReady)saveState({...changes,piles:actions.pilePositions()});
+ }
+ const actions=roomActions(world,visual.plan,walkCamera,()=>{
+  saveObjects();
+  redrawScene();
  },audio.playPile,targets,proxies);
  const movement=walkingControls({
-  canvas,camera:walkPose,paint,audio,collision,
+  canvas,camera:walkPose,paint,audio,collision,ambientVisible:()=>courtyardInView,
   isOnRug:position=>onLivingRug(position,selectedRug.width/100,selectedRug.length/100),
   onCrouchChange(crouched){
    crouchButton.setAttribute('aria-pressed',String(crouched));
@@ -392,15 +425,14 @@ try{
   onSofaChange(open){
    model.sleeper.setUnfolded(open);
    updateWalkFixtures();
-   actions.invalidateAim();
-   renderer.shadowMap.needsUpdate=true;
-   paint();
+   saveObjects({sofaOpen:open});
+   redrawScene();
   },
   onDoorChange(door,angle){
    doorVisuals.get(door).update(angle);
-   actions.invalidateAim();
-   renderer.shadowMap.needsUpdate=true;
-   paint();
+   doors[door.id]=angle!==0;
+   saveObjects({doors});
+   redrawScene();
   },
   placePile(x,y,z){
    feedback.textContent=actions.placePile(x,y,z);
@@ -422,10 +454,11 @@ try{
    if(wasLocked&&!locked&&!picker?.open)leaveFullscreen();
   }
  });
- function fitOverview(){
+ function fitOverview(position){
   const aspect=viewport.clientWidth/viewport.clientHeight;
   const factor=Math.max(1,1.16/aspect);
-  camera.position.set(center.x-4.2*factor,.48+10.7*factor,-center.z+5.9*factor);
+  if(Array.isArray(position)&&position.length===3&&position.every(Number.isFinite))camera.position.fromArray(position);
+  else camera.position.set(center.x-4.2*factor,.48+10.7*factor,-center.z+5.9*factor);
   orbit.target.set(center.x,.48,-center.z);
   orbit.update();
  }
@@ -467,10 +500,10 @@ try{
    item.style.left=(projected.x+1)*50+'%';
    item.style.top=(1-projected.y)*50+'%';
   }
-  if(!initialized){initialized=true;fitOverview();}
+  if(!initialized){fitOverview(saved.overviewCamera);initialized=true}
   paint();
  }
- function setView(next){
+ function setView(next,{restoring=false}={}){
   const previous=view;
   if(previous==='walk')movement.stop();
   view=next;
@@ -486,12 +519,20 @@ try{
   planLabels.hidden=view!=='plan';
   status.hidden=true;
   for(const button of document.querySelectorAll('[data-view]'))button.setAttribute('aria-pressed',String(button.dataset.view===view));
-  if(view==='walk'){canvas.focus({preventScroll:true});movement.start()}
-  if(view==='overview'&&previous==='overview')fitOverview();
+  if(view==='walk'){
+   if(!restoring)canvas.focus({preventScroll:true});
+   movement.start({enableAudio:!restoring});
+  }
+  if(view==='overview'&&previous==='overview'&&!restoring){
+   fitOverview();
+   saveState({overviewCamera:camera.position.toArray()});
+  }
+  if(!restoring)saveState({view});
   renderer.shadowMap.needsUpdate=true;
   paint();
  }
  orbit.addEventListener('change',()=>{if(view==='overview'&&initialized)paint()});
+ orbit.addEventListener('end',()=>{if(view==='overview')saveState({overviewCamera:camera.position.toArray()})});
  function desktopActivation(event){
   return event.pointerType!=='touch'&&window.matchMedia('(any-pointer: fine)').matches;
  }
@@ -537,35 +578,43 @@ try{
   if(e.code==='Space'||e.code==='Enter')movement.holdCrouch('button',false);
  };
  crouchButton.onblur=()=>movement.holdCrouch('button',false);
- eyeInput.oninput=()=>{
+ function applyEyeLevel(){
   movement.setEyeLevel(Number(eyeInput.value)/100);
   document.getElementById('eye-value').value=eyeInput.value+' см';
- };
- fieldInput.oninput=()=>{fitWalk();paint()};
- sound.onclick=()=>{
-  const playing=sound.getAttribute('aria-pressed')!=='true';
+ }
+ eyeInput.oninput=()=>{applyEyeLevel();saveState({eyeLevel:Number(eyeInput.value)})};
+ fieldInput.oninput=()=>{fitWalk();saveState({fieldOfView:Number(fieldInput.value)});paint()};
+ function setSound(playing){
   sound.setAttribute('aria-pressed',String(playing));
   movement.setMuted(!playing);
+ }
+ sound.onclick=()=>{
+  const playing=sound.getAttribute('aria-pressed')!=='true';
+  setSound(playing);
+  saveState({muted:!playing});
  };
  mode.onclick=()=>{
   evening=!evening;
   lightPreset();
   mode.setAttribute('aria-pressed',String(evening));
+  saveState({evening});
   renderer.shadowMap.needsUpdate=true;
   paint();
  };
  const glazing=document.getElementById('glazing');
- function toggleGlazing(){
-  actions.invalidateAim();
-  const open=glazing.getAttribute('aria-pressed')!=='true';
+ function setGlazing(open){
   glazing.setAttribute('aria-pressed',String(open));
-  audio.playGlazing(open);
   for(const {panel,visual,x,travel} of sliders){
    visual.position.x=open?travel:0;
    panel.position.x=x+visual.position.x;
   }
-  renderer.shadowMap.needsUpdate=true;
-  paint();
+ }
+ function toggleGlazing(){
+  const open=glazing.getAttribute('aria-pressed')!=='true';
+  setGlazing(open);
+  saveObjects({glazingOpen:open});
+  audio.playGlazing(open);
+  redrawScene();
  }
  glazing.onclick=toggleGlazing;
  const fullscreen=document.getElementById('fullscreen');
@@ -632,9 +681,13 @@ try{
   }catch(error){message.textContent='Экспорт не удался.';console.error(error)}
   finally{save.disabled=false}
  };
- new ResizeObserver(resize).observe(viewport);
- renderer.shadowMap.needsUpdate=true;
- resize();setView('overview');
+ if(Number.isFinite(saved.eyeLevel))eyeInput.value=saved.eyeLevel;
+ if(Number.isFinite(saved.fieldOfView))fieldInput.value=saved.fieldOfView;
+ applyEyeLevel();
+ setSound(saved.muted!==true);
+ mode.setAttribute('aria-pressed',String(evening));
+ setGlazing(saved.glazingOpen===true);
+ resize();
  const budget=connectBudget(({rug,rugIndex,shelf,bedId,tv,placement,turned,preview})=>{
   selectedRug=rug;
   const {group,surface,edge}=model.rug;
@@ -676,13 +729,21 @@ try{
    committedBed=bedId;
    movement.selectBed(bedId);
   }
-  if(!preview)updateWalkFixtures();
+  if(!preview){
+   updateWalkFixtures();
+   saveObjects();
+  }
   if(preview)paint();
  },highlightPurchase);
  picker=furniturePicker({canvas,world,camera:walkCamera,objects:{...purchaseObjects,rug:[rugDisplay]},budget,
   isWalking:()=>view==='walk',onChange:paint,onOpen:()=>movement.pause(true),
   onClose:()=>movement.pause(false)
  });
+ actions.restorePiles(saved.piles);
+ const initialView=['overview','plan','walk'].includes(saved.view)?saved.view:'overview';
+ setView(initialView,{restoring:true});
+ sceneReady=true;
+ new ResizeObserver(resize).observe(viewport);
 }catch(error){status.hidden=false;status.textContent='Для просмотра квартиры нужен браузер с WebGL.';console.error(error)}
 }
 initialize();
