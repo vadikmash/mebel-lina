@@ -73,13 +73,16 @@ test('both bed layouts leave a route past the rendered work chairs to the balcon
  collision.setFixtures(walkFixtures(root));
  for(const id of Object.keys(beds)){
   collision.setBed(id);
-  const walker={x:.49,z:3.26};
-  for(let i=0;i<148;i++)stepWalk(walker,0,-.02,0,collision);
-  assert(walker.z<.38,id);
-  for(let i=0;i<9;i++)stepWalk(walker,.02,0,0,collision);
-  assert(walker.x>balconyDoor.left+.30,id);
-  for(let i=0;i<40;i++)stepWalk(walker,0,-.02,0,collision);
-  assert(walker.z<-.40,id);
+  for(const deskId of Object.keys(desks)){
+   collision.setDesk(deskId);
+   const walker={x:.49,z:3.26};
+   for(let i=0;i<148;i++)stepWalk(walker,0,-.02,0,collision);
+   assert(walker.z<.38,`${id} / ${deskId}`);
+   for(let i=0;i<9;i++)stepWalk(walker,.02,0,0,collision);
+   assert(walker.x>balconyDoor.left+.30,`${id} / ${deskId}`);
+   for(let i=0;i<40;i++)stepWalk(walker,0,-.02,0,collision);
+   assert(walker.z<-.40,`${id} / ${deskId}`);
+  }
  }
 });
 
@@ -100,6 +103,14 @@ test('switching desks updates both walking platforms to match the rendered workt
    assert(!collision.canStand(platform.x,platform.z),id);
   }
  }
+});
+
+test('Saga workstations have drawer units on opposite sides',async t=>{
+ const {deskModels}=await buildRoom(t);
+ const [left,right]=deskModels.models.saga.children;
+ const drawerOffset=desk=>desk.getObjectByName('Фасад ящика').position.x;
+ assert(drawerOffset(left)<0);
+ assert.equal(drawerOffset(left),-drawerOffset(right));
 });
 
 test('the turned TV blocks standing movement and allows crouching underneath',async t=>{

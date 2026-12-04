@@ -35,6 +35,8 @@ const kraft=wood('Дуб крафт золотой, горизонталь','#ab
 const ash=sonoma.clone(), teal=mat('Тёмно-бирюзовый','#354f51');
 ash.name='Ясень';
 ash.color.set('#f5eddf');
+const satinNickel=mat('Сатинированный никель','#a29b90',.36,.62);
+const pearl=mat('Персидский жемчуг','#c0b9ab'), amarok=mat('Амарок','#66503b');
 const floorMats=['#a27656','#a98363','#b08b6e','#ab8060','#9e7558'].map(c=>wood('Дубовый паркет',c));
 const plaster=mat('Тёплая известковая штукатурка','#ddcdb8',.94);
 plaster.map=texture(256,256,(c,w,h)=>{
@@ -58,6 +60,18 @@ function lathe(g,n,x,y,z,p,m){return mesh(g,n,new T.LatheGeometry(p.map(v=>new T
 function sphere(g,n,x,y,z,w,h,d,m){const o=mesh(g,n,new T.SphereGeometry(1,20,12),m,x,y,z);o.scale.set(w,h,d);return o}
 function rod(g,n,a,b,r,m){const start=new T.Vector3(...a),end=new T.Vector3(...b),dir=end.clone().sub(start); const o=mesh(g,n,new T.CylinderGeometry(r,r,dir.length(),8),m,...start.clone().lerp(end,.5).toArray());o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),dir.normalize());return o}
 function curve(g,n,pts,r,m){return mesh(g,n,new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p))),Math.max(14,pts.length*3),r,5),m)}
+function alliancePull(g,x,y,z){
+ const tip=.049;
+ for(const side of [-1,1]){
+  const end=x+side*tip;
+  sphere(g,'Крепление ручки',end,y,z,.008,.005,.004,satinNickel);
+  rod(g,'Стойка ручки',[end,y,z],[end,y,z+.008],.004,satinNickel);
+ }
+ curve(g,'Изогнутая ручка-скоба',[
+  [x-tip,y,z+.007],[x-.033,y-.008,z+.018],[x,y-.015,z+.024],
+  [x+.033,y-.008,z+.018],[x+tip,y,z+.007]
+ ],.0038,satinNickel);
+}
 function originalDesk(g,side){
  const {width,depth,height}=desks.original;
  const p=side*.365, panel=.016;
@@ -74,16 +88,15 @@ function originalDesk(g,side){
  for(const h of [.549,.339]) box(g,'Чёрная ручка',p,h,.231,.154,.010,.025,metal,.0025);
  for(const x of [p-.216,p+.216,-side*.573]) for(const z of [-.222,.205]) box(g,'Подпятник',x,.005,z,.012,.01,.024,metal,.001);
 }
-function alternativeDesk(g,id,side){
- const {width,depth,height}=desks[id];
+function alternativeDesk(g,{width,depth,height},side,id){
  const alliance=id==='alliance',saga=id==='saga',ps02=id==='ps02';
- const body=saga?teal:white;
+ const body=saga?teal:id==='soma123'?sonomaV:white;
  const thickness=saga?.018:.016, board=.016, underside=height-thickness;
  const pedestal=saga?.40:.36, end=width/2-.022, divider=end-pedestal;
  const center=side*(end+divider)/2;
  const front=depth/2-.026, back=-depth/2+.022, span=front-back;
  const plinth=saga?.103:.052, drawerTop=saga?underside-.054:underside-(ps02?.162:.134);
- box(g,'Столешница',0,height-thickness/2,0,width,thickness,depth,saga?ash:alliance?sonoma:white,.002);
+ box(g,'Столешница',0,height-thickness/2,0,width,thickness,depth,saga?ash:ps02?white:sonoma,.002);
  for(const x of [-side*end,side*end,side*divider]){
   const bottom=saga?.102:.008;
   box(g,'Вертикальная опора',x,(underside+bottom)/2,0,board,underside-bottom,span,body,.001);
@@ -103,10 +116,61 @@ function alternativeDesk(g,id,side){
   const y=bottom+drawerHeight/2;
   box(g,'Фасад ящика',center,y,front,pedestal-.027,drawerHeight-.006,board,alliance?sonomaV:body,.001);
   if(saga)sphere(g,'Ручка-кнопка',center,y,front+.016,.010,.010,.008,metal);
+  else if(alliance)alliancePull(g,center,y,front+board/2);
   else box(g,'Ручка ящика',center,y,front+.016,.094,.011,.021,ps02?white:metal,.004);
   bottom+=drawerHeight;
  }
 }
+function panelDesk(g,desk,topMaterial,body,thickness=.016){
+ const {width,depth,height}=desk;
+ const top=height-thickness, edge=width/2-.021, panelDepth=depth-.043;
+ box(g,'Столешница',0,height-thickness/2,0,width,thickness,depth,topMaterial,.002);
+ for(const x of [-edge,edge])box(g,'Боковая опора',x,top/2,0,.016,top,panelDepth,body,.001);
+ box(g,'Царга',0,top-.12,-panelDepth/2+.011,2*edge,.24,.016,body,.001);
+}
+function astiDesk(g,desk,side){
+ const edge=desk.width/2-.021, front=desk.depth/2-.028, top=desk.height-.016;
+ const drawerWidth=.32, shelfWidth=.19, drawerX=side*(edge-drawerWidth/2);
+ const shelfX=-side*(edge-shelfWidth/2), back=-desk.depth/2+.028;
+ box(g,'Столешница',0,desk.height-.008,0,desk.width,.016,desk.depth,white,.002);
+ for(const x of [side*edge,side*(edge-drawerWidth),-side*(edge-shelfWidth)])
+  box(g,'Боковая панель',x,top/2,0,.016,top,desk.depth-.047,white,.001);
+ box(g,'Царга',side*(shelfWidth-drawerWidth)/2,top-.12,back,2*edge-drawerWidth-shelfWidth,.24,.016,white,.001);
+ box(g,'Задняя стенка полок',shelfX,top/2,back,shelfWidth,top,.016,white,.001);
+ for(const y of [.022,.255,.492])box(g,'Полка',shelfX,y,0,shelfWidth,.018,desk.depth-.055,white,.001);
+ for(let i=0;i<4;i++)box(g,'Фасад ящика',drawerX,.123+i*.175,front,drawerWidth-.022,.166,.016,white,.002);
+}
+function compactDesk(g,desk){
+ panelDesk(g,desk,sonoma,white,.022);
+ const top=desk.height-.022, edge=desk.width/2-.021, opening=.24;
+ const divider=-edge+opening;
+ box(g,'Перегородка отсека системного блока',divider,top/2,0,.016,top,desk.depth-.043,white,.001);
+ for(const y of [.031,.489])box(g,'Полка отсека системного блока',-edge+opening/2,y,-.021,opening,.018,desk.depth-.081,sonoma,.008);
+ box(g,'Полка для клавиатуры',opening/2,top-.088,.012,2*edge-opening-.035,.018,desk.depth-.077,sonoma,.004);
+}
+function vinatiDesk(g,desk){
+ panelDesk(g,desk,amarok,pearl,.024);
+ const edge=desk.width/2-.021, top=desk.height-.024, front=desk.depth/2-.024;
+ const cabinet=.36, x=edge-cabinet/2, faceWidth=cabinet-.026;
+ box(g,'Перегородка тумбы',edge-cabinet,top/2,0,.016,top,desk.depth-.043,pearl,.001);
+ box(g,'Цоколь',x,.029,front-.023,cabinet,.058,.018,pearl);
+ for(const [name,y,h] of [['Дверца',.321,.524],['Фасад ящика',.666,.157]]){
+  box(g,name,x,y,front,faceWidth,h,.016,pearl,.001);
+  for(let offset=-faceWidth/2+.007;offset<faceWidth/2-.005;offset+=.010)
+   box(g,'Вертикальное рифление',x+offset,y,front+.008,.005,h-.004,.003,pearl,.001);
+  box(g,'Ручка',x,y+h/2-.046,front+.020,.115,.011,.021,metal,.003);
+ }
+}
+const deskBuilders={
+ alliance:alternativeDesk,
+ ps02:alternativeDesk,
+ saga:alternativeDesk,
+ soma123:alternativeDesk,
+ soma12:(g,desk)=>panelDesk(g,desk,kraft,white),
+ compact:compactDesk,
+ asti3:astiDesk,
+ vinati:vinatiDesk
+};
 function rack(root){
  const {x,width,depth,top}=rackBody;
  const g=group(root,'Кортекс-мебель Дельта-10',0,0,root.position.x-x);
@@ -260,11 +324,11 @@ export function makeFurniture(root){
   laptop(props,-side*.216,0,.096);
   vase(props,-side*.409,0,-.150,.87);
   plant(props,side*.412,0,.142,.40);
-  for(const id of ['alliance','ps02','saga']){
+  for(const [id,buildDesk] of Object.entries(deskBuilders)){
    const desk=desks[id];
    const variant=group(models[id],desk.name,xx,0,run.position.x-deskCenterX(desk));
    variant.userData.furnitureId=d.userData.furnitureId;
-   alternativeDesk(variant,id,id==='saga'?-1:side);
+   buildDesk(variant,desk,side,id);
    for(const part of variant.children)part.userData.budgetKind='desk';
    const accessories=props.clone();
    accessories.position.y=desk.height;
