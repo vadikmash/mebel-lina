@@ -145,7 +145,10 @@ export function walkingControls({
   }else if(target){
    const angle=collision.toggleDoor(target,position);
    blockedDoor=angle===null?target:null;
-   if(angle!==null)onDoorChange(target,angle);
+   if(angle!==null){
+    onDoorChange(target,angle);
+    audio.playDoor(angle!==0);
+   }
    paint();
    return;
   }else return;
