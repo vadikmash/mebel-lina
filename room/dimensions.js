@@ -20,10 +20,14 @@ export const spawn={x:-4.90,z:5.09,yaw:-1.47,pitch:-.05};
 export const balconyWindow={left:-.87,right:balconyDoor.left,sill:.83,head:2.14};
 export const kitchenWindow={left:-3.86,right:-2.42,sill:.86,head:2.14};
 
-export const bed={x:-.83,z:1.32,width:1.38,depth:2.04};
-export const bookcase={x:bed.x,z:2.52,width:1.38,depth:.32};
-export const couch={x:1.16,z:4.08,width:.80,depth:1.42};
+export const bed={id:"bed",action:"Лечь на кровать",x:-.83,z:1.32,width:1.38,depth:2.04,top:.455};
+export const bookcase={x:-1.04,z:2.52,width:.99,depth:.32};
+// Footprints use room axes. The sofa faces across the room, so its arm-to-arm width runs along Z.
+export const couch={id:"sofa",top:.4505,action:"Сесть на диван",x:1.16,z:3.97,width:.80,depth:1.17};
+export const vacuum={x:1.35,z:4.72,width:.32,depth:.245};
 export const deskCenters=[.786,2.734];
+export const deskTop=.780;
+export const chairSeat=.5185;
 export const rackCenter=1.76;
 
 // The footprints meet along partitions so floor, ceiling and walking share the same outline.
@@ -76,17 +80,22 @@ wall('Стена шкафа 24–5',[nicheRight,nicheFront],[nicheRight,length])
 wall('Фасад встроенного шкафа',[nicheRight,closetFront],[right,closetFront],{thickness:.055});
 
 export const doors=[
- {name:'Входная дверь',a:[-5.34,length+.10],b:[-4.47,length+.10],head:2.10,thickness:.20,exterior:true},
- {name:'Дверь кухни',a:[left-.05,kitchenDoorZ],b:[-2.57,kitchenDoorZ],head:2.06,angle:Math.PI*.43},
- {name:'Дверь санузла',a:bathHinge,b:bathJamb,head:2.04,angle:Math.PI*.49},
- {name:'Дверца шкафа 24–5',a:[left,length],b:[left,nicheFront],head:2.07,angle:-Math.PI*.025}
+ {name:'Входная дверь',a:[-5.34,length+.10],b:[-4.47,length+.10],head:2.10,thickness:.20,exterior:true,angle:-Math.PI*.48,closed:true},
+ {name:'Дверь кухни',a:[left-.05,kitchenDoorZ],b:[-2.57,kitchenDoorZ],head:2.06,angle:Math.PI*.43,targetOpening:true,checkSweep:false},
+ {name:'Дверь санузла',a:bathHinge,b:bathJamb,head:2.04,angle:Math.PI*.49,targetOpening:true,checkSweep:false},
+ {name:'Дверца шкафа 24–5',a:[left,length],b:[left,nicheFront],head:2.07,angle:-Math.PI*.48,closed:true}
 ];
 for(const {name,a,b,head,thickness,exterior} of doors)wall('Перемычка · '+name,a,b,{thickness,base:head,exterior});
 
-export function doorLeaf({a,b,angle=0}){
+export const balconyDoorLeaf={
+ name:'Балконная дверь',a:[balconyDoor.right-.035,.022],b:[balconyDoor.right-.700,.022],
+ head:balconyWindow.head,angle:Math.PI/2,leafThickness:.046,jamb:0
+};
+export const walkDoors=[...doors,balconyDoorLeaf];
+
+export function doorLeaf({a,b,angle=0,jamb=.033}){
  const bearing=Math.atan2(b[1]-a[1],b[0]-a[0]);
  const direction=bearing+angle;
- const jamb=.033;
  const start=[a[0]+Math.cos(bearing)*jamb,a[1]+Math.sin(bearing)*jamb];
  const span=Math.hypot(b[0]-a[0],b[1]-a[1])-2*jamb;
  return [start,[start[0]+Math.cos(direction)*span,start[1]+Math.sin(direction)*span]];
