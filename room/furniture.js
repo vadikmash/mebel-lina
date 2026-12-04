@@ -172,34 +172,29 @@ const deskBuilders={
  asti3:astiDesk,
  vinati:vinatiDesk
 };
-function deltaRack(g,{width,depth,height}){
- const board=.016,clear=(height-6*board)/5;
+const rackBoard=.016;
+function openRack(g,{width,depth,height},rows,{divider=false,base=0}={}){
+ const board=rackBoard,step=(height-base-board)/rows;
  for(const side of [-1,1])box(g,'Боковина',side*(width-board)/2,height/2,0,board,height,depth,sonomaV,.001);
- for(let row=0;row<6;row++)box(g,'Горизонтальная панель',0,board/2+row*(clear+board),0,width-2*board,board,depth,sonoma,.001);
- for(let row=0;row<5;row++)box(g,'Перегородка',0,board+row*(clear+board)+clear/2,0,board,clear,depth,sonomaV,.001);
+ for(let row=0;row<=rows;row++){
+  const y=base+row*step;
+  box(g,'Горизонтальная панель',0,y+board/2,0,width-2*board,board,depth,sonoma,.001);
+  if(divider&&row<rows)box(g,'Перегородка',0,y+(step+board)/2,0,board,step-board,depth,sonomaV,.001);
+ }
+ return step;
 }
-function panelRack(g,{width,depth,height},shelfLevels,plinth){
- const board=.016,back=.003;
- for(const side of [-1,1])box(g,'Боковина',side*(width-board)/2,height/2,0,board,height,depth,white,.001);
- box(g,'Задняя стенка',0,height/2,-(depth-back)/2,width-2*board,height,back,white);
- box(g,'Цоколь',0,plinth/2,depth/2-.025,width-2*board,plinth,board,white,.001);
- for(const top of [plinth+board,...shelfLevels,height]){
-  box(g,'Полка',0,top-board/2,back/2,width-2*board,board,depth-back,white,.001);
+function staggeredRack(g,{width,depth,height}){
+ const board=rackBoard,rows=6,step=(height-board)/rows;
+ for(let row=0;row<=rows;row++){
+  const y=row*step;
+  box(g,'Горизонтальная панель',0,y+board/2,0,width,board,depth,white,.001);
+  if(row===rows)continue;
+  const side=row%2===0?-1:1;
+  for(const x of [side*(width-board)/2,-side*width*.20]){
+   box(g,'Перегородка',x,y+(step+board)/2,0,board,step-board,depth,white,.001);
+  }
  }
-}
-function hyllisRack(g,{width,depth,height},shelfLevels){
- const steel=mat('Оцинкованная сталь','#a8aba7',.38,.68);
- const post=.025,gauge=.002,foot=.017;
- for(const side of [-1,1])for(const end of [-1,1]){
-  const x=side*(width-gauge)/2,z=end*(depth-gauge)/2;
-  box(g,'Стойка',x,(height+foot)/2,z-end*(post-gauge)/2,gauge,height-foot,post,steel);
-  box(g,'Ребро стойки',x-side*(post-gauge)/2,(height+foot)/2,z,post,height-foot,gauge,steel);
-  box(g,'Наконечник',side*(width-post)/2,foot/2,end*(depth-post)/2,post,foot,post,metal,.002);
- }
- for(const top of shelfLevels){
-  box(g,'Лист полки',0,top-.001,0,width-2*gauge,.002,depth-2*gauge,steel);
-  for(const end of [-1,1])box(g,'Кромка полки',0,top-.012,end*(depth-3*gauge)/2,width-2*gauge,.022,gauge,steel);
- }
+ return step;
 }
 function shelf(root,x,y){
  const g=group(root,'DUBOVIK · 120 × 20 × 2 см',x,y,0);
@@ -364,39 +359,49 @@ function makeRacks(run){
  const models=Object.fromEntries(Object.entries(racks).map(([id,rack])=>[
   id,group(slot,rack.name,0,0,run.position.x-rackFootprint(rack).x)
  ]));
- const {original:r,billy,baggebo,hyllis}=models;
- const hyllisLevels=[.084,.514,.944,1.394];
- deltaRack(r,racks.original);
- panelRack(billy,racks.billy,[.41,.73],.07);
- panelRack(baggebo,racks.baggebo,[.343,.653,.963,1.273],.017);
- hyllisRack(hyllis,racks.hyllis,hyllisLevels);
+ const {stiggi,anveg}=models;
+ const gridRows={original:5,delta8:4,km33:3};
+ const gridSteps=Object.fromEntries(Object.entries(gridRows).map(([id,rows])=>[
+  id,openRack(models[id],racks[id],rows,{divider:true})
+ ]));
+ const staggeredStep=staggeredRack(stiggi,racks.stiggi);
+ const anvegBase=.045,anvegStep=openRack(anveg,racks.anveg,6,{base:anvegBase});
  for(const model of Object.values(models)){
   for(const part of model.children)part.userData.budgetKind='rack';
  }
- for(let row=0;row<5;row++){
-  const y=.016+row*(racks.original.height-.016)/5;
+ for(const [id,rows] of Object.entries(gridRows)){
+  furnishGridRack(models[id],rows,gridSteps[id],racks[id].height);
+ }
+ stack(stiggi,-.15,rackBoard,0,3);
+ vase(stiggi,.11,rackBoard+staggeredStep,0,.78);
+ stack(stiggi,-.13,rackBoard+2*staggeredStep,0,2);
+ plant(stiggi,.11,rackBoard+3*staggeredStep,0,.32);
+ vase(stiggi,-.16,rackBoard+4*staggeredStep,0,.85);
+ stack(stiggi,.10,rackBoard+5*staggeredStep,0,2);
+ const anvegShelf=row=>anvegBase+rackBoard+row*anvegStep;
+ basket(anveg,.035,anvegShelf(0),0);
+ upright(anveg,-.192,anvegShelf(1),0,8,2);
+ vase(anveg,.08,anvegShelf(2),0,1.04);
+ stack(anveg,-.075,anvegShelf(3),.015,3);
+ plant(anveg,.035,anvegShelf(4),-.012,.45);
+ stack(anveg,-.075,anvegShelf(5),.015,2);
+ return {slot,models};
+}
+
+function furnishGridRack(r,rows,step,height){
+ for(let row=0;row<rows;row++){
+  const y=rackBoard+row*step;
   if(row!==1)upright(r,-.305,y,.018,row===4?5:6,row);
   else plant(r,-.165,y,0,.42);
   if(row===0)basket(r,.169,y,.013);
   if(row===1){stack(r,.17,y,.036,2);sphere(r,'Шар-светильник',.171,y+.108,.034,.060,.060,.06,light)}
   if(row===2){stack(r,.167,y,.036,3);vase(r,.166,y+.069,.035,.68)}
-  if(row===3)plant(r,.163,y,0,.42);
+  if(row===3)plant(r,.163,y,rows===4?-.018:0,.42);
   if(row===4){stack(r,.176,y,.028,2);vase(r,.17,y+.046,.021,.64)}
  }
- plant(r,.147,racks.original.height,-.044,.55);
- vase(r,-.145,racks.original.height,.026,1.04);
- upright(billy,-.15,.086,-.035,5,0);
- stack(billy,.04,.41,-.015,3);
- plant(billy,.06,1.06,-.02,.40);
- upright(baggebo,-.18,.343,-.03,7,2);
- basket(baggebo,.025,.033,0);
- vase(baggebo,.065,.963,0,.68);
- plant(baggebo,-.07,1.273,-.01,.36);
- basket(hyllis,-.11,hyllisLevels[0],0);
- stack(hyllis,.10,hyllisLevels[1],0,3);
- plant(hyllis,-.11,hyllisLevels[2],0,.44);
- vase(hyllis,.12,hyllisLevels[3],0,.79);
- return {slot,models};
+ if(rows===5)plant(r,.147,height,-.044,.55);
+ else plant(r,.147,height,0,.40);
+ vase(r,-.145,height,.026,1.04);
 }
 
 function bedsideBookcase(root,spinesMap){
