@@ -343,7 +343,7 @@ export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>fa
   const changingHeight=Math.abs(desiredOffset-crouchOffset)>.001;
   crouchOffset=changingHeight&&!reducedMotion.matches?crouchOffset+(desiredOffset-crouchOffset)*(1-Math.exp(-dt*17)):desiredOffset;
   const sprinting=!crouched&&(activeKeys.has('ShiftLeft')||activeKeys.has('ShiftRight'));
-  const speed=crouched?.68:sprinting?2.16:1.55;
+  const speed=crouched?.85:sprinting?4.6:2.55;
   const travel=direction();
   const norm=Math.max(1,Math.hypot(travel.x,travel.z));
   const sin=Math.sin(yaw),cos=Math.cos(yaw);

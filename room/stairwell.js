@@ -38,23 +38,15 @@ export function makeStairwell(batch,section){
  const baseboard=mat('Плинтус','#505956');
  const rail=mat('Сталь ограждения','#416573');
  const asphalt=mat('Асфальт','#888989');
- const brick=mat('Силикатный кирпич','#e1e7eb');
- brick.map=texture(512,256,(c,w,h)=>{
-  c.fillStyle='#aab0b3';c.fillRect(0,0,w,h);
-  const tones=['#d3d8dc','#d0d5da','#d5d9dd','#dce0e1','#cdd1d6'];
-  for(let row=0;row<8;row++)for(let col=-1;col<5;col++){
-   c.fillStyle=tones[Math.abs(row*17+col*13+row*col)%tones.length];
-   c.fillRect(col*128+(row%2)*64+2,row*32+2,125,29);
-  }
- });
- brick.map.wrapS=brick.map.wrapT=T.RepeatWrapping;
+ const upperFinish=mat('Светлая фасадная штукатурка','#e5e2d9');
+ const lowerFinish=mat('Персиковая фасадная штукатурка','#dab99b');
+ const baseFinish=mat('Штукатурка цоколя','#a3948d');
+ // Carry the horizontal colour breaks through the reveals and around the end walls.
  function masonry(x,y,z,w,h,d){
-  const piece=block('Кирпичная кладка',x,y,z,w,h,d,brick);
-  const {position,normal,uv}=piece.geometry.attributes;
-  for(let i=0;i<uv.count;i++){
-   const u=Math.abs(normal.getX(i))>.5?position.getZ(i)+z:position.getX(i)+x;
-   const v=Math.abs(normal.getY(i))>.5?position.getZ(i)+z:position.getY(i)+y;
-   uv.setXY(i,u/1.04,v/.62);
+  const bottom=y-h/2,top=y+h/2;
+  for(const [low,high,finish] of [[bottom,Math.min(top,levels[0]),baseFinish],
+   [Math.max(bottom,levels[0]),Math.min(top,0),lowerFinish],[Math.max(bottom,0),top,upperFinish]]){
+   if(high>low+.0001)block('Штукатурка фасада',x,(low+high)/2,z,w,high-low,d,finish);
   }
  }
  function landing(z1,z2,y){
@@ -132,7 +124,7 @@ export function makeStairwell(batch,section){
    block('Перемычка',-4.905,y+2.40,nearWall-.05,.87,.60,.12,lime);
    sign(shell,'24',-4.905,2.20,nearWall+.019,.14,.08);
   }else door(n+3,-4.905,nearWall+.026,y,0);
-  door(n+2,-3.52,nearWall+.026,y,0);
+  door(n+2,axis-.62,nearWall+.026,y,0);
   door(n,leftEnd+.08,nearWall+.82,y,Math.PI/2);
   door(n+1,rightEnd-.08,nearWall+.82,y,-Math.PI/2);
   sign(shell,String(i+1)+' этаж',axis,y+1.73,nearWall+.015,.32,.13);
@@ -161,7 +153,8 @@ export function makeStairwell(batch,section){
  facade(wl,wr,last,top-last);
  // Continue the brick facade on both sides of the stairwell. Recess each window.
  const glass=['#73828a','#8e9798','#6f7a7f','#abb2af'].map(color=>mat('Оконное стекло',color,.35,.17));
- const balconyPaint=[mat('Серая облицовка балкона','#8d989a'),mat('Выцветшая эмаль','#90a5af')];
+ const balconyPaint=[mat('Бордовый профлист','#963f43'),mat('Красный профлист','#a34845')];
+ const rib=mat('Сгиб профлиста','#7b3438');
  const plinth=mat('Цементный цоколь','#666b6b');
  function windowBay(cx,y,z,outward,w=1.24){
   const h=1.35;
@@ -173,24 +166,30 @@ export function makeStairwell(batch,section){
   block('Форточка',cx-w*.237,y+1.81,z+outward*.048,w*.44,.032,.018,frameWood);
   block('Отлив',cx,y+.83,z+outward*.13,w+.09,.048,.29,steel);
  }
- function balconyBay(cx,y,variant){
-  const z=farWall+.48;
-  block('Балконная плита',cx,y+.04,z+.45,2.25,.13,1.02,concrete);
-  block('Экран балкона',cx,y+.52,z+.93,2.22,.84,.042,balconyPaint[variant%2]);
+ function balconyBay(cx,y,variant,z=farWall+.48,out=1){
+  const at=distance=>z+out*distance;
+  block('Балконная плита',cx,y+.04,at(.45),2.25,.13,1.02,concrete);
+  block('Экран балкона',cx,y+.52,at(.93),2.22,.84,.042,balconyPaint[variant%2]);
+  for(let i=1;i<7;i++)block('Горизонтальный сгиб',cx,y+.10+i*.12,at(.956),2.22,.025,.023,rib);
   for(const side of [-1,1]){
-   block('Боковина',cx+side*1.1,y+.52,z+.46,.04,.84,.93,balconyPaint[variant%2]);
-   block('Боковой поручень',cx+side*1.1,y+1.01,z+.46,.035,.045,.93,rail);
+   block('Боковина',cx+side*1.1,y+.52,at(.46),.04,.84,.93,balconyPaint[variant%2]);
+   block('Боковой поручень',cx+side*1.1,y+1.01,at(.46),.035,.045,.93,rail);
   }
-  block('Поручень',cx,y+1.01,z+.93,2.26,.045,.045,rail);
+  block('Поручень',cx,y+1.01,at(.93),2.26,.045,.045,rail);
   if(variant%3!==0){
-   for(const dx of [-1.08,-.36,.36,1.08])block('Балконная рама',cx+dx,y+1.70,z+.91,.042,1.42,.045,frameWood);
-   block('Верх рамы',cx,y+2.42,z+.91,2.2,.045,.055,frameWood);
-   block('Балконный козырёк',cx,y+2.47,z+.46,2.29,.055,1.03,steel);
+   for(const dx of [-1.08,-.36,.36,1.08])block('Балконная рама',cx+dx,y+1.70,at(.91),.042,1.42,.045,frameWood);
+   block('Верх рамы',cx,y+2.42,at(.91),2.2,.045,.055,frameWood);
+   block('Балконный козырёк',cx,y+2.47,at(.46),2.29,.055,1.03,steel);
   }
  }
  for(const [a,b] of [[-10,leftEnd],[rightEnd,9.85]]){
   const bays=Math.max(2,Math.round((b-a)/2.65)),bay=(b-a)/bays;
   facade(a,b,ground,levels[0]-ground);
+  for(let i=0;i<bays;i++){
+   const cx=a+(i+.5)*bay;
+   block('Подвальное окно',cx,ground+.85,farWall+.517,1.1,.63,.035,glass[i%glass.length]);
+   for(let j=-3;j<=3;j++)block('Решётка',cx+j*.14,ground+.85,farWall+.55,.019,.64,.018,steel);
+  }
   block('Цоколь',(a+b)/2,ground+.23,farWall+.517,b-a,.46,.033,plinth);
   for(const y of levels){
    facade(a,b,y,.83);facade(a,b,y+2.18,storey-2.18);
@@ -198,7 +197,7 @@ export function makeStairwell(batch,section){
     const cx=a+(i+.5)*bay;
     facade(cx-bay/2,cx-.62,y+.83,1.35);facade(cx+.62,cx+bay/2,y+.83,1.35);
     windowBay(cx,y,farWall+.25,1);
-    if(i===bays-2&&bays>3&&y>=0)balconyBay(cx,y,Math.round(y/storey)+section.index+2);
+    if((i===bays-2||i===0)&&bays>3)balconyBay(cx,y,Math.round(y/storey)+section.index+4);
    }
   }
  }
@@ -209,17 +208,39 @@ export function makeStairwell(batch,section){
   for(const [a,b] of spans){
    masonry((a+b)/2,y+storey/2,.12,b-a,storey,.24);
    const count=Math.max(1,Math.round((b-a)/2.65));
-   for(let i=0;i<count;i++)windowBay(a+(i+.5)*(b-a)/count,y,-.021,-1);
+   for(let i=0;i<count;i++){
+    const cx=a+(i+.5)*(b-a)/count;
+    windowBay(cx,y,-.021,-1);
+    if(count>=3&&(i===1||i===count-2))balconyBay(cx,y,i+2,-.12,-1);
+   }
   }
  }
  masonry((frontA+frontB)/2,(ground+levels[0])/2,.12,frontB-frontA,levels[0]-ground,.24);
  if(section.index!==0){
   const side=Math.sign(section.index),end=side<0?frontA:frontB;
   masonry(end,(ground+top)/2,farWall/2,.32,top-ground,farWall);
-  for(const y of levels)for(const z of [2.4,8.2]){
+  for(const y of levels)for(const z of [1.50,4.12,6.74,9.36]){
    block('Рама торцевого окна',end+side*.17,y+1.50,z,.05,1.35,1.24,frameWood);
    for(const dz of [-.29,.29])block('Стекло',end+side*.201,y+1.50,z+dz,.012,1.23,.52,glass[1]);
+   if(y===levels[0]){
+    for(let i=-3;i<=3;i++)block('Оконная решётка',end+side*.224,y+1.50,z+i*.15,.018,1.23,.018,steel);
+   }
   }
+ }
+ // The end entrance faces the footpath beneath a projecting concrete canopy.
+ if(section.index===1){
+  const end=frontB,z=5.45;
+  block('Дверь торцевого входа',end+.185,ground+1.32,z,.055,2.14,1.06,iron);
+  block('Ручка',end+.243,ground+1.26,z-.35,.072,.16,.03,steel);
+  block('Козырёк над крыльцом',end+.56,ground+2.56,z,1.45,.12,3.38,concrete);
+  for(let i=0;i<3;i++){
+   const h=(3-i)*.084;
+   block('Ступень крыльца',end+.28+i*.25,ground+h/2,z,.25,h,2.36,concrete);
+  }
+ }
+ // Rainwater pipes run from the eaves to the plinth between window bays.
+ for(const x of [rightEnd+.1,9.6]){
+  rod(shell,'Водосточная труба',[x,ground+.22,farWall+.62],[x,top+.06,farWall+.62],.055,steel);
  }
  const ridgeZ=farWall/2,pitch=.12;
  for(const direction of [-1,1]){

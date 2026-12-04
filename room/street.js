@@ -1,4 +1,4 @@
-import {sideWalk,rearWalk,sections,axis} from './stair-layout.js';
+import {sideWalk,rearWalk,sections,axis,yardCars} from './stair-layout.js';
 import * as T from 'three';
 
 export function addStreetLayout(street,box,finish){
@@ -29,6 +29,8 @@ export function addStreetLayout(street,box,finish){
  for(const x of [-sideWalk,sideWalk])strip(paving,x,(5.55-rearWalk)/2,2.4,rearWalk+5.55,-7.87);
  strip(verge,0,-26,2*sideWalk+3,28,-7.89);
  for(const {offset} of sections)strip(paving,axis+offset,-19.2,1.50,12.6,-7.875);
+ strip(asphalt,0,-21,2*sideWalk+3,4.7,-7.86);
+ for(const z of [-18.65,-23.35])strip(curb,0,z,2*sideWalk+3,.13,-7.82,.12);
  strip(paving,0,-26,2*sideWalk+2.4,1.65,-7.875);
  strip(paving,0,-rearWalk,2*sideWalk+2.4,2.4,-7.87);
  strip(asphalt,0,(roadNear+roadFar)/2,140,roadFar-roadNear,roadSurface);
@@ -97,10 +99,10 @@ export function addStreetLayout(street,box,finish){
  const tire=new T.CylinderGeometry(.31,.31,.20,12);
  const hub=new T.CylinderGeometry(.155,.155,.025,12);
 
- function car(x,z,heading,color,utility=false){
+ function car(x,z,heading,color,utility=false,surface=roadSurface){
   const [body,roof]=paint[color];
   const model=new T.Group();
-  model.position.set(x,roadSurface,z);
+  model.position.set(x,surface,z);
   model.rotation.y=heading;
   street.add(model);
   const length=utility?4.5:4.15;
@@ -128,6 +130,7 @@ export function addStreetLayout(street,box,finish){
   for(const end of [-1,1])box(bumper,0,.47,end*length/2,1.63,.105,.10,model);
  }
 
+ for(const [i,[x,z]] of yardCars.entries())car(x,-z,Math.PI/2,i,false,-7.86);
  for(const [index,x] of [-16.8,-11.2,-5.7,0,5.65,11.3,17].entries()){
   car(x,8.75,Math.PI/2,index%paint.length,index===2||index===6);
  }

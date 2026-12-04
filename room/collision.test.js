@@ -12,10 +12,14 @@ const context=new Proxy({createRadialGradient:()=>({addColorStop(){}}),createIma
  get:(target,key)=>target[key]??(()=>{})
 });
 
-async function buildRoom(t){
+function mockCanvas(t){
  const original=globalThis.document;
  globalThis.document={createElement:()=>({getContext:()=>context})};
  t.after(()=>{globalThis.document=original});
+}
+
+async function buildRoom(t){
+ mockCanvas(t);
  const {roomModel}=await import('./room.js');
  const model=roomModel(new Texture(),new Texture(),new Texture());
  model.root.updateMatrixWorld(true);
@@ -350,4 +354,32 @@ test('the closed bathroom door blocks sightlines through both side reveals',asyn
    assert(ray.intersectObject(leaf.parent,true).length>0,'Visible gap at '+x+' from '+angle+' degrees');
   }
  }
+});
+
+test('the exterior building ends below the apartment floor finish',async t=>{
+ mockCanvas(t);
+ const {windowView}=await import('./window-view.js');
+ const {scene}=windowView(group=>group);
+ scene.updateMatrixWorld(true);
+ const ray=new Raycaster(new Vector3(.3,.15,-2.8),new Vector3(0,-1,0));
+ const surfaces=[];
+ scene.traverse(object=>{if(object.isMesh)surfaces.push(object)});
+ const [hit]=ray.intersectObjects(surfaces,false);
+ assert(hit&&hit.point.y<-.07,'Exterior geometry meets the parquet at '+hit?.point.y);
+});
+
+test('apartment 24 is the second door from the left when facing the landing',async t=>{
+ mockCanvas(t);
+ const {makeStairwell}=await import('./stairwell.js');
+ const {sections}=await import('./stair-layout.js');
+ const {doors}=await import('./dimensions.js');
+ const {display}=makeStairwell(shell=>shell,sections[1]);
+ const entrance=doors.find(door=>door.id==='entrance');
+ const positions=[{number:24,x:(entrance.a[0]+entrance.b[0])/2}];
+ for(const number of [21,22,23]){
+  const frame=display.getObjectByName('Квартира '+number);
+  positions.push({number,x:frame.position.x});
+ }
+ positions.sort((a,b)=>b.x-a.x);
+ assert.equal(positions[1].number,24);
 });
