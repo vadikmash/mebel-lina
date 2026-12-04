@@ -60,3 +60,46 @@ test('all three intercom doors lead to separate stairwells from the shared court
  for(let x=-sideWalk;x<=sideWalk;x+=.12)
   assert(collision.canStand(x,13.2,0,1.8,ground));
 });
+
+test('the closer holds the doorway clear and gradually latches after passage',()=>{
+ const collision=createWalkCollision();
+ const p={x:axis,z:farWall-.75,elevation:ground},angles=[];
+ const tick=()=>collision.advanceClosers(1/60,p,(door,angle)=>{
+  assert.equal(door,entryDoor);
+  angles.push(angle);
+ });
+ collision.toggleDoor(entryDoor,p);
+ for(let i=0;i<120;i++)tick();
+ assert.equal(angles.length,0);
+ p.z=farWall;
+ for(let i=0;i<180;i++)tick();
+ assert.equal(angles.length,0);
+ p.z=farWall+1.6;
+ for(let i=0;i<50;i++)tick();
+ assert(angles.length>1&&angles.at(-1)>0);
+ // A second unlock restores the open angle and starts a fresh delay.
+ collision.toggleDoor(entryDoor,p,entryDoor.angle);
+ angles.length=0;
+ for(let i=0;i<360;i++)tick();
+ assert(angles.length>60);
+ assert(angles.every((angle,i)=>i===0||angle<angles[i-1]));
+ assert(angles[1]-angles[0]<angles.at(-1)-angles.at(-2));
+ assert.equal(angles.at(-1),0);
+ assert(!collision.canStand(axis,farWall,0,1.8,ground));
+});
+
+test('the moving leaf stops at the player and resumes when the swing is clear',()=>{
+ const collision=createWalkCollision({doors:{street:true}});
+ const p={x:axis+.05,z:farWall+.48,elevation:ground};
+ let angle;
+ const tick=()=>collision.advanceClosers(1/60,p,(_,next)=>{angle=next});
+ for(let i=0;i<420;i++)tick();
+ assert(angle>0&&angle<entryDoor.angle);
+ const stopped=angle;
+ for(let i=0;i<60;i++)tick();
+ assert.equal(angle,stopped);
+ assert(collision.canStand(p.x,p.z,0,1.8,p.elevation));
+ p.z+=2;
+ for(let i=0;i<240;i++)tick();
+ assert.equal(angle,0);
+});

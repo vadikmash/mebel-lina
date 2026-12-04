@@ -100,6 +100,21 @@ export function createWalkCollision({doors:doorStates,sofaOpen=false}={}){
   return [door,{angle,parts:doorColliders(door,angle)}];
  }));
 
+ const holdSeconds=2.2;
+ const holds=new Map(streetDoors.map(door=>[door,holdSeconds]));
+ function moveLeaf(door,next,position){
+  const {angle}=leaves.get(door);
+  // Check intermediate positions as well, including on a slow rendering frame.
+  const steps=door.checkSweep===false?1:Math.max(1,Math.ceil(Math.abs(next-angle)/.035));
+  let parts;
+  for(let i=1;i<=steps;i++){
+   parts=doorColliders(door,i===steps?next:angle+(next-angle)*i/steps);
+   if(position&&parts.some(part=>touchesWall(position.x,position.z,part)))return null;
+  }
+  leaves.set(door,{angle:next,parts});
+  return next;
+ }
+
  return {
   setBed(id){bedId=id},
   setFixtures(fixtures){
@@ -147,20 +162,32 @@ export function createWalkCollision({doors:doorStates,sofaOpen=false}={}){
    return true;
   },
   isOpen(door){return leaves.get(door).angle!==0},
-  toggleDoor(door,{x,z}){
-   const {angle}=leaves.get(door);
-   const next=angle===0?door.angle:0;
-   const nextParts=doorColliders(door,next);
-   if(nextParts.some(part=>touchesWall(x,z,part)))return null;
-   // Kitchen and bathroom doors change position immediately, so only their final leaf needs clearance.
-   if(door.checkSweep!==false){
-    const steps=Math.ceil(Math.abs(next-angle)/.035);
-    for(let i=0;i<steps;i++){
-     if(doorColliders(door,angle+(next-angle)*i/steps).some(part=>touchesWall(x,z,part)))return null;
-    }
+  toggleDoor(door,position,next=this.isOpen(door)?0:door.angle){
+   const angle=moveLeaf(door,next,position);
+   if(angle!==null&&streetDoors.includes(door))holds.set(door,holdSeconds);
+   return angle;
+  },
+  releaseCloser(door){holds.set(door,0)},
+  advanceClosers(dt,position,onMove){
+   let changed=false;
+   for(const door of streetDoors){
+    const {angle}=leaves.get(door);
+    if(!angle)continue;
+    const remaining=holds.get(door);
+    holds.set(door,Math.max(0,remaining-dt));
+    const travelTime=dt-remaining;
+    if(travelTime<=0)continue;
+    const nearby=Math.abs(position.elevation-ground)<.3?position:null;
+    // Keep the passage clear while someone is crossing the threshold.
+    if(nearby&&Math.abs(nearby.z-door.a[1])<.28&&
+       nearby.x>door.a[0]-radius&&nearby.x<door.b[0]+radius)continue;
+    const speed=.34+.98*angle/door.angle;
+    const next=Math.max(0,angle-speed*travelTime);
+    if(moveLeaf(door,next,nearby)===null)continue;
+    onMove(door,next);
+    changed=true;
    }
-   leaves.set(door,{angle:next,parts:nextParts});
-   return next;
+   return changed;
   }
  };
 }
@@ -181,7 +208,7 @@ function readWalkPose(){
  return null;
 }
 
-export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>false,isOnRug=onLivingRug,collision=defaultCollision,onDoorChange,onSofaChange,onExit,onLockChange,placePile,removePile,aim,onHint,onCrouchChange=()=>{}}){
+export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>false,isOnRug=onLivingRug,collision=defaultCollision,onDoorChange,onDoorMotion,onSofaChange,onExit,onLockChange,placePile,removePile,aim,onHint,onCrouchChange=()=>{}}){
  const activeKeys=new Set();
  const movementKeys=new Map([
   ['KeyW','forward'],['ArrowUp','forward'],['KeyS','back'],['ArrowDown','back'],
@@ -327,6 +354,12 @@ export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>fa
     if(step(elapsed/steps))changed=true;
    }
   }
+  if(collision.advanceClosers(elapsed,position,(door,angle)=>{
+   if(angle===0){
+    onDoorChange(door,0);
+    if(Math.hypot(position.x-door.a[0],position.z-door.a[1],position.elevation-ground)<5)audio.playDoor(false);
+   }else onDoorMotion(door,angle);
+  }))changed=true;
   if(changed||(time>=nextAmbientFrame&&ambientVisible())){
    paint();
    nextAmbientFrame=time+1000/24;
@@ -440,16 +473,17 @@ export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>fa
     else{
      const door=target.opening.door??target.opening;
      const unlock=target.opening.unlockFrom;
-     if(unlock&&collision.isOpen(door)){
-      audio.playIntercom();
+     if(!unlock&&streetDoors.includes(door)){
+      collision.releaseCloser(door);
       return;
      }
-     const angle=collision.toggleDoor(door,position);
+     const wasOpen=collision.isOpen(door);
+     const angle=collision.toggleDoor(door,position,unlock?door.angle:undefined);
      blockedDoor=angle===null?door:null;
      if(angle!==null){
       onDoorChange(door,angle);
       if(unlock)audio.playIntercom();
-      audio.playDoor(angle!==0);
+      if(!unlock||!wasOpen)audio.playDoor(angle!==0);
      }
     }
     return;

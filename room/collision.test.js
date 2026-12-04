@@ -383,3 +383,19 @@ test('apartment 24 is the second door from the left when facing the landing',asy
  positions.sort((a,b)=>b.x-a.x);
  assert.equal(positions[1].number,24);
 });
+
+test('balconies start on floor two and use separate courtyard and street finishes',async t=>{
+ mockCanvas(t);
+ const {makeStairwell}=await import('./stairwell.js');
+ const {sections,farWall}=await import('./stair-layout.js');
+ for(const section of sections){
+  const {display}=makeStairwell(shell=>shell,section);
+  const screens=display.getObjectsByProperty('name','Экран балкона');
+  for(const courtyard of [true,false]){
+   const facade=screens.filter(screen=>(screen.position.z>farWall)===courtyard);
+   assert(facade.length>0);
+   assert.equal(Math.min(...facade.map(screen=>screen.position.y)),.52);
+   for(const screen of facade)assert.match(screen.material.name,courtyard?/эмаль/i:/профлист/i);
+  }
+ }
+});

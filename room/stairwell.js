@@ -154,6 +154,8 @@ export function makeStairwell(batch,section){
  // Continue the brick facade on both sides of the stairwell. Recess each window.
  const glass=['#73828a','#8e9798','#6f7a7f','#abb2af'].map(color=>mat('Оконное стекло',color,.35,.17));
  const balconyPaint=[mat('Бордовый профлист','#963f43'),mat('Красный профлист','#a34845')];
+ const courtyardPaint=[mat('Светлая эмаль','#e0ded4'),mat('Бежевая эмаль','#cfc5b2')];
+ const courtyardRib=mat('Сгиб светлого профлиста','#c6bdad');
  const rib=mat('Сгиб профлиста','#7b3438');
  const plinth=mat('Цементный цоколь','#666b6b');
  function windowBay(cx,y,z,outward,w=1.24){
@@ -167,12 +169,14 @@ export function makeStairwell(batch,section){
   block('Отлив',cx,y+.83,z+outward*.13,w+.09,.048,.29,steel);
  }
  function balconyBay(cx,y,variant,z=farWall+.48,out=1){
+  if(y===levels[0])return;
+  const finish=(out===1?courtyardPaint:balconyPaint)[variant%2];
   const at=distance=>z+out*distance;
   block('Балконная плита',cx,y+.04,at(.45),2.25,.13,1.02,concrete);
-  block('Экран балкона',cx,y+.52,at(.93),2.22,.84,.042,balconyPaint[variant%2]);
-  for(let i=1;i<7;i++)block('Горизонтальный сгиб',cx,y+.10+i*.12,at(.956),2.22,.025,.023,rib);
+  block('Экран балкона',cx,y+.52,at(.93),2.22,.84,.042,finish);
+  for(let i=1;i<7;i++)block('Горизонтальный сгиб',cx,y+.10+i*.12,at(.956),2.22,.025,.023,out===1?courtyardRib:rib);
   for(const side of [-1,1]){
-   block('Боковина',cx+side*1.1,y+.52,at(.46),.04,.84,.93,balconyPaint[variant%2]);
+   block('Боковина',cx+side*1.1,y+.52,at(.46),.04,.84,.93,finish);
    block('Боковой поручень',cx+side*1.1,y+1.01,at(.46),.035,.045,.93,rail);
   }
   block('Поручень',cx,y+1.01,at(.93),2.26,.045,.045,rail);

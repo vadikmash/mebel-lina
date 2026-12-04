@@ -576,6 +576,10 @@ try{
    saveObjects({sofaOpen:open});
    redrawScene();
   },
+  onDoorMotion(door,angle){
+   doorVisuals.get(door).update(angle);
+   actions.invalidateAim();
+  },
   onDoorChange(door,angle){
    const display=doorVisuals.get(door);
    display.update(angle);
