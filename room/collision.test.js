@@ -385,17 +385,22 @@ test('apartment 24 is the second door from the left when facing the landing',asy
 });
 
 test('balconies start on floor two and use separate courtyard and street finishes',async t=>{
- mockCanvas(t);
+ const {balconyGroup}=await buildRoom(t);
+ const playerScreen=balconyGroup.getObjectByName('Экран уличного балкона');
  const {makeStairwell}=await import('./stairwell.js');
- const {sections,farWall}=await import('./stair-layout.js');
+ const {sections,levels}=await import('./stair-layout.js');
  for(const section of sections){
   const {display}=makeStairwell(shell=>shell,section);
-  const screens=display.getObjectsByProperty('name','Экран балкона');
-  for(const courtyard of [true,false]){
-   const facade=screens.filter(screen=>(screen.position.z>farWall)===courtyard);
-   assert(facade.length>0);
-   assert.equal(Math.min(...facade.map(screen=>screen.position.y)),.52);
-   for(const screen of facade)assert.match(screen.material.name,courtyard?/эмаль/i:/профлист/i);
+  const courtyard=display.getObjectsByProperty('name','Экран балкона');
+  assert.equal(Math.min(...courtyard.map(screen=>screen.position.y)),.52);
+  for(const screen of courtyard)assert.match(screen.material.name,/эмаль/i);
+  const street=display.getObjectsByProperty('name',playerScreen.name);
+  if(section.number===2)street.push(playerScreen);
+  const stack=street.filter(screen=>screen.position.x===playerScreen.position.x);
+  assert.deepEqual(stack.map(screen=>screen.position.y).sort((a,b)=>a-b),levels.slice(1).map(y=>y+playerScreen.position.y));
+  for(const screen of street){
+   assert.equal(screen.position.z,playerScreen.position.z);
+   assert.equal(screen.material,playerScreen.material);
   }
  }
 });

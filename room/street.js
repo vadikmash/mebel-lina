@@ -1,4 +1,4 @@
-import {leftWalk,rightWalk,rearWalk,sections,axis,farWall,laneZ,laneWidth,leftExit,rightExit,turnRadius,bayWidth,bayDepth,parkingPockets,yardCars} from './stair-layout.js';
+import {leftWalk,rightWalk,rearWalk,sections,axis,farWall,laneZ,laneWidth,leftExit,rightExit,turnRadius,bayWidth,bayDepth,parkingPockets,yardCars,roadsideCars,officeCars} from './stair-layout.js';
 import * as T from 'three';
 
 export function addStreetLayout(street,box,finish){
@@ -163,10 +163,6 @@ export function addStreetLayout(street,box,finish){
  }
 
  for(const [i,{x,z,parallel}] of yardCars.entries())car(x,-z,parallel?Math.PI/2:(i%2)*Math.PI,i%paint.length,false,yardTop);
- for(const [index,x] of [-16.8,-11.2,-5.7,0,5.65,11.3,17].entries()){
-  car(x,8.75,Math.PI/2,index%paint.length,index===2||index===6);
- }
- for(const [slot,color,heading,utility] of [[0,2,0,false],[1,1,Math.PI,true],[3,0,0,false],[4,5,Math.PI,false],[6,4,0,true]]){
-  car(lotLeft+(slot+.5)*2.7,19.65,heading,color,utility);
- }
+ for(const {x,z,color,utility} of roadsideCars)car(x,-z,Math.PI/2,color,utility);
+ for(const {x,z,color,utility,reverse} of officeCars)car(x,-z,reverse*Math.PI,color,utility);
 }

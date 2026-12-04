@@ -19,6 +19,21 @@ export const yardCars=[
  ...parkingPockets.flatMap(({left,spaces})=>Array.from({length:spaces},(_,i)=>
   ({x:left+(i+.5)*bayWidth,z:parkedZ,parallel:false})))
 ];
+export const businessCenter={z:25,angle:.23};
+export const roadsideCars=[-16.8,-11.2,-5.7,0,5.65,11.3,17].map((x,i)=>({
+ x,z:-8.75,parallel:true,color:i%6,utility:i===2||i===6
+}));
+export const officeCars=[[0,2,0],[1,1,1],[3,0,0],[4,5,1],[6,4,0]].map(([slot,color,reverse])=>({
+ x:-10.6+(slot+.5)*2.7,z:-19.65,color,reverse,utility:slot===1||slot===6
+}));
+const parkedCars=[...yardCars,...roadsideCars,...officeCars];
+function touchesBusinessCenter(x,z,radius){
+ const dz=-z-businessCenter.z,c=Math.cos(businessCenter.angle),s=Math.sin(businessCenter.angle);
+ const localX=c*x-s*dz,localZ=s*x+c*dz;
+ const inBox=(left,right,front,back)=>localX>left-radius&&localX<right+radius&&localZ>front-radius&&localZ<back+radius;
+ return inBox(-11,8,-.4,8.8)||inBox(4.3,10.3,4.2,10.3)||
+  inBox(-5.1,-4.76,-1.68,0)||inBox(.59,.93,-1.68,0);
+}
 export const sections=[-2,-1,0,1].map((index)=>{
  // From the courtyard, increasing plan X runs to the viewer’s left.
  const number=2-index;
@@ -35,8 +50,7 @@ export function sharedFloor(x,z){
  const local=localX(x);
  if(x>=houseLeft&&x<=houseRight&&local>=leftEnd&&local<=rightEnd&&z>=nearWall-.00001&&z<=farWall)return indoors;
  // The entire lawn is walkable, including the green island between the pockets.
- const inExit=Math.min(Math.abs(x-leftExit),Math.abs(x-rightExit))<=laneWidth/2;
- if(x>=leftExit-laneWidth/2-1&&x<=rightExit+laneWidth/2+1&&z>=(inExit?-12.5:-7.65)&&z<=45&&
+ if(x>=leftExit-laneWidth/2-1&&x<=rightExit+laneWidth/2+1&&z>=-39&&z<=45&&
     (z>=farWall||x<houseLeft-.18||x>houseRight+.18||z<-1.2))return outdoors;
 }
 // Select the connected surface using the previous height: several landings share X/Z.
@@ -60,7 +74,11 @@ export function fitsStairwell(x,z,previous,radius){
  const inside=sharedFloor(x,z)===indoors;
  const local=localX(x);
  if(!inside){
-  if(z>laneZ-2.2&&yardCars.some(car=>Math.abs(x-car.x)<(car.parallel?2.08:.98)+radius&&Math.abs(z-car.z)<(car.parallel?.98:2.08)+radius))return false;
+  if(z< -21&&touchesBusinessCenter(x,z,radius))return false;
+  if((z< -6||z>laneZ-2.2)&&parkedCars.some(car=>{
+   const halfLength=car.utility?2.25:2.08;
+   return Math.abs(x-car.x)<(car.parallel?halfLength:.98)+radius&&Math.abs(z-car.z)<(car.parallel?.98:halfLength)+radius;
+  }))return false;
   if(x>houseRight&&x<houseRight+.91+radius&&Math.abs(z-5.45)<1.18+radius)return false;
   if(yardTrees.some(([tx,tz])=>Math.hypot(x-tx,z-tz)<.14+radius))return false;
   if(z>=farWall&&z<farWall+.51+radius&&x>houseLeft-radius&&x<houseRight+radius)

@@ -130,3 +130,17 @@ test('walk across the lawn, the parking island and both bends leading to the out
   for(let z=laneZ-turnRadius;z>=-12;z-=.25)assert(clear(exit,z));
  }
 });
+
+test('cross the outer road on foot and reach the business center entrance',()=>{
+ const collision=createWalkCollision(),p={x:rightWalk,z:rearWalk,elevation:ground};
+ function walk(x,z){
+  const steps=Math.ceil(Math.hypot(x-p.x,z-p.z)/.04);
+  const dx=(x-p.x)/steps,dz=(z-p.z)/steps;
+  for(let i=0;i<steps;i++)stepWalk(p,dx,dz,0,collision);
+  assert(Math.hypot(p.x-x,p.z-z)<.001,'Blocked on route to '+[x,z]);
+ }
+ walk(rightWalk,-5.55);walk(-2.8,-5.55);walk(-2.8,-16);
+ walk(-4,-16);walk(-4,-22);walk(-2.35,-24.64);
+ assert(!collision.canStand(-2.1,-25.5,0,1.8,ground));
+ assert(!collision.canStand(0,-8.75,0,1.8,ground));
+});

@@ -1,4 +1,4 @@
-import {ground,streetLift,yardTrees,sections,axis,farWall} from './stair-layout.js';
+import {ground,streetLift,businessCenter,yardTrees,sections,axis,farWall} from './stair-layout.js';
 import * as T from 'three';
 import {texture} from './furniture.js';
 import {courtyardResidents} from './courtyard.js';
@@ -44,11 +44,11 @@ export function windowView(batch){
  addStreetLayout(street,box,finish);
 
  // Looking toward the Kupriyanova Street facade, with its yellow portal and glass bays.
- building.position.z=25;
- building.rotation.y=.23;
+ building.position.z=businessCenter.z;
+ building.rotation.y=businessCenter.angle;
  street.add(building);
  box(side,-1.5,-1.45,4.4,19,13.1,8.8);
- box(white,-1.5,-1.45,.16,19,13.1,.32);
+ box(white,-1.5,-1.45,-.012,19,13.1,.02);
  box(yellow,-1.5,4.35,-.05,19,.49,.18);
  box(yellow,-1.5,-5.58,-.07,15.8,4.4,.22);
  box(frame,-2.05,-5.63,-.23,6,4.25,.25);
@@ -58,7 +58,7 @@ export function windowView(batch){
  box(side,7.3,-2.25,7.25,6,11.5,6);
  box(yellow,8.04,3.8,4.4,.12,.48,8.8);
  for(let y=-3.1;y<4.2;y+=.43){
-  box(seams,-1.5,y,-.007,18.98,.017,.015);
+  box(seams,-1.5,y,-.028,18.98,.017,.015);
  }
 
  function pane(x,y,z,width,height,index,sideWall=false){
