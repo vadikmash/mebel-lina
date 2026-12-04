@@ -1,5 +1,5 @@
 import {cladStreetBalcony,streetBalconyWidth,streetBalconyCenter} from './street-balcony.js';
-import {balconyWindow,balconyDoor,kitchenWindow} from './dimensions.js';
+import {balconyFront,balconyBack,balconyWindow,balconyDoor,kitchenWindow} from './dimensions.js';
 import * as T from 'three';
 import {box,group,mat,mesh,rod,texture} from './furniture.js';
 import {entryDoor,sections,axis,farWall,ground,landingEnd,leftEnd,levels,nearWall,rightEnd,risers,storey,tread,turnStart} from './stair-layout.js';
@@ -206,7 +206,7 @@ export function makeStairwell(batch,section){
  }
  // The existing apartment supplies its own street-facing wall on floor two.
  const frontA=-10,frontB=9.85;
- const frontZ=-.196;
+ const frontZ=balconyBack-.018;
  function frontWall(a,b,low,high){
   const depth=section.index===0&&low>=0&&high<=storey?.018:.24;
   masonry((a+b)/2,(low+high)/2,frontZ+depth/2,b-a,high-low,depth);
@@ -230,16 +230,16 @@ export function makeStairwell(batch,section){
    if(!real)windowBay(cx,y,frontZ-.025,-1);
    if(y===levels[0]||real||!(cx===streetBalconyCenter||cx===-6.10))continue;
    cladStreetBalcony(shell,cx,y);
-   block('Балконная плита',cx,y-.095,-.48,streetBalconyWidth+.12,.18,.81,concrete);
-   for(const dx of [-1.48,-.50,.50,1.48])block('Балконная рама',cx+dx,y+1.62,-.80,.04,1.48,.04,frameWood);
-   block('Верх рамы',cx,y+2.36,-.80,streetBalconyWidth,.05,.05,frameWood);
-   block('Балконный козырёк',cx,y+2.42,-.50,streetBalconyWidth+.09,.08,.72,steel);
+   block('Балконная плита',cx,y-.095,(balconyFront+balconyBack)/2,streetBalconyWidth+.12,.18,.81,concrete);
+   for(const dx of [-1.48,-.50,.50,1.48])block('Балконная рама',cx+dx,y+1.62,balconyFront,.04,1.48,.04,frameWood);
+   block('Верх рамы',cx,y+2.36,balconyFront,streetBalconyWidth,.05,.05,frameWood);
+   block('Балконный козырёк',cx,y+2.42,(balconyFront+balconyBack)/2,streetBalconyWidth+.09,.08,.72,steel);
   }
  }
  frontWall(frontA,frontB,ground,levels[0]);
  if(section===sections[0]||section===sections.at(-1)){
   const side=Math.sign(section.index),end=side<0?frontA:frontB;
-  masonry(end,(ground+top)/2,farWall/2,.32,top-ground,farWall);
+  masonry(end,(ground+top)/2,(farWall+frontZ)/2,.32,top-ground,farWall-frontZ);
   for(const y of levels)for(const z of [1.50,4.12,6.74,9.36]){
    block('Рама торцевого окна',end+side*.17,y+1.50,z,.05,1.35,1.24,frameWood);
    for(const dz of [-.29,.29])block('Стекло',end+side*.201,y+1.50,z+dz,.012,1.23,.52,glass[1]);
@@ -263,9 +263,9 @@ export function makeStairwell(batch,section){
  for(const x of [rightEnd+.1,9.6]){
   rod(shell,'Водосточная труба',[x,ground+.22,farWall+.62],[x,top+.06,farWall+.62],.055,steel);
  }
- const ridgeZ=farWall/2,pitch=.12;
+ const halfRoof=(farWall-frontZ)/2,ridgeZ=frontZ+halfRoof,pitch=.12;
  for(const direction of [-1,1]){
-  const roof=block('Скат крыши',-.075,top+.23+ridgeZ*pitch/2,ridgeZ+direction*ridgeZ/2,19.86,.11,ridgeZ+.68,roofMetal);
+  const roof=block('Скат крыши',-.075,top+.23+halfRoof*pitch/2,ridgeZ+direction*halfRoof/2,19.86,.11,halfRoof+.68,roofMetal);
   roof.rotation.x=direction*Math.atan(pitch);
  }
  block('Карниз',-.075,top+.11,farWall+.24,19.85,.17,.76,concrete);

@@ -40,6 +40,22 @@ test('rack plants stay inside the rack footprint',async t=>{
  assert(bedside.min.z>=bookcase.z-bookcase.depth/2-1e-6);
 });
 
+test('the balcony frame is recessed behind the living room wall and the slab retains its depth',async t=>{
+ const {root,doorModels}=await buildRoom(t);
+ const {leaf}=doorModels.find(({door})=>door.id==='balcony');
+ const frontWall=root.getObjectByName('Фасад жилой комнаты');
+ const masonry=new Box3().setFromObject(frontWall);
+ const threshold=new Box3().setFromObject(root.getObjectByName('Балконный блок').getObjectByName('Порог балкона'));
+ const slab=new Box3().setFromObject(root.getObjectByName('Плита балкона'));
+ const close=(actual,expected)=>assert(Math.abs(actual-expected)<.001);
+ close(masonry.max.z,0);
+ close(masonry.min.z,-.51);
+ close(threshold.getCenter(new Vector3()).z,-.38);
+ close(leaf.position.z,-.358);
+ close(slab.max.z,masonry.min.z);
+ close(slab.max.z-slab.min.z,.80);
+});
+
 test('the balcony curtain clears both bed models throughout its travel',async t=>{
  const {root,curtains,bedModels}=await buildRoom(t);
  for(const {panel,setClosed} of curtains.halves){

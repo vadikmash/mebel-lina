@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {addBathroomDetails,cabinetContents,cabinetOrganizer} from './bathroom-details.js';
 import {box,group,mat,mesh,rod,texture,walkFixture} from './furniture.js';
-import {balconyWindow} from './dimensions.js';
+import {balconyWindow,balconyReveal} from './dimensions.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const porcelain=mat('Белый фарфор','#fafbf5',.19);
@@ -175,7 +175,7 @@ export function furnishBathroom(root,partitions,exterior){
 export function windowBlinds(root){
  return [[balconyWindow,'в комнате']].map(([opening,room])=>{
   const {left,right,head,sill}=opening,w=right-left-.025,h=head-sill-.05;
-  const blind=group(root,'Жалюзи '+room,(left+right)/2,head,.048);
+  const blind=group(root,'Жалюзи '+room,(left+right)/2,head,.048-balconyReveal);
   box(blind,'Карниз жалюзи',0,0,0,w,.041,.039,whitePanel);
   const moving=group(blind,'Полотно жалюзи');
   const slats=[];

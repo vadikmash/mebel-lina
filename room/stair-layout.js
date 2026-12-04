@@ -1,4 +1,5 @@
 // Plan coordinates in metres. Heights are relative to apartment 24 on floor two.
+export const streetWallDepth=.51;
 export const storey=2.70,ground=-1.5*storey,streetLift=ground+7.87;
 export const nearWall=5.78,landingEnd=7.36,risers=8,tread=.28;
 export const turnStart=landingEnd+risers*tread,farWall=turnStart+1.32;
@@ -51,7 +52,7 @@ export function sharedFloor(x,z){
  if(x>=houseLeft&&x<=houseRight&&local>=leftEnd&&local<=rightEnd&&z>=nearWall-.00001&&z<=farWall)return indoors;
  // The entire lawn is walkable, including the green island between the pockets.
  if(x>=leftExit-laneWidth/2-1&&x<=rightExit+laneWidth/2+1&&z>=-39&&z<=45&&
-    (z>=farWall||x<houseLeft-.18||x>houseRight+.18||z<-1.2))return outdoors;
+    (z>=farWall||x<houseLeft-.18||x>houseRight+.18||z< -streetWallDepth-1.2))return outdoors;
 }
 // Select the connected surface using the previous height: several landings share X/Z.
 export function floorElevation(x,z,previous=0){

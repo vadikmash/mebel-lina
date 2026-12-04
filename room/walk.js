@@ -1,5 +1,5 @@
 import {sharedFloor,fitsStairwell,floorElevation,streetDoors,ground,farWall} from './stair-layout.js';
-import {beds,hallBench,hallChair,kitchenChairs,chairWallOffset,width,bookcase,couch,openCouch,vacuum,deskCenters,deskTop,chairSeat,rack,onLivingRug,balcony,balconyCeiling,balconyDepth,doors,walkDoors,doorJambWidth,doorLeaf,height,rooms,spawn,walls,woodDoorHandle} from './dimensions.js';
+import {beds,hallBench,hallChair,kitchenChairs,chairWallOffset,width,bookcase,couch,openCouch,vacuum,deskCenters,deskTop,chairSeat,rack,onLivingRug,balcony,balconyCeiling,balconyBack,balconyFront,doors,walkDoors,doorJambWidth,doorLeaf,height,rooms,spawn,walls,woodDoorHandle} from './dimensions.js';
 
 import {createGait} from './gait.js';
 
@@ -48,8 +48,8 @@ const obstacles=[
  ...furniture.filter(item=>item.top>maxJumpHeight).map(furnitureFootprint),
  ...walls.filter(wall=>wall.base===0),
  ...jambs,
- {a:[balcony.left,-balconyDepth],b:[balcony.right,-balconyDepth],thickness:.088},
- ...[balcony.left,balcony.right].map(x=>({a:[x,-balconyDepth],b:[x,-.16],thickness:.088}))
+ {a:[balcony.left,balconyFront],b:[balcony.right,balconyFront],thickness:.088},
+ ...[balcony.left,balcony.right].map(x=>({a:[x,balconyFront],b:[x,balconyBack],thickness:.088}))
 ].map(wallFootprint);
 
 function touchesWall(x,z,{a,span,wide,ux,uz},reach=radius){
