@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Комната у балкона · 3D</title>
+<title>Квартира 24 · 3D</title>
 <style>
 :root{color-scheme:light;--ink:#312720;--muted:#66564a;--line:#e4d7c6;--surface:#fffaf1;--accent:#734536;--page:#f4ede2}
 *{box-sizing:border-box}
@@ -30,7 +30,10 @@ button:focus-visible,a:focus-visible,canvas:focus-visible{outline:2px solid #8a6
 #viewport.is-walking canvas{cursor:crosshair}
 #viewport.is-locked canvas{cursor:none}
 #scene-status{position:absolute;inset:auto 16px 16px;padding:12px;background:var(--surface);z-index:2}
-#walk-hint,#plan-labels{position:absolute;bottom:15px;left:15px;max-width:calc(100% - 30px);pointer-events:none;background:#fff9edee;color:#4f4136;border-radius:6px;padding:7px 10px;font-size:12px;z-index:1}
+#walk-hint{position:absolute;bottom:15px;left:15px;max-width:calc(100% - 30px);pointer-events:none;background:#fff9edee;color:#4f4136;border-radius:6px;padding:7px 10px;font-size:12px;z-index:1}
+#plan-labels{position:absolute;inset:0;pointer-events:none}
+.plan-room{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;color:#372e27;background:#fff9ede8;border-radius:4px;padding:3px 6px;font-size:clamp(9px,1.13vw,13px)}
+.plan-room-small{font-size:clamp(8px,.95vw,11px);padding:2px 3px}
 #walk-controls{display:flex;justify-content:space-between;align-items:center;gap:9px;padding:7px 11px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 #walk-controls div{display:flex;gap:5px;flex-wrap:wrap}
 .camera-settings{display:flex;gap:9px 15px;flex-wrap:wrap;border-top:1px solid var(--line);padding:8px 11px;font-size:12px;color:var(--muted)}
@@ -43,11 +46,7 @@ button:focus-visible,a:focus-visible,canvas:focus-visible{outline:2px solid #8a6
 .details section{padding:16px 17px}
 .details section+section{border-top:1px solid var(--line)}
 h2{font-size:15px;margin-bottom:8px}
-.price{display:block;font:500 35px/1.02 Georgia,serif;letter-spacing:-.04em;margin-bottom:5px;color:var(--accent)}
 small{font-size:12px;color:var(--muted);display:block}
-ul{list-style:none;padding:0;margin:0}
-li+li{margin-top:10px}
-a{color:var(--accent);text-decoration-color:#c49c87;text-underline-offset:3px}
 .layout-note{font-size:13px;color:var(--muted)}
 #viewport:fullscreen{width:100%;height:100%;max-width:none;max-height:none;border:0}
 #viewport:fullscreen>*:not(canvas){display:none!important}
@@ -57,14 +56,14 @@ a{color:var(--accent);text-decoration-color:#c49c87;text-underline-offset:3px}
 </style>
 </head>
 <body><main>
-<header><h1>Комната у балкона</h1><p>Комната 24–4 · 17,4 м² по техпаспорту</p></header>
+<header><h1>Квартира 24</h1><p>32,9 м² без балкона · по техпаспорту</p></header>
 <div class="layout">
- <section class="viewer" aria-label="Интерактивная 3D-комната">
+ <section class="viewer" aria-label="Интерактивная 3D-квартира">
   <div class="toolbar">
    <div role="group" aria-label="Режим просмотра"><button data-view="overview" aria-pressed="true">Обзор</button><button data-view="plan" aria-pressed="false">План</button><button data-view="walk" aria-pressed="false">Прогулка</button></div>
-   <div><button id="mode" aria-pressed="false">Вечерний свет</button><button id="fullscreen" aria-keyshortcuts="F">На весь экран</button><button id="save">Скачать GLB</button></div>
+   <div><button id="glazing" aria-pressed="false" title="Сдвинуть створки остекления">Створки балкона</button><button id="mode" aria-pressed="false">Вечерний свет</button><button id="fullscreen" aria-keyshortcuts="F">На весь экран</button><button id="save">Скачать GLB</button></div>
   </div>
-  <div id="viewport"><p id="scene-status" role="status">Загружается 3D-комната…</p><p id="walk-hint" hidden>Клик — обзор мышью · пробел — прыжок</p><p id="plan-labels" hidden>Ширина 3,20 м · длина 5,58 м · балкон внизу</p></div>
+  <div id="viewport"><p id="scene-status" role="status">Загружается 3D-квартира…</p><p id="walk-hint" hidden>Клик — обзор мышью · пробел — прыжок</p><div id="plan-labels" aria-label="Помещения на плане" hidden></div></div>
   <div id="walk-controls" hidden>
    <div role="group" aria-label="Движение"><button data-move="left" aria-label="Влево">←</button><button data-move="forward" aria-label="Вперёд">↑</button><button data-move="back" aria-label="Назад">↓</button><button data-move="right" aria-label="Вправо">→</button></div>
    <div><button id="jump">Прыжок</button><button id="sound" aria-pressed="true">Звук шагов</button><button id="reset">К входу</button></div>
@@ -76,16 +75,9 @@ a{color:var(--accent);text-decoration-color:#c49c87;text-underline-offset:3px}
   <p class="caption">Клик по сцене захватывает мышь. F — полный экран, Esc — выход. WASD или стрелки — движение, Shift — быстрее, пробел — прыжок. На телефоне тяните сцену и используйте кнопки. <span id="export-status" role="status"></span></p>
  </section>
  <aside class="details">
-  <section><h2>Планировка</h2><p class="layout-note">3,20 × 5,58 м. Столы и стеллаж стоят вдоль правой стены на плане, рядом с балконом. Ряд занимает 314,8 см с зазорами по 2 см.</p><small style="margin-top:8px">Принята высота потолка 2,50 м. Размеры проёмов, ниши и глубина балкона восстановлены по масштабу изображения.</small></section>
-  <section><h2>Столы, стеллаж и полки</h2><strong class="price">1 221,84 BYN</strong><small>Без доставки. Цены проверены 4 декабря 2026 года.</small></section>
-  <section>
-   <ul>
-    <li><a href="https://www.21vek.by/office_desks/001_styl_10566912.html" target="_blank" rel="noopener">СТИЛЬ Ивис СП‑001</a><small>2 × 276 BYN · 120 × 55 × 78 см каждый · 21vek</small></li>
-    <li><a href="https://www.21vek.by/storage_systems/1071x175_korteks_mebel.html" target="_blank" rel="noopener">Кортекс-мебель Дельта‑10</a><small>160 BYN · 70,8 × 28 × 174,6 см · 21vek</small></li>
-    <li><a href="https://ozon.by/product/polka-120h20h2-sm-tsvet-karamelnyy-dub-derevyannaya-nastennaya-pryamaya-dubovik-2970617067/?at=1gep1M_hJMoZ_vASBC42ust356PDvv0c" target="_blank" rel="noopener">DUBOVIK, карамельный дуб</a><small>4 × 127,46 BYN · 120 × 20 × 2 см каждая · скрытые крепления · Ozon</small></li>
-   </ul>
-  </section>
-  <section><h2>Ковёр</h2><p class="layout-note">Орнамент в сцене нарисован по мотивам референса. Похожий ковёр 160 × 230 см — 174,58 BYN. <a href="https://ozon.by/product/kover-na-pol-160h230-dlya-komnaty-v-detskuyu-traditsionnyy-krasnyy-3104139411/?at=1mip1QIIJ4gnAruzaWlvPmZKLlddS-vO" target="_blank" rel="noopener">ПроУют на Ozon</a></p><small style="margin-top:6px">С ковром — 1 396,42 BYN.</small></section>
+  <section><h2>Планировка</h2><p class="layout-note">Из коридора — открытый проход в жилую комнату и отдельная дверь на кухню. Встроенный шкаф занимает заднюю стену жилой комнаты от шкафа 24–5 до правой стены.</p></section>
+  <section><h2>Закрытый балкон</h2><p class="layout-note">Полутёплое алюминиевое остекление. Кнопка «Створки балкона» сдвигает две центральные створки к краям.</p></section>
+  <section><h2>Размеры</h2><p class="layout-note">Жилая комната 3,20 × 5,58 м, кухня шириной 2,53 м. Принята высота потолка 2,50 м. Размеры без отметок восстановлены по масштабу плана.</p></section>
  </aside>
 </div>
 </main><script>/* BUNDLE */</script></body></html>

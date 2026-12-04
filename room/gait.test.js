@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createGait} from './gait.js';
 import {canStand,stepWalk} from './walk.js';
-import {balconyDoor,collision,length,notch,width} from './dimensions.js';
+import {balconyDoor,length,spawn,width} from './dimensions.js';
 
 test('footfalls follow walked distance and quiet down when standing still',()=>{
   const gait=createGait();
@@ -39,18 +39,47 @@ test('an overhead obstacle limits the jump and the player still lands',()=>{
   assert.equal(frames.filter(frame=>frame.impact==='land').length,1);
 });
 
-test('room collision preserves the balcony route and stops at furniture and railings',()=>{
-  assert(canStand(-.98,4.13,notch,collision));
-  assert(!canStand(1.43,1.1,notch,collision));
-  assert(!canStand(.72,.90,notch,collision));
-  assert(!canStand(width/2,4.3,notch,collision));
-  assert(!canStand(0,length,notch,collision));
-  assert(!canStand(0,-.015,notch,collision));
+function walk(position,dx,dz,steps){
+  for(let i=0;i<steps;i++)stepWalk(position,dx,dz);
+}
+
+test('the living room connects the corridor and balcony through open passages',()=>{
+  assert(canStand(spawn.x,spawn.z));
+  const entry={x:-2.50,z:4.32};
+  walk(entry,.025,0,70);
+  assert(entry.x>-.8);
+  assert(canStand(1.43,1.1));
+  assert(canStand(.72,.90));
 
   const x=(balconyDoor.left+balconyDoor.right)/2;
   const walker={x,z:.38};
-  for(let i=0;i<60;i++)stepWalk(walker,0,-.029,notch,collision);
-  assert(walker.z<-.55&&walker.z>-.67);
-  for(let i=0;i<36;i++)stepWalk(walker,0,.029,notch,collision);
+  walk(walker,0,-.029,60);
+  assert(walker.z<-.55&&walker.z>-.64);
+  walk(walker,0,.029,36);
   assert(walker.z>.30);
+  assert(!canStand(0,-.015));
+});
+
+test('the kitchen and bathroom are reachable through their doors',()=>{
+  const kitchen={x:-2.28,z:3.52};
+  walk(kitchen,0,-.025,80);
+  assert(kitchen.z<1.6);
+
+  const bathroom={x:-3.18,z:4.25};
+  walk(bathroom,0,-.025,32);
+  assert(bathroom.z<3.6);
+});
+
+test('walking stops at partitions, closet fronts, glazing and the entrance',()=>{
+  assert(!canStand(width/2+.055,4.3));
+  assert(!canStand(0,length));
+  assert(!canStand(0,4.99));
+  assert(!canStand(-1.60,5.1));
+  assert(!canStand(-2.2,-.01));
+  assert(!canStand(-3.2,2.50));
+  assert(!canStand(spawn.x,length+.04));
+
+  const living={x:-.9,z:1.75};
+  walk(living,-.025,0,80);
+  assert(living.x>-1.45);
 });
