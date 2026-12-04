@@ -1,3 +1,4 @@
+import {sideWalk,rearWalk} from './stair-layout.js';
 import * as T from 'three';
 import {followDogWalk} from './dog-walks.js';
 
@@ -102,18 +103,18 @@ export function courtyardResidents(exterior,finish){
  route.moveTo(0,5.25);
  for(const side of [1,-1]){
   const lane=side*.30;
-  const front=5.55-lane,back=-10+lane;
-  const returnFront=5.55+lane,returnBack=-10-lane;
-  route.lineTo(side*10,front);
-  route.quadraticCurveTo(side*11,front,side*11,front-1);
-  route.lineTo(side*11,back+1);
-  route.quadraticCurveTo(side*11,back,side*10,back);
+  const front=5.55-lane,back=-rearWalk+lane;
+  const returnFront=5.55+lane,returnBack=-rearWalk-lane;
+  route.lineTo(side*(sideWalk-1.30),front);
+  route.quadraticCurveTo(side*(sideWalk-.30),front,side*(sideWalk-.30),front-1);
+  route.lineTo(side*(sideWalk-.30),back+1);
+  route.quadraticCurveTo(side*(sideWalk-.30),back,side*(sideWalk-1.30),back);
   route.lineTo(side,back);
-  route.absarc(side,-10,.30,side*Math.PI/2,side*Math.PI/2+Math.PI,false);
-  route.lineTo(side*10,returnBack);
-  route.quadraticCurveTo(side*11.6,returnBack,side*11.6,returnBack+1.6);
-  route.lineTo(side*11.6,returnFront-1.6);
-  route.quadraticCurveTo(side*11.6,returnFront,side*10,returnFront);
+  route.absarc(side,-rearWalk,.30,side*Math.PI/2,side*Math.PI/2+Math.PI,false);
+  route.lineTo(side*(sideWalk-1.30),returnBack);
+  route.quadraticCurveTo(side*(sideWalk+.30),returnBack,side*(sideWalk+.30),returnBack+1.6);
+  route.lineTo(side*(sideWalk+.30),returnFront-1.6);
+  route.quadraticCurveTo(side*(sideWalk+.30),returnFront,side*(sideWalk-1.30),returnFront);
   route.lineTo(0,returnFront);
  }
  const routeLength=route.getLength(),position=new T.Vector2(),ahead=new T.Vector2();

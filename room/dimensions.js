@@ -1,3 +1,4 @@
+import {streetDoors} from './stair-layout.js';
 export const width=3.20;
 export const length=5.58;
 export const height=2.50;
@@ -121,7 +122,7 @@ export const balconyDoorLeaf={
  id:'balcony',name:'Балконная дверь',a:[balconyDoor.right-.035,.022],b:[balconyDoor.right-.700,.022],
  head:balconyWindow.head,angle:Math.PI/2,leafThickness:.046,jamb:0
 };
-export const walkDoors=[...doors,balconyDoorLeaf];
+export const walkDoors=[...doors,balconyDoorLeaf,...streetDoors];
 export const doorJambWidth=.055;
 export const woodDoorHandle={position:.87,width:.067,depth:.067};
 
