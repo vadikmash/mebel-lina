@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
-import {bed,bookcase,couch,vacuum,deskCenters,rackCenter} from './dimensions.js';
+import {bed,bookcase,couch,vacuum,deskCenters,rackCenter,livingRug} from './dimensions.js';
 const mat=(name,color,roughness=.74,metalness=0)=>new T.MeshStandardMaterial({name,color,roughness,metalness});
 const white=mat('Белый гладкий','#f7f4ed'), metal=mat('Чёрный металл','#272321',.43,.5);
 const brass=mat('Латунь','#af793f',.36,.62), ceramic=mat('Керамика','#cb9b7b');
@@ -43,6 +43,7 @@ plaster.map=texture(256,256,(c,w,h)=>{
  }
  c.putImageData(image,0,0);
 });
+const rugEdge=mat('Бордовая кромка ковра','#762f31',.99);
 const linen=mat('Льняная штора','#ccbaa2'), rattan=mat('Ротанг','#a56a39');
 function group(parent,name,x=0,y=0,z=0){const g=new T.Group();g.name=name;g.position.set(x,y,z);parent.add(g);return g}
 function mesh(g,name,geo,m,x=0,y=0,z=0){const o=new T.Mesh(geo,m);o.name=name;o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;g.add(o);return o}
@@ -172,44 +173,15 @@ function basket(g,x,y,z){
    rod(g,'Плетение',[x-w*.46,y+.012+i*.011,z+side*d*.503],[x+w*.46,y+.012+i*.011,z+side*d*.503],.0027,i%3?rattan:brass);
  box(g,'Ручка корзины',x,y+h-.037,z+d*.508,.058,.018,.002,metal,.004);
 }
-function rug(root){
- const map=texture(1150,800,(c,w,h)=>{
-  const ink='#342f35', rose='#8b4540', pale='#c6a07a', sand='#c3ae93', grey='#687171';
-  c.fillStyle=ink;c.fillRect(0,0,w,h);
-  function diamond(x,y,rx,ry,col){c.fillStyle=col;c.beginPath();c.moveTo(x-rx,y);c.lineTo(x,y-ry);c.lineTo(x+rx,y);c.lineTo(x,y+ry);c.fill()}
-  function flower(x,y,r,petal,core){
-   c.fillStyle=petal;
-   for(let i=0;i<8;i++){const a=i*Math.PI/4;c.beginPath();c.ellipse(x+Math.cos(a)*r*.60,y+Math.sin(a)*r*.6,r*.41,r*.19,a,0,Math.PI*2);c.fill()}
-   diamond(x,y,r*.25,r*.25,core);
-  }
-  c.fillStyle=rose;c.fillRect(74,74,w-148,h-148);
-  for(const [inset,thick,color] of [[5,3,sand],[13,3,rose],[22,4,pale],[31,2,grey],[69,4,sand],[77,3,ink],[84,3,pale]]){
-   c.strokeStyle=color;c.lineWidth=thick;c.strokeRect(inset,inset,w-2*inset,h-2*inset);
-  }
-  for(let x=45;x<w-30;x+=32) for(const y of [49,h-49]){flower(x,y,12,pale,rose);diamond(x+16,y,5,8,grey)}
-  for(let y=81;y<h-63;y+=32) for(const x of [49,w-49]){flower(x,y,12,pale,rose);diamond(x,y+16,8,5,grey)}
-  for(let y=113;y<h-88;y+=41)for(let x=109;x<w-90;x+=40){
-   const fromCenter=Math.abs(x-w/2)/219+Math.abs(y-h/2)/184;
-   if(fromCenter<.94)continue;
-   flower(x,y,8,((x+y)%3)?pale:grey,ink);
-   diamond(x+16,y+18,5,7,sand);
-  }
-  for(let j=0;j<20;j++){
-   const a=j*Math.PI/10,x=w/2+Math.cos(a)*163,y=h/2+Math.sin(a)*121;
-   flower(x,y,25,pale,rose);
-  }
-  for(const [rx,ry,col] of [[202,163,sand],[190,150,ink],[166,130,pale],[151,118,grey],[125,97,rose],[88,67,ink],[71,50,pale],[53,35,rose]])diamond(w/2,h/2,rx,ry,col);
-  flower(w/2,h/2,27,sand,grey);
-  const pixels=c.getImageData(0,0,w,h);
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-   const o=(y*w+x)*4, v=(random()-.5)*53+(y%3===0?11:-5)+(Math.sin(x*1.35)*5);
-   for(let chan=0;chan<3;chan++)pixels.data[o+chan]+=v;
-  }
-  c.putImageData(pixels,0,0);
- });
- box(root,'Кромка бордового ковра',0,.003,1.43,2.30,.006,1.6,colors[1],.002);
- const surface=mesh(root,'Винтажный орнамент · визуальный аналог',new T.PlaneGeometry(2.296,1.596),new T.MeshStandardMaterial({name:'Ткань ковра',map,roughness:.99}),0,.0063,1.43);
- surface.rotation.x=-Math.PI/2;surface.castShadow=false;
+function makeRug(root,map){
+ const {x,z,width,depth}=livingRug;
+ const rug=group(root,'Ковёр OSTA Kashqai · 160 × 240 см',x,0,z);
+ const thickness=.008, inset=.004;
+ box(rug,'Кромка ковра',0,thickness/2,0,width,thickness,depth,rugEdge,.002);
+ const material=new T.MeshStandardMaterial({name:'Шерсть OSTA Kashqai',map,roughness:.99});
+ const surface=mesh(rug,'Рисунок ковра',new T.PlaneGeometry(width-inset,depth-inset),material,0,thickness+.0003,0);
+ surface.rotation.x=-Math.PI/2;
+ surface.castShadow=false;
 }
 export function makeFurniture(root){
  const seats=[];
@@ -247,8 +219,6 @@ export function makeFurniture(root){
  }
  plant(r,.147,1.746,.028,.76,true);
  vase(r,-.145,1.746,.026,1.04);
- const textile=group(run,'Ковёр',0,0,-.19);
- rug(textile);
  return seats;
 }
 
@@ -398,8 +368,9 @@ function ceilingLamp(ceiling){
  }
 }
 
-export function furnishLivingRoom(root,ceiling,tapestryMap,spinesMap){
+export function furnishLivingRoom(root,ceiling,tapestryMap,spinesMap,rugMap){
  const seats=makeFurniture(root);
+ makeRug(root,rugMap);
  const blush=mat('Покрывало','#bba39a',.96);
  const cotton=mat('Хлопок','#e4dfd1',.98);
  const bedGroup=group(root,'Двуспальная кровать',bed.x,0,bed.z);

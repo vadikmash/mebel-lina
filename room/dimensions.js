@@ -26,6 +26,7 @@ export const couch={x:1.16,z:3.97,width:.80,depth:1.17};
 export const vacuum={x:1.35,z:4.72,width:.32,depth:.245};
 export const deskCenters=[.786,2.734];
 export const rackCenter=1.76;
+export const livingRug={x:.36,z:rackCenter,width:1.60,depth:2.40};
 
 // The footprints meet along partitions so floor, ceiling and walking share the same outline.
 export const rooms=[

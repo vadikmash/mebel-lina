@@ -82,7 +82,7 @@ function pane(g,name,a,b,lower,upper,material=glass){
  object.castShadow=false;
 }
 
-export function roomModel(tapestryMap,spinesMap){
+export function roomModel(tapestryMap,spinesMap,rugMap){
  const root=new T.Group();
  root.name='Квартира 24';
  const shell=group(root,'Стены и проёмы');
@@ -207,6 +207,6 @@ export function roomModel(tapestryMap,spinesMap){
  const balconyCenter=(balcony.left+balcony.right)/2;
  box(balconyGroup,'Плита балкона',balconyCenter,-.096,front/2,balconyWidth,.18,balconyDepth,slab);
  box(balconyGroup,'Козырёк закрытого балкона',balconyCenter,glazingTop+.045,front/2,balconyWidth+.09,.09,balconyDepth+.08,wallOutside);
- const seats=furnishLivingRoom(root,roof,tapestryMap,spinesMap);
+ const seats=furnishLivingRoom(root,roof,tapestryMap,spinesMap,rugMap);
  return {root,partitions,exterior,openings,balconyGroup,roof,plan,sliders,doorModels,seats};
 }
