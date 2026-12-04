@@ -29,6 +29,11 @@ export const deskCenters=[.786,2.734];
 export const deskTop=.780;
 export const chairSeat=.5185;
 export const rackCenter=1.76;
+export const livingRug={x:.36,z:rackCenter,width:1.60,depth:2.40};
+export function onLivingRug({x,z},width=livingRug.width,depth=livingRug.depth){
+ return Math.abs(x-livingRug.x)<width/2&&Math.abs(z-livingRug.z)<depth/2;
+}
+
 
 // The footprints meet along partitions so floor, ceiling and walking share the same outline.
 export const rooms=[

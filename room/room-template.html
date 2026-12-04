@@ -47,6 +47,14 @@ button:focus-visible,a:focus-visible,canvas:focus-visible{outline:2px solid #8a6
 .caption{padding:10px 14px;color:var(--muted);font-size:13px}
 .details section{padding:16px 17px}
 .details section+section{border-top:1px solid var(--line)}
+.budget-kind{display:block;font-weight:600;margin-bottom:2px}
+.budget-items select{display:block;font:inherit;color:inherit;background:#fffaf1;border:1px solid #d5bbab;border-radius:6px;padding:5px 8px;width:100%;margin-top:7px}
+.budget-items select:focus-visible{outline:2px solid #8a604b}
+.budget-items{list-style:none;padding:0;margin:0;font-size:13px}
+.budget-items li{border-bottom:1px solid var(--line);padding:7px 6px;border-radius:6px}
+.budget-items li.is-highlighted{background:#f5e4ce;box-shadow:inset 3px 0 #c88d47}
+.budget-total{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:9px 0 4px;font-weight:600}
+.budget-total output{font-size:17px;font-variant-numeric:tabular-nums}
 h2{font-size:15px;margin-bottom:8px}
 small{font-size:12px;color:var(--muted);display:block}
 .layout-note{font-size:13px;color:var(--muted)}
@@ -81,6 +89,20 @@ small{font-size:12px;color:var(--muted);display:block}
    <span id="walk-feedback" role="status"></span> <span id="export-status" role="status"></span></div>
  </section>
  <aside class="details">
+  <section aria-labelledby="budget-title">
+   <h2 id="budget-title">Смета рабочей зоны</h2>
+   <ul id="budget-items" class="budget-items"><li id="budget-shelf" data-kind="shelf">
+    <label class="budget-kind" for="shelf-choice">Настенная полка</label>
+    <a></a><small></small><select id="shelf-choice" disabled></select>
+   </li><li id="budget-rug" data-kind="rug">
+    <label class="budget-kind" for="rug-choice">Ковёр</label>
+    <a id="rug-link"></a>
+    <small id="rug-details"></small>
+    <select id="rug-choice" disabled></select>
+   </li></ul>
+   <p class="budget-total">Итого <output id="budget-total" for="rug-choice shelf-choice" aria-live="polite"></output></p>
+   <small>Цены на <time datetime="2026-12-04">4 декабря 2026</time>. Без доставки и сборки.</small>
+  </section>
   <section><h2>Планировка</h2><p class="layout-note">Из коридора — открытый проход в жилую комнату и отдельная дверь на кухню. Встроенный шкаф занимает заднюю стену жилой комнаты от шкафа 24–5 до правой стены. Дубовый паркет проходит через всю квартиру и балкон, в санузле — плитка.</p></section>
   <section><h2>Закрытый балкон</h2><p class="layout-note">Полутёплое алюминиевое остекление. Кнопка «Створки балкона» сдвигает две центральные створки к краям.</p></section>
   <section><h2>Размеры</h2><p class="layout-note">Жилая комната 3,20 × 5,58 м, кухня шириной 2,53 м. Принята высота потолка 2,50 м. Размеры без отметок восстановлены по масштабу плана.</p></section>

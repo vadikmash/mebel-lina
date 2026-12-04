@@ -1,12 +1,17 @@
 import * as T from 'three';
+import {Line2} from 'three/addons/lines/Line2.js';
+import {LineGeometry} from 'three/addons/lines/LineGeometry.js';
+import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
+import {OutlinePass} from 'three/addons/postprocessing/OutlinePass.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import bookSpinesUrl from './book-spines.jpg';
 import tapestryUrl from './tapestry.jpg';
+import {rugs,setupBudget} from './budget.js';
 import {roomModel} from './room.js';
-import {center,rooms} from './dimensions.js';
+import {center,livingRug,onLivingRug,rooms} from './dimensions.js';
 import {createDoorDisplay,doorwayTarget,openingTarget} from './interaction.js';
 import {createWalkCollision,walkingControls} from './walk.js';
 import {roomActions} from './room-actions.js';
@@ -36,25 +41,44 @@ function batch(source,skip){
   const {geometry,material,castShadow,receiveShadow}=object;
   const buffer=geometry.index?geometry.toNonIndexed():geometry.clone();
   buffer.applyMatrix4(object.matrixWorld);
+  const kind=object.userData.budgetKind??'';
   let parent=object;
   while(parent!==source&&!parent.userData.furnitureId)parent=parent.parent;
   const furnitureId=parent.userData.furnitureId;
-  const key=(furnitureId??'')+material.uuid+'-'+Number(castShadow)+'-'+Number(receiveShadow);
+  const key=kind+'-'+(furnitureId??'')+material.uuid+'-'+Number(castShadow)+'-'+Number(receiveShadow);
   if(material.transparent){
    const pane=new T.Mesh(buffer,material);pane.castShadow=castShadow;pane.receiveShadow=receiveShadow;
    sampled.add(pane);return;
   }
-  if(!bins.has(key))bins.set(key,{parts:[],material,castShadow,receiveShadow,furnitureId});
+  if(!bins.has(key))bins.set(key,{parts:[],material,castShadow,receiveShadow,kind,furnitureId});
   bins.get(key).parts.push(buffer);
  });
- for(const {parts,material,castShadow,receiveShadow,furnitureId} of bins.values()){
+ for(const {parts,material,castShadow,receiveShadow,kind,furnitureId} of bins.values()){
   const combined=new T.Mesh(parts.length===1?parts[0]:mergeGeometries(parts),material);
+  combined.userData.budgetKind=kind;
   combined.userData.furnitureId=furnitureId;
   combined.castShadow=castShadow;combined.receiveShadow=receiveShadow;
   if(parts.length>1)parts.forEach(part=>part.dispose());
   sampled.add(combined);
  }
  return sampled;
+}
+
+function createRugOutline(){
+ const {width,depth}=livingRug;
+ const x=width/2,z=depth/2;
+ const geometry=new LineGeometry();
+ geometry.setPositions([-x,0,-z,x,0,-z,x,0,z,-x,0,z,-x,0,-z]);
+ const border=new T.Group();
+ border.position.y=.012;
+ for(const [color,linewidth] of [['#69431c',6],['#ffdb71',3]]){
+  const material=new LineMaterial({color,linewidth,side:T.DoubleSide,transparent:true,depthWrite:false,toneMapped:false});
+  const line=new Line2(geometry,material);
+  line.renderOrder=100+border.children.length;
+  border.add(line);
+ }
+ border.visible=false;
+ return border;
 }
 
 async function initialize(){
@@ -81,9 +105,10 @@ try{
  scene.environmentIntensity=.38;
  roomEnvironment.dispose();pmrem.dispose();
  const loader=new T.TextureLoader();
- const [tapestryMap,spinesMap]=await Promise.all([tapestryUrl,bookSpinesUrl].map(url=>loader.loadAsync(url)));
- for(const map of [tapestryMap,spinesMap])map.colorSpace=T.SRGBColorSpace;
- const model=roomModel(tapestryMap,spinesMap);
+ const [tapestryMap,spinesMap,...rugMaps]=await Promise.all([tapestryUrl,bookSpinesUrl,...rugs.map(rug=>rug.image)].map(url=>loader.loadAsync(url)));
+ for(const map of [tapestryMap,spinesMap,...rugMaps])map.colorSpace=T.SRGBColorSpace;
+ for(const map of rugMaps)map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+ const model=roomModel(tapestryMap,spinesMap,rugMaps[0]);
  model.root.updateMatrixWorld(true);
  const separate=['partitions','exterior','openings','roof','plan','balconyGroup'];
  const leaves=new Set(model.doorModels.map(({leaf,outline})=>[leaf,outline]).flat());
@@ -94,7 +119,36 @@ try{
  for(const slider of sliders)visual.balconyGroup.add(slider.visual);
  const world=new T.Group();
  world.scale.z=-1;
- world.add(batch(model.root,new Set(separate.map(key=>model[key]))),...Object.values(visual));
+ const shelfGroups=[];
+ model.root.traverse(object=>{if(object.userData.budgetKind==='shelf')shelfGroups.push(object)});
+ const shelfDisplays=shelfGroups.map(group=>{
+  const display=group.clone();
+  group.matrixWorld.decompose(display.position,display.quaternion,display.scale);
+  const brackets=display.children[1];
+  brackets.raycast=()=>brackets.visible;
+  world.add(display);
+  return display;
+ });
+ const shelfMaterial=shelfGroups[0].children[0].material.clone();
+ const grain=shelfMaterial.map;
+ const interior=batch(model.root,new Set([...separate.map(key=>model[key]),...shelfGroups,model.rug.group]));
+ const rugDisplay=model.rug.group.clone();
+ world.add(interior,rugDisplay,...Object.values(visual));
+ const rugOutline=createRugOutline();
+ rugOutline.raycast=()=>false; // The selection overlay is never a walking interaction target.
+ rugDisplay.add(rugOutline);
+ const purchaseObjects={
+  desk:interior.children.filter(mesh=>mesh.userData.budgetKind==='desk'),
+  rack:interior.children.filter(mesh=>mesh.userData.budgetKind==='rack'),
+  shelf:shelfDisplays
+ };
+ for(const display of shelfDisplays)display.children[0].material=shelfMaterial;
+ let highlightedKind,outline;
+ function highlightPurchase(kind){
+  highlightedKind=kind;
+  paint();
+ }
+ let selectedRug=rugs[0];
  scene.add(world);
  const collision=createWalkCollision();
  const targets=new Map();
@@ -185,7 +239,28 @@ try{
    walkCamera.lookAt(walkDirection.add(walkCamera.position));
    walkCamera.rotateZ(walkPose.rotation.z);
   }
-  renderer.render(scene,view==='walk'?walkCamera:view==='plan'?ortho:camera);
+  const activeCamera=view==='walk'?walkCamera:view==='plan'?ortho:camera;
+  rugOutline.visible=highlightedKind==='rug';
+  if(rugOutline.visible){
+   for(const line of rugOutline.children)line.material.depthTest=view==='walk';
+  }
+  renderer.render(scene,activeCamera);
+  if(purchaseObjects[highlightedKind]){
+   // OutlinePass compiles its depth comparison for one camera projection.
+   if(!outline||outline.renderCamera.isPerspectiveCamera!==activeCamera.isPerspectiveCamera){
+    outline?.dispose();
+    outline=new OutlinePass(new T.Vector2(canvas.width,canvas.height),scene,activeCamera);
+    outline.visibleEdgeColor.set('#ffd075');
+    outline.hiddenEdgeColor.set(0);
+    outline.edgeStrength=3.4;
+    outline.edgeThickness=1.5;
+    outline.edgeGlow=.32;
+   }
+   outline.renderCamera=activeCamera;
+   outline.selectedObjects=purchaseObjects[highlightedKind];
+   // Composite only the silhouette over the already rendered canvas.
+   outline.render(renderer,null,null);
+  }
  }
  const crouchButton=document.getElementById('crouch');
  const audio=footsteps(recordings);
@@ -195,6 +270,7 @@ try{
  },audio.playPile,targets,proxies);
  const movement=walkingControls({
   canvas,camera:walkPose,paint,audio,collision,
+  isOnRug:position=>onLivingRug(position,selectedRug.width/100,selectedRug.length/100),
   onCrouchChange(crouched){
    crouchButton.setAttribute('aria-pressed',String(crouched));
   },
@@ -249,6 +325,7 @@ try{
  function resize(){
   const w=viewport.clientWidth,h=viewport.clientHeight,aspect=w/h;
   renderer.setSize(w,h,false);
+  outline?.setSize(canvas.width,canvas.height);
   for(const cam of [camera,walkCamera]){
    cam.aspect=aspect;
    cam.updateProjectionMatrix();
@@ -413,6 +490,34 @@ try{
  new ResizeObserver(resize).observe(viewport);
  renderer.shadowMap.needsUpdate=true;
  resize();setView('overview');
+ setupBudget((rug,index,shelf)=>{
+  selectedRug=rug;
+  const {group,surface,edge}=model.rug;
+  group.name='Ковёр '+rug.name;
+  group.scale.set(rug.width/100/livingRug.width,1,rug.length/100/livingRug.depth);
+  rugDisplay.scale.copy(group.scale);
+  surface.material.name=rug.name;
+  surface.material.map=rugMaps[index];
+  edge.material.color.set(rug.edge);
+  shelfMaterial.name=shelf.name;
+  shelfMaterial.map=shelf.wood?grain:null;
+  shelfMaterial.color.set(shelf.color);
+  shelfMaterial.needsUpdate=true;
+  for(const [index,group] of shelfGroups.entries()){
+   const display=shelfDisplays[index];
+   group.name=shelf.name;
+   group.children[0].name='Полотно полки';
+   group.children[0].material=shelfMaterial;
+   for(const shelfGroup of [group,display]){
+    const [board,brackets]=shelfGroup.children;
+    board.scale.set(shelf.width/120,shelf.height/2,shelf.depth/20);
+    board.position.set(0,-shelf.height/200,.002+shelf.depth/200);
+    brackets.visible=Boolean(shelf.brackets);
+   }
+  }
+  renderer.shadowMap.needsUpdate=true;
+  actions.invalidateAim();
+ },highlightPurchase);
 }catch(error){status.hidden=false;status.textContent='Для просмотра квартиры нужен браузер с WebGL.';console.error(error)}
 }
 initialize();

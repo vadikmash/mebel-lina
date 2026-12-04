@@ -1,0 +1,139 @@
+import folkgreen from './folk-green.jpg';
+import naomi from './naomi.jpg';
+import dali from './dali.jpg';
+import brownie from './brownie.jpg';
+import orlando from './orlando.jpg';
+import rug0 from './kashqai-floral.jpg';
+import rug1 from './kashqai-medallions.jpg';
+import rug2 from './kashqai-mosaic.jpg';
+import rug3 from './kashqai-panels.jpg';
+import rug4 from './hunnu.jpg';
+import rug5 from './osta-olive.jpg';
+import rug6 from './modema.jpg';
+import kashqai from './kashqai-rug.jpg';
+import carpetGold from './carpet-gold-rug.jpg';
+import roxy from './roxy-rug.jpg';
+
+export const rugs=[
+ {name:'OSTA Kashqai',width:160,length:240,price:319937,image:kashqai,edge:'#762f31',
+  description:'Шерсть, бордовое поле и три ромбовидных медальона.',
+  url:'https://ozon.by/product/sherstyanoy-kover-160-na-240-sm-kashqai-belgiya-osta-bordovyy-vors-8-5mm-v-spalnyu-v-gostinoy-981516555/?from_sku=1366533739&oos_search=false'},
+ {name:'Carpet-Gold «Райский сад»',width:150,length:230,price:20654,image:carpetGold,edge:'#78312f',
+  description:'Бордовое поле с цветочным орнаментом и светлой каймой.',
+  url:'https://ozon.by/product/carpet-gold-kover-150x230-sm-7-mm-tsvety-krasnyy-3870839666/?at=1l6r1ZSRHjTcVb54K94zSB76s-thzYVF'},
+ {name:'ШАТУ Roxy',width:160,length:230,price:26890,image:roxy,edge:'#77675a',
+  description:'Безворсовый ковёр с приглушённым винтажным рисунком.',
+  url:'https://ozon.by/product/kover-na-pol-160-na-230-vintazhnyy-bez-vorsa-3219806414/?at=1h2s1-qOiDIxdoyEWqEGv5uMOE6xo4Yv'},
+ {name:'OSTA Kashqai · цветы',width:160,length:240,price:319937,image:rug0,edge:'#673d36',url:'https://ozon.by/product/sherstyanoy-kover-na-pol-160-240-sm-kashqai-belgiya-osta-krasnyy-v-spalnyu-v-gostinuyu-982147658/'},
+ {name:'OSTA Kashqai · медальоны',width:160,length:240,price:242823,image:rug1,edge:'#673d36',url:'https://ozon.by/product/kover-belgiyskiy-sherstyanoy160-240-sm-kashqai-na-pol-v-gostinuyu-v-spalnyu-belgiya-osta-krasnyy-981516297/'},
+ {name:'OSTA Kashqai · мозаика',width:160,length:240,price:242823,image:rug2,edge:'#673d36',url:'https://ozon.by/product/kover-belgiya-160-240-sm-kashqai-na-pol-dlya-komnaty-fabrika-osta-krasnyy-bordovyy-i-vintazhnyy-981516539/'},
+ {name:'OSTA Kashqai · кассеты',width:160,length:240,price:242823,image:rug3,edge:'#673d36',url:'https://ozon.by/product/sherstyanoy-kover-na-pol-160-240-belgiya-100-sherst-osta-kashqai-krasnyy-vostochnyy-978159136/'},
+ {name:'Erdenet Hunnu',width:160,length:230,price:220329,image:rug4,edge:'#673d36',url:'https://ozon.by/product/sherstyanoy-napolnyy-kover-160-na-230-na-pol-v-spalnyu-plotnyy-myagkiy-s-vorsom-10-mm-krasnyy-1783658698/'},
+ {name:'OSTA · оливковый орнамент',width:160,length:240,price:233385,image:rug5,edge:'#673d36',url:'https://ozon.by/product/kover-sherstyanoy-kashqai-160-na-240-sm-na-pol-dlya-komnaty-4535877682/'},
+ {name:'Modema · красный',width:150,length:225,price:106087,image:rug6,edge:'#673d36',url:'https://ozon.by/product/882758485/'},
+ {name:'Folk 6298a6-20',width:160,length:230,price:15630,image:folkgreen,edge:'#304528',
+  description:'Зелёный ковёр с цветочным медальоном.',url:'https://kovertut.by/katalog-kovrov/kover-folk-6298a6-20-razmer-160x230'},
+ {name:'Наоми 8935a3',width:160,length:230,price:17630,image:naomi,edge:'#9d8e85',
+  description:'Светлый ковёр с винтажным орнаментом.',url:'https://kovertut.by/katalog-kovrov/kover-naomi-8935a3-razmer-160x230'},
+ {name:'Dali 8754a6',width:160,length:230,price:16310,image:dali,edge:'#9a9287',
+  description:'Серо-бежевый растительный орнамент с каймой.',url:'https://kovertut.by/katalog-kovrov/kover-dali-8754a6-razmer-160x230'},
+ {name:'Brownie 5876a2-74',width:160,length:230,price:15630,image:brownie,edge:'#b6a48e',
+  description:'Кремовое поле с крупными коричневыми завитками.',url:'https://kovertut.by/katalog-kovrov/kover-brownie-5876a2-74-razmer-160x230'},
+ {name:'Orlando 4687a4',width:150,length:230,price:12630,image:orlando,edge:'#a8a39b',
+  description:'Приглушённый геометрический рисунок.',url:'https://kovertut.by/katalog-kovrov/kover-orlando-4687a4-razmer-150x230'}
+];
+
+const furniture=[
+ {id:'desk',kind:'Стол',name:'СТИЛЬ Ивис СП-001',quantity:2,price:24600,
+  url:'https://www.21vek.by/office_desks/001_styl_10566912.html',
+  priceSource:'https://mebio.by/katalog/detskaya/pismennyie-stolyi/stol-pismennyij-ivis-sp-001-dub-kraft-zolotoj-belyij-gladkij-mk-stil.html'},
+ {id:'rack',kind:'Стеллаж',name:'Кортекс-мебель Дельта-10',quantity:1,price:16000,
+  url:'https://www.21vek.by/storage_systems/1071x175_korteks_mebel.html'}
+];
+const shelves=[
+ {name:'DUBOVIK · карамельный дуб',width:120,depth:20,height:2,color:'#ffffff',wood:true,price:12746,url:'https://ozon.by/product/2970617067/'},
+ {name:'DUBOVIK · шоколадный дуб',width:120,depth:20,height:2,color:'#795244',wood:true,price:22903,url:'https://ozon.by/product/1431925763/'},
+ {name:'IKEA LACK · белая',width:110,depth:26,height:5,color:'#f5f4ef',price:6700,note:'Фиксированная цена до склада в Минске.',url:'https://www.ikeamania.by/catalog/product/80379494'},
+ {name:'IKEA LACK · белёный дуб',width:110,depth:26,height:5,color:'#e4d7be',price:4995,note:'Комиссия за доставку до склада считается отдельно.',url:'https://www.ikeamania.by/catalog/product/40329024'},
+ {name:'IKEA LACK · чёрно-коричневая',width:110,depth:26,height:5,color:'#322923',price:6500,note:'Фиксированная цена до склада в Минске.',url:'https://ikeamania.by/catalog/product/90379498'},
+ {name:'IKEA BERGSHULT / KROKSHULT',width:120,depth:20,height:2.5,color:'#47392f',brackets:true,price:9495,note:'Полотно с антрацитовыми консолями. Комиссия за доставку до склада считается отдельно.',url:'https://ikeamania.by/catalog/product/19326051'},
+ {name:'DUBOVIK · карамельный дуб, 100 см',width:100,depth:20,height:2,color:'#ffffff',wood:true,price:12515,url:'https://ozon.by/product/polka-100h20h2sm-tsvet-karamelnyy-derevyannaya-nastennaya-pryamaya-dubovik-1754362270/'},
+ {name:'WoodHunter · сосна под дуб',width:100,depth:20,height:4,color:'#f9ce93',wood:true,price:20584,url:'https://ozon.by/product/polka-nastennaya-derevyannaya-paryashchaya-100h20h4-sm-tsvet-dub-massiv-sosny-skrytoe-kreplenie-708737077/'}
+];
+const currency=new Intl.NumberFormat('ru-BY',{style:'currency',currency:'BYN',currencyDisplay:'code'});
+const money=cents=>currency.format(cents/100);
+const furnitureTotal=furniture.reduce((sum,{price,quantity})=>sum+price*quantity,0);
+const rugSize=rug=>rug.width+' × '+rug.length+' см';
+
+function link(text,url){
+ const anchor=document.createElement('a');
+ anchor.textContent=text;
+ anchor.href=url;
+ return anchor;
+}
+
+export function setupBudget(onSelect,onHighlight){
+ const list=document.getElementById('budget-items');
+ const rugRow=document.getElementById('budget-rug');
+ const shelfRow=document.getElementById('budget-shelf');
+ const rugSelect=document.getElementById('rug-choice');
+ const shelfSelect=document.getElementById('shelf-choice');
+ const total=document.getElementById('budget-total');
+ for(const item of furniture){
+  const row=document.createElement('li');
+  row.dataset.kind=item.id;
+  const kind=document.createElement('strong');
+  kind.className='budget-kind';
+  kind.textContent=item.kind;
+  row.append(kind,link(item.name,item.url));
+  const price=document.createElement('small');
+  price.textContent=item.quantity+' × '+money(item.price)+' = '+money(item.quantity*item.price);
+  if(item.priceSource)price.append(' · ',link('цена Mebio',item.priceSource));
+  row.append(price);
+  list.insertBefore(row,item.id==='desk'?shelfRow:rugRow);
+ }
+ for(const [select,options] of [[rugSelect,rugs],[shelfSelect,shelves]]){
+  options.forEach((item,index)=>select.add(new Option(item.name+' · '+money(item.price),index)));
+  select.addEventListener('change',()=>{
+   hovered=null;
+   focused=null;
+   if(!keyboard)select.blur();
+   update();
+  });
+  select.disabled=false;
+ }
+ let hovered=null,focused=null,keyboard=false;
+ document.addEventListener('keydown',()=>{keyboard=true},true);
+ document.addEventListener('pointerdown',()=>{keyboard=false},true);
+ function highlight(){
+  const active=hovered??focused;
+  for(const row of list.children)row.classList.toggle('is-highlighted',row===active);
+  onHighlight(active?.dataset.kind);
+ }
+ for(const row of list.children){
+  row.addEventListener('pointerenter',event=>{if(event.pointerType!=='touch'){hovered=row;highlight()}});
+  row.addEventListener('pointerdown',event=>{
+   if(event.target.tagName==='SELECT'){hovered=null;focused=null;highlight()}
+  });
+  row.addEventListener('keydown',event=>{
+   if(['Escape','Enter'].includes(event.key)){hovered=null;focused=null;highlight()}
+  });
+  row.addEventListener('pointerleave',()=>{hovered=null;highlight()});
+  row.addEventListener('focusin',event=>{focused=keyboard&&event.target.matches(':focus-visible')?row:null;highlight()});
+  row.addEventListener('focusout',event=>{if(!row.contains(event.relatedTarget)){focused=null;highlight()}});
+ }
+ function update(){
+  const index=rugSelect.selectedIndex,rug=rugs[index],shelf=shelves[shelfSelect.selectedIndex];
+  for(const [row,item] of [[rugRow,rug],[shelfRow,shelf]]){
+   const anchor=row.querySelector('a');
+   anchor.textContent=item.name;
+   anchor.href=item.url;
+  }
+  rugRow.querySelector('small').textContent=[rugSize(rug),rug.description].filter(Boolean).join(' · ');
+  shelfRow.querySelector('small').textContent=[shelf.width,shelf.depth,shelf.height].join(' × ')+' см · 4 × '+money(shelf.price)+' = '+money(4*shelf.price)+(shelf.note?' · '+shelf.note:'');
+  total.textContent=money(furnitureTotal+4*shelf.price+rug.price);
+  onSelect(rug,index,shelf);
+  highlight();
+ }
+ update();
+}

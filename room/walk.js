@@ -1,4 +1,4 @@
-import {bed,bookcase,couch,vacuum,deskCenters,deskTop,chairSeat,rackCenter,balcony,balconyCeiling,balconyDepth,walkDoors,doorLeaf,height,rooms,spawn,walls} from './dimensions.js';
+import {bed,bookcase,couch,vacuum,deskCenters,deskTop,chairSeat,rackCenter,onLivingRug,balcony,balconyCeiling,balconyDepth,walkDoors,doorLeaf,height,rooms,spawn,walls} from './dimensions.js';
 
 import {createGait} from './gait.js';
 
@@ -92,7 +92,7 @@ export function stepWalk(position,dx,dz,feet=0,collision=defaultCollision){
  if(collision.canStand(position.x,position.z+dz,feet))position.z+=dz;
 }
 
-export function walkingControls({canvas,camera,paint,audio,collision=defaultCollision,onDoorChange,onExit,onLockChange,placePile,removePile,aim,onHint,onCrouchChange=()=>{}}){
+export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,collision=defaultCollision,onDoorChange,onExit,onLockChange,placePile,removePile,aim,onHint,onCrouchChange=()=>{}}){
  const activeKeys=new Set();
  const movementKeys=new Map([
   ['KeyW','forward'],['ArrowUp','forward'],['KeyS','back'],['ArrowDown','back'],
@@ -207,8 +207,7 @@ export function walkingControls({canvas,camera,paint,audio,collision=defaultColl
   feet=motion.height;
   airborne=motion.airborne;
   if(motion.impact){
-   const onRug=position.x>-.44&&position.x<1.16&&position.z>.61&&position.z<2.91;
-   audio.play(platform===bed||(!platform&&onRug)?'carpet':floor?.finish==='tile'?'balcony':'wood',motion.impact);
+   audio.play(platform===bed||(!platform&&isOnRug(position))?'carpet':floor?.finish==='tile'?'balcony':'wood',motion.impact);
   }
   const scale=reducedMotion.matches?.10:1;
   const lateral=motion.sway*scale;
