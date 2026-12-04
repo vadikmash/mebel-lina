@@ -136,12 +136,12 @@ export function roomModel(tapestryMap,spinesMap,rugMap,coatMap=null,printMap=nul
    const frame=group(assembly,'Наличники',a[0],0,a[1]);
    frame.rotation.y=-bearing;
    const openingWidth=Math.hypot(b[0]-a[0],b[1]-a[1]);
-   if(door.id==='bathroom'){
+   if(door.id==='bathroom'||door.id==='entrance'){
     // The rebated stop overlaps the closed panel in front view, behind its swing.
-    const inset=.058,depth=.016,z=door.hingeOffset-door.leafThickness/2-depth/2-.002;
+    const inset=.058,depth=.016,z=(door.hingeOffset??0)-door.leafThickness/2-depth/2-.002;
     for(const x of [inset/2,openingWidth-inset/2])
-     box(frame,'Притвор санузла',x,(head-.049)/2,z,inset,head-.049,depth,finish);
-    box(frame,'Притвор санузла',openingWidth/2,head-.04,z,openingWidth,.018,depth,finish);
+     box(frame,'Притвор двери',x,(head-.049)/2,z,inset,head-.049,depth,finish);
+    box(frame,'Притвор двери',openingWidth/2,head-.04,z,openingWidth,.018,depth,finish);
    }
    const trimWidth=door.exterior?.063:.047;
    const topTrim=door.id==='kitchen'?.024:trimWidth; // The overhead cupboard sits just above this frame.
@@ -198,6 +198,7 @@ export function roomModel(tapestryMap,spinesMap,rugMap,coatMap=null,printMap=nul
  alongX(balconyWall,balconyDoor.left,balconyDoor.right,-.04,lintel-.021);
  alongX(balconyWall,balconyDoor.left,balconyDoor.right,-.005,.014,.023,.20,sill,'Порог балкона');
  const {leaf,span}=addDoor(balconyDoorLeaf,balconyWall);
+ for(const y of [.23,1.81])rod(leaf,'Петля балконной двери',[0,y,0],[0,y+.105,0],.014,white);
  for(const x of [.018,span-.018])upright(leaf,x,0,.03,2.105);
  for(const y of [.05,.775,1.705,2.086])alongX(leaf,0,span,0,y,.041,.046);
  box(leaf,'Нижняя панель двери',span/2,.404,0,span-.045,.694,.024,white,.002);

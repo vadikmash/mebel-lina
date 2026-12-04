@@ -300,7 +300,7 @@ test('corridor door leaves and hardware clear the walls, frames and furniture th
   node.traverse(mesh=>{if(mesh.isMesh)obstacles.push([mesh.name,bounds(mesh)])});
  }
  root.traverse(mesh=>{
-  if(mesh.isMesh&&['Дверная коробка','Верх дверной коробки','Боковой наличник','Притвор санузла','Верхний наличник','Верхний фасад ниши'].includes(mesh.name))
+  if(mesh.isMesh&&['Дверная коробка','Верх дверной коробки','Боковой наличник','Притвор двери','Верхний наличник','Верхний фасад ниши'].includes(mesh.name))
    obstacles.push([mesh.name,bounds(mesh)]);
  });
  for(const {door,leaf,rotate} of doorModels.filter(model=>model.door.id!=='balcony')){
@@ -339,15 +339,15 @@ test('door faces have no overlapping front surfaces at the same depth',async t=>
 });
 
 
-test('the closed bathroom door blocks sightlines through both side reveals',async t=>{
+for(const id of ['bathroom','entrance'])test('closed '+id+' door blocks sightlines through both side reveals',async t=>{
  const {doorModels}=await buildRoom(t);
- const {door,leaf,rotate}=doorModels.find(({door})=>door.id==='bathroom');
+ const {door,leaf,rotate}=doorModels.find(({door})=>door.id===id);
  rotate(0);
  leaf.parent.updateWorldMatrix(true,true);
  const casing=leaf.parent.getObjectByName('Наличники');
  const width=Math.hypot(door.b[0]-door.a[0],door.b[1]-door.a[1]);
  for(const x of [.015,.027,.037,width-.015,width-.027,width-.037]){
-  const seam=casing.localToWorld(new Vector3(x,1.02,door.hingeOffset));
+  const seam=casing.localToWorld(new Vector3(x,1.02,door.hingeOffset??0));
   for(const angle of [-55,0,55]){
    const dir=new Vector3(Math.tan(angle*Math.PI/180),0,-1).transformDirection(casing.matrixWorld);
    const ray=new Raycaster(seam.clone().addScaledVector(dir,-.3),dir,0,.60);

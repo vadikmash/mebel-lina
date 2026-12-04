@@ -73,7 +73,7 @@ test('walking resumes after changing views and reloading, with an explicit reset
  assert.deepEqual(pose(onBed.camera),bedPose);
 
  const [a,b]=doorLeaf(balconyDoorLeaf);
- const doorway={x:(a[0]+b[0])/2-.10,z:(a[1]+b[1])/2,yaw:.45,pitch:-.12};
+ const doorway={x:(a[0]+b[0])/2,z:(a[1]+b[1])/2,yaw:.45,pitch:-.12};
  const collision=createWalkCollision();
  assert(!collision.canStand(doorway.x,doorway.z));
  assert.equal(collision.toggleDoor(balconyDoorLeaf,spawn),0);

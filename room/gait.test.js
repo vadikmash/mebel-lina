@@ -147,6 +147,7 @@ test('furniture blocks movement below its top and supports landing and stepping 
 test('the balcony door swings into the living room and leaves a passage in both directions',()=>{
   const collision=createWalkCollision();
   const x=balconyDoor.left+.21;
+  assert(balconyDoorLeaf.a[0]<x&&balconyDoorLeaf.b[0]>x);
   const walker={x,z:1};
   assert(collision.isOpen(balconyDoorLeaf));
   assert.equal(collision.toggleDoor(balconyDoorLeaf,{x:x+.15,z:.35}),null);
