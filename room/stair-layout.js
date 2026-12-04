@@ -6,24 +6,26 @@ export const leftEnd=-7.125,rightEnd=-4.215,axis=(leftEnd+rightEnd)/2;
 export const levels=[-storey,0,storey,2*storey];
 export const entryDoor={id:'street',name:'Дверь подъезда',a:[axis-.60,farWall],b:[axis+.60,farWall],
  head:2.08,angle:Math.PI*.49,closed:true,leafThickness:.065};
-export const sectionWidth=19.85,houseLeft=-10-sectionWidth,houseRight=9.85+2*sectionWidth;
+export const sectionWidth=19.85,houseLeft=-10-2*sectionWidth,houseRight=9.85+sectionWidth;
 export const leftWalk=houseLeft-1.5,rightWalk=houseRight+1.5,rearWalk=16.5;
 export const laneZ=19.65,laneWidth=4.8,leftExit=leftWalk-4.4,rightExit=rightWalk+4.4,turnRadius=5;
 export const bayWidth=2.55,bayDepth=5.1;
 export const parkingPockets=[{left:-10,spaces:4},{left:4,spaces:3}];
 const parkedZ=laneZ+laneWidth/2+bayDepth/2;
-export const yardTrees=[[-27,14.4,5.4],[-14,14.8,4.8],[5.3,14.2,5.7],[24.8,14.5,5.4],[44,14.2,4.8],[-22,31,5.8],[29,34,6.1]];
+export const yardTrees=[[-27,14.4,5.4],[-44,14.8,4.8],[5.3,14.2,5.7],[24.8,14.5,5.4],[-14,14.2,4.8],[-22,31,5.8],[29,34,6.1]];
 // Cars in the lane park parallel to the kerb. Pocket spaces face the lane.
 export const yardCars=[
- ...[-23,22,42].map(x=>({x,z:laneZ-.98,parallel:true})),
- ...parkingPockets.flatMap(({left,spaces})=>Array.from({length:spaces-1},(_,i)=>
+ ...[-42,-23,22].map(x=>({x,z:laneZ+laneWidth/2-.98,parallel:true})),
+ ...parkingPockets.flatMap(({left,spaces})=>Array.from({length:spaces},(_,i)=>
   ({x:left+(i+.5)*bayWidth,z:parkedZ,parallel:false})))
 ];
-export const sections=[-1,0,1,2].map((index)=>{
+export const sections=[-2,-1,0,1].map((index)=>{
+ // From the courtyard, increasing plan X runs to the viewer’s left.
+ const number=2-index;
  const offset=index*sectionWidth;
- const door=index===0?entryDoor:{...entryDoor,id:'street-'+(index+2),
+ const door=index===0?entryDoor:{...entryDoor,id:'street-'+number,
   a:[entryDoor.a[0]+offset,farWall],b:[entryDoor.b[0]+offset,farWall]};
- return {index,offset,door};
+ return {index,number,offset,door};
 });
 export const streetDoors=sections.map(section=>section.door);
 function localX(x){return x-sectionWidth*Math.round((x-axis)/sectionWidth)}

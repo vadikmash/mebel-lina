@@ -5,7 +5,7 @@ import {doorLeaf} from './dimensions.js';
 
 export function makeStairwell(batch,section){
  const shell=new T.Group();
- const first=17+section.index*16;
+ const first=1+(section.number-1)*16;
  const enamel=mat('Масляная краска','#96b4a4'),lime=mat('Побелка','#e5dfcb');
  const concrete=mat('Мозаичный бетон','#8c9193'),trim=mat('Окантовка ступеней','#ccc3af');
  concrete.map=texture(256,256,(ctx,w,h)=>{
@@ -253,7 +253,7 @@ export function makeStairwell(batch,section){
  block('Карниз',-.075,top+.11,farWall+.24,19.85,.17,.76,concrete);
  for(const x of [-7.8,5.8])masonry(x,top+.98,farWall*.56,.78,1.57,.53);
  block('Козырёк',doorX,lintel+.18,farWall+.95,2.06,.14,1.78,concrete);
- sign(shell,'ПОДЪЕЗД '+(section.index+2),doorX+.99,ground+1.77,farWall+.516,.47,.13);
+ sign(shell,'ПОДЪЕЗД '+section.number,doorX+.99,ground+1.77,farWall+.516,.47,.13);
  sign(shell,'КВ. '+first+'–'+(first+15),doorX,lintel+.10,farWall+.515,.48,.12);
  for(let i=0;i<16;i++){
   const z=turnStart+.25+(i%4)*.24,y=ground+1.63-Math.floor(i/4)*.245;

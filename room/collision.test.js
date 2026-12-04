@@ -373,7 +373,7 @@ test('apartment 24 is the second door from the left when facing the landing',asy
  const {makeStairwell}=await import('./stairwell.js');
  const {sections}=await import('./stair-layout.js');
  const {doors}=await import('./dimensions.js');
- const {display}=makeStairwell(shell=>shell,sections[1]);
+ const {display}=makeStairwell(shell=>shell,sections.find(section=>section.number===2));
  const entrance=doors.find(door=>door.id==='entrance');
  const positions=[{number:24,x:(entrance.a[0]+entrance.b[0])/2}];
  for(const number of [21,22,23]){

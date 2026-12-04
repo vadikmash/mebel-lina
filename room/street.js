@@ -60,7 +60,7 @@ export function addStreetLayout(street,box,finish){
  for(const {left,spaces} of parkingPockets){
   const width=spaces*bayWidth,z=-(pocketFront+bayDepth/2);
   strip(parking,left+width/2,z,width,bayDepth,yardTop);
-  for(let i=0;i<=spaces;i++)strip(parkingMark,left+i*bayWidth,z,.06,bayDepth-.14,yardTop+.005,.008);
+  for(let i=0;i<=spaces;i++)strip(parkingMark,left+i*bayWidth,z,.10,bayDepth-.14,yardTop+.005,.008);
   strip(curb,left+width/2,-pocketFront-bayDepth,width,.14,yardTop+.08,.11);
  }
  strip(asphalt,0,(roadNear+roadFar)/2,140,roadFar-roadNear,roadSurface);

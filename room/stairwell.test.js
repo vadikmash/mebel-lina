@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {doors,spawn} from './dimensions.js';
 import {createWalkCollision,stepWalk} from './walk.js';
-import {entryDoor,ground,storey,axis,farWall,levels,sections,leftWalk,rightWalk,rearWalk,laneZ,laneWidth,leftExit,rightExit,turnRadius,bayWidth,bayDepth,parkingPockets} from './stair-layout.js';
+import {entryDoor,ground,storey,axis,farWall,levels,sections,leftWalk,rightWalk,rearWalk,laneZ,laneWidth,leftExit,rightExit,turnRadius,bayWidth,bayDepth,parkingPockets,yardCars} from './stair-layout.js';
 
 test('walk from apartment 24 to the street and return through both doors',()=>{
  const collision=createWalkCollision(),p={...spawn};
@@ -45,7 +45,9 @@ test('walk from apartment 24 to the street and return through both doors',()=>{
 
 test('all four intercom doors lead to separate stairwells from the shared courtyard',()=>{
  const collision=createWalkCollision();
- assert.equal(sections.length,4);
+ const fromCourtyard=[...sections].sort((a,b)=>b.offset-a.offset);
+ assert.deepEqual(fromCourtyard.map(section=>section.number),[1,2,3,4]);
+ assert.equal(fromCourtyard[1].door,entryDoor);
  for(const {door,offset} of sections){
   const x=axis+offset;
   const p={x,z:farWall+1.75,elevation:ground};
@@ -110,12 +112,16 @@ test('walk across the lawn, the parking island and both bends leading to the out
  const clear=(x,z)=>collision.canStand(x,z,0,1.8,ground);
  const [first,second]=parkingPockets;
  assert.deepEqual(parkingPockets.map(pocket=>pocket.spaces),[4,3]);
+ assert(yardCars.every(car=>car.z-.98>laneZ));
+ for(const car of yardCars.filter(car=>car.parallel)){
+  assert(!clear(car.x,car.z));
+  assert(clear(car.x,laneZ-1));
+ }
  const island=(first.left+first.spaces*bayWidth+second.left)/2;
  for(let z=farWall+1;z<33;z+=.2)assert(clear(island,z));
  const parked=laneZ+laneWidth/2+bayDepth/2;
  for(const {left,spaces} of parkingPockets){
-  assert(!clear(left+bayWidth/2,parked));
-  assert(clear(left+(spaces-.5)*bayWidth,parked));
+  for(let i=0;i<spaces;i++)assert(!clear(left+(i+.5)*bayWidth,parked));
  }
  for(const [exit,side] of [[leftExit,-1],[rightExit,1]]){
   for(let a=0;a<=Math.PI/2;a+=.03){
