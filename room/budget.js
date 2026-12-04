@@ -39,7 +39,11 @@ const shelves=[
  {name:'DUBOVIK · карамельный дуб',width:120,depth:20,height:2,color:'#ffffff',wood:true,price:12746,url:'https://ozon.by/product/2970617067/'},
  {name:'DUBOVIK · шоколадный дуб',width:120,depth:20,height:2,color:'#795244',wood:true,price:22903,url:'https://ozon.by/product/1431925763/'},
  {name:'IKEA LACK · белая',width:110,depth:26,height:5,color:'#f5f4ef',price:6700,note:'Фиксированная цена до склада в Минске.',url:'https://www.ikeamania.by/catalog/product/80379494'},
- {name:'IKEA LACK · белёный дуб',width:110,depth:26,height:5,color:'#e4d7be',price:4995,note:'Комиссия за доставку до склада считается отдельно.',url:'https://www.ikeamania.by/catalog/product/40329024'}
+ {name:'IKEA LACK · белёный дуб',width:110,depth:26,height:5,color:'#e4d7be',price:4995,note:'Комиссия за доставку до склада считается отдельно.',url:'https://www.ikeamania.by/catalog/product/40329024'},
+ {name:'IKEA LACK · чёрно-коричневая',width:110,depth:26,height:5,color:'#322923',price:6500,note:'Фиксированная цена до склада в Минске.',url:'https://ikeamania.by/catalog/product/90379498'},
+ {name:'IKEA BERGSHULT / KROKSHULT',width:120,depth:20,height:2.5,color:'#47392f',brackets:true,price:9495,note:'Полотно с антрацитовыми консолями. Комиссия за доставку до склада считается отдельно.',url:'https://ikeamania.by/catalog/product/19326051'},
+ {name:'DUBOVIK · карамельный дуб, 100 см',width:100,depth:20,height:2,color:'#ffffff',wood:true,price:12515,url:'https://ozon.by/product/polka-100h20h2sm-tsvet-karamelnyy-derevyannaya-nastennaya-pryamaya-dubovik-1754362270/'},
+ {name:'WoodHunter · сосна под дуб',width:100,depth:20,height:4,color:'#f9ce93',wood:true,price:20584,url:'https://ozon.by/product/polka-nastennaya-derevyannaya-paryashchaya-100h20h4-sm-tsvet-dub-massiv-sosny-skrytoe-kreplenie-708737077/'}
 ];
 const currency=new Intl.NumberFormat('ru-BY',{style:'currency',currency:'BYN',currencyDisplay:'code'});
 const money=cents=>currency.format(cents/100);

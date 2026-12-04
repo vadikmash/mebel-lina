@@ -82,6 +82,12 @@ function rack(root){
 function shelf(root,x,y){
  const g=group(root,'DUBOVIK · 120 × 20 × 2 см',x,y,0);
  box(g,'Полотно · карамельный дуб',0,-.010,.102,1.20,.020,.20,kraft,.0017);
+ const brackets=group(g,'Консоли KROKSHULT',0,-.025,0);
+ for(const offset of [-.48,0,.48]){
+  box(brackets,'Крепление к стене',offset,-.12,.006,.026,.24,.008,metal);
+  box(brackets,'Опора полки',offset,-.004,.092,.026,.008,.18,metal);
+ }
+ brackets.visible=false;
  g.userData.budgetKind='shelf';
  return g;
 }

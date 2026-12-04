@@ -239,11 +239,11 @@ try{
    if(!outline||outline.renderCamera.isPerspectiveCamera!==activeCamera.isPerspectiveCamera){
     outline?.dispose();
     outline=new OutlinePass(new T.Vector2(canvas.width,canvas.height),scene,activeCamera);
-    outline.visibleEdgeColor.set('#ebc498');
+    outline.visibleEdgeColor.set('#ffd075');
     outline.hiddenEdgeColor.set(0);
-    outline.edgeStrength=1.05;
-    outline.edgeThickness=1;
-    outline.edgeGlow=.18;
+    outline.edgeStrength=3.4;
+    outline.edgeThickness=1.5;
+    outline.edgeGlow=.32;
    }
    outline.renderCamera=activeCamera;
    outline.selectedObjects=purchaseObjects[highlightedKind];
@@ -464,8 +464,12 @@ try{
    group.name=shelf.name;
    group.children[0].name='Полотно полки';
    group.children[0].material=shelfMaterial;
-   group.scale.set(shelf.width/120,shelf.height/2,shelf.depth/20);
-   display.scale.copy(group.scale);
+   for(const shelfGroup of [group,display]){
+    const [board,brackets]=shelfGroup.children;
+    board.scale.set(shelf.width/120,shelf.height/2,shelf.depth/20);
+    board.position.set(0,-shelf.height/200,.002+shelf.depth/200);
+    brackets.visible=Boolean(shelf.brackets);
+   }
   }
   renderer.shadowMap.needsUpdate=true;
  },highlightPurchase);
