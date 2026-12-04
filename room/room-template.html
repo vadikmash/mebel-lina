@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Комната у балкона · 3D</title>
+<style>
+:root{color-scheme:light;--ink:#312720;--muted:#66564a;--line:#e4d7c6;--surface:#fffaf1;--accent:#734536;--page:#f4ede2}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.48 system-ui,sans-serif}
+main{width:min(1550px,100%);margin:auto;padding:28px 34px 34px}
+h1,h2,p{margin:0}
+header{margin-bottom:18px}
+h1{font:500 clamp(38px,4.7vw,68px)/.99 Georgia,serif;letter-spacing:-.05em}
+header p{margin-top:9px;color:var(--muted)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 316px;gap:16px;align-items:start}
+.viewer,.details{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.toolbar{min-height:51px;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 10px;flex-wrap:wrap}
+.toolbar>div{display:flex;gap:3px;flex-wrap:wrap}
+button{color:inherit;font:inherit;cursor:pointer;border:0;border-radius:6px;background:transparent;padding:7px 10px}
+button:hover,button[aria-pressed=true]{background:#efe1d1}
+button:focus-visible,a:focus-visible,canvas:focus-visible{outline:2px solid #8a604b;outline-offset:-2px}
+#save,#reset{border:1px solid #d5bbab;color:var(--accent)}
+#save:disabled{opacity:.55}
+#viewport{height:clamp(470px,74dvh,950px);position:relative;background:#ded1bf;border-block:1px solid var(--line)}
+#viewport canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#viewport canvas:active{cursor:grabbing}
+#viewport.is-plan canvas{cursor:default}
+#viewport.is-walking canvas{cursor:crosshair}
+#viewport.is-locked canvas{cursor:none}
+#scene-status{position:absolute;inset:auto 16px 16px;padding:12px;background:var(--surface);z-index:2}
+#walk-hint,#plan-labels{position:absolute;bottom:15px;left:15px;max-width:calc(100% - 30px);pointer-events:none;background:#fff9edee;color:#4f4136;border-radius:6px;padding:7px 10px;font-size:12px;z-index:1}
+#walk-controls{display:flex;justify-content:space-between;align-items:center;gap:9px;padding:7px 11px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+#walk-controls div{display:flex;gap:5px;flex-wrap:wrap}
+.camera-settings{display:flex;gap:9px 15px;flex-wrap:wrap;border-top:1px solid var(--line);padding:8px 11px;font-size:12px;color:var(--muted)}
+.camera-settings label{display:flex;align-items:center;gap:7px}
+.camera-settings input{width:77px;accent-color:var(--accent)}
+.camera-settings output{min-width:36px;font-variant-numeric:tabular-nums}
+[data-move]{display:grid;place-items:center;touch-action:none;user-select:none;min-width:40px;height:40px;background:#efe1d1}
+[data-move]:active{background:#dab99f}
+.caption{padding:10px 14px;color:var(--muted);font-size:13px}
+.details section{padding:16px 17px}
+.details section+section{border-top:1px solid var(--line)}
+h2{font-size:15px;margin-bottom:8px}
+.price{display:block;font:500 35px/1.02 Georgia,serif;letter-spacing:-.04em;margin-bottom:5px;color:var(--accent)}
+small{font-size:12px;color:var(--muted);display:block}
+ul{list-style:none;padding:0;margin:0}
+li+li{margin-top:10px}
+a{color:var(--accent);text-decoration-color:#c49c87;text-underline-offset:3px}
+.layout-note{font-size:13px;color:var(--muted)}
+.viewer:fullscreen{border:0;border-radius:0;display:flex;flex-direction:column}
+.viewer:fullscreen #viewport{height:auto;flex:1}
+@media(max-width:980px){main{padding:23px 15px}.layout{grid-template-columns:minmax(0,1fr) 273px}button{padding-inline:7px}}
+@media(max-width:740px){.layout{grid-template-columns:1fr}#viewport{height:clamp(385px,115vw,600px)}header{margin-bottom:13px}}
+</style>
+</head>
+<body><main>
+<header><h1>Комната у балкона</h1><p>Комната 24–4 · 17,4 м² по техпаспорту</p></header>
+<div class="layout">
+ <section class="viewer" aria-label="Интерактивная 3D-комната">
+  <div class="toolbar">
+   <div role="group" aria-label="Режим просмотра"><button data-view="overview" aria-pressed="true">Обзор</button><button data-view="plan" aria-pressed="false">План</button><button data-view="walk" aria-pressed="false">Прогулка</button></div>
+   <div><button id="mode" aria-pressed="false">Вечерний свет</button><button id="fullscreen">На весь экран</button><button id="save">Скачать GLB</button></div>
+  </div>
+  <div id="viewport"><p id="scene-status" role="status">Загружается 3D-комната…</p><p id="walk-hint" hidden>WASD или стрелки · пробел — прыжок</p><p id="plan-labels" hidden>Ширина 3,20 м · длина 5,58 м · балкон внизу</p></div>
+  <div id="walk-controls" hidden>
+   <div role="group" aria-label="Движение"><button data-move="left" aria-label="Влево">←</button><button data-move="forward" aria-label="Вперёд">↑</button><button data-move="back" aria-label="Назад">↓</button><button data-move="right" aria-label="Вправо">→</button></div>
+   <div><button id="jump">Прыжок</button><button id="sound" aria-pressed="true">Звук шагов</button><button id="reset">К входу</button></div>
+  </div>
+  <div id="camera-settings" class="camera-settings" hidden>
+   <label>Высота глаз <input id="eye-level" type="range" min="140" max="190" value="172"><output id="eye-value" for="eye-level">172 см</output></label>
+   <label>Угол обзора <input id="field-of-view" type="range" min="47" max="68" value="55"><output id="fov-value" for="field-of-view">55°</output></label>
+  </div>
+  <p class="caption">В «Прогулке» нажмите на сцену для обзора мышью. WASD или стрелки — движение, Shift — быстрее, пробел — прыжок. На телефоне тяните сцену и используйте кнопки. <span id="export-status" role="status"></span></p>
+ </section>
+ <aside class="details">
+  <section><h2>Планировка</h2><p class="layout-note">3,20 × 5,58 м. Столы и стеллаж стоят вдоль правой стены на плане, рядом с балконом. Ряд занимает 314,8 см с зазорами по 2 см.</p><small style="margin-top:8px">Принята высота потолка 2,50 м. Размеры проёмов, ниши и глубина балкона восстановлены по масштабу изображения.</small></section>
+  <section><h2>Столы, стеллаж и полки</h2><strong class="price">1 221,84 BYN</strong><small>Без доставки. Цены проверены 4 декабря 2026 года.</small></section>
+  <section>
+   <ul>
+    <li><a href="https://www.21vek.by/office_desks/001_styl_10566912.html" target="_blank" rel="noopener">СТИЛЬ Ивис СП‑001</a><small>2 × 276 BYN · 120 × 55 × 78 см каждый · 21vek</small></li>
+    <li><a href="https://www.21vek.by/storage_systems/1071x175_korteks_mebel.html" target="_blank" rel="noopener">Кортекс-мебель Дельта‑10</a><small>160 BYN · 70,8 × 28 × 174,6 см · 21vek</small></li>
+    <li><a href="https://ozon.by/product/polka-120h20h2-sm-tsvet-karamelnyy-dub-derevyannaya-nastennaya-pryamaya-dubovik-2970617067/?at=1gep1M_hJMoZ_vASBC42ust356PDvv0c" target="_blank" rel="noopener">DUBOVIK, карамельный дуб</a><small>4 × 127,46 BYN · 120 × 20 × 2 см каждая · Ozon</small></li>
+   </ul>
+  </section>
+  <section><h2>Ковёр</h2><p class="layout-note">Орнамент в сцене нарисован по мотивам референса. Похожий ковёр 160 × 230 см — 174,58 BYN. <a href="https://ozon.by/product/kover-na-pol-160h230-dlya-komnaty-v-detskuyu-traditsionnyy-krasnyy-3104139411/?at=1mip1QIIJ4gnAruzaWlvPmZKLlddS-vO" target="_blank" rel="noopener">ПроУют на Ozon</a></p><small style="margin-top:6px">С ковром — 1 396,42 BYN.</small></section>
+ </aside>
+</div>
+</main><script>/* BUNDLE */</script></body></html>
