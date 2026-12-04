@@ -315,17 +315,23 @@ try{
  const doorVisuals=new Map();
  const exitPeephole=document.getElementById('peephole-exit');
  const entrance=model.doorModels.find(({door})=>door.id==='entrance').door;
- let peeking=false,landing;
- function setPeeking(value){
+ let peeking=false,restoreWalkCapture=false,landing;
+ function setPeeking(value,{resumeWalk=true}={}){
   peeking=value;
   movement.pause(value);
-  if(value&&document.pointerLockElement===canvas)document.exitPointerLock();
+  if(value){
+   restoreWalkCapture=document.pointerLockElement===canvas;
+   if(restoreWalkCapture)document.exitPointerLock();
+  }else if(resumeWalk){
+   canvas.focus({preventScroll:true});
+   if(restoreWalkCapture)movement.capture();
+  }
   viewport.classList.toggle('is-peeking',value);
   exitPeephole.hidden=!value;
   actions.invalidateAim();
   paint();
  }
- exitPeephole.onclick=()=>{setPeeking(false);canvas.focus({preventScroll:true})};
+ exitPeephole.onclick=()=>setPeeking(false);
  document.addEventListener('keydown',event=>{
   if(!peeking||!['KeyE','Escape'].includes(event.code))return;
   event.preventDefault();event.stopImmediatePropagation();
@@ -566,7 +572,7 @@ try{
   paint();
  }
  function setView(next,{restoring=false}={}){
-  if(peeking)setPeeking(false);
+  if(peeking)setPeeking(false,{resumeWalk:false});
   const previous=view;
   if(previous==='walk')movement.stop();
   view=next;
@@ -606,7 +612,7 @@ try{
  document.getElementById('bathroom').onclick=event=>{
   if(view!=='walk')setView('walk');
   feedback.textContent='';
-  if(peeking)setPeeking(false);
+  if(peeking)setPeeking(false,{resumeWalk:false});
   movement.visitBathroom();
   if(desktopActivation(event))movement.capture();
   canvas.focus({preventScroll:true});
