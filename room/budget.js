@@ -1,3 +1,8 @@
+import folkgreen from './folk-green.jpg';
+import naomi from './naomi.jpg';
+import dali from './dali.jpg';
+import brownie from './brownie.jpg';
+import orlando from './orlando.jpg';
 import rug0 from './kashqai-floral.jpg';
 import rug1 from './kashqai-medallions.jpg';
 import rug2 from './kashqai-mosaic.jpg';
@@ -25,7 +30,17 @@ export const rugs=[
  {name:'OSTA Kashqai · кассеты',width:160,length:240,price:242823,image:rug3,edge:'#673d36',url:'https://ozon.by/product/sherstyanoy-kover-na-pol-160-240-belgiya-100-sherst-osta-kashqai-krasnyy-vostochnyy-978159136/'},
  {name:'Erdenet Hunnu',width:160,length:230,price:220329,image:rug4,edge:'#673d36',url:'https://ozon.by/product/sherstyanoy-napolnyy-kover-160-na-230-na-pol-v-spalnyu-plotnyy-myagkiy-s-vorsom-10-mm-krasnyy-1783658698/'},
  {name:'OSTA · оливковый орнамент',width:160,length:240,price:233385,image:rug5,edge:'#673d36',url:'https://ozon.by/product/kover-sherstyanoy-kashqai-160-na-240-sm-na-pol-dlya-komnaty-4535877682/'},
- {name:'Modema · красный',width:150,length:225,price:106087,image:rug6,edge:'#673d36',url:'https://ozon.by/product/882758485/'}
+ {name:'Modema · красный',width:150,length:225,price:106087,image:rug6,edge:'#673d36',url:'https://ozon.by/product/882758485/'},
+ {name:'Folk 6298a6-20',width:160,length:230,price:15630,image:folkgreen,edge:'#304528',
+  description:'Зелёный ковёр с цветочным медальоном.',url:'https://kovertut.by/katalog-kovrov/kover-folk-6298a6-20-razmer-160x230'},
+ {name:'Наоми 8935a3',width:160,length:230,price:17630,image:naomi,edge:'#9d8e85',
+  description:'Светлый ковёр с винтажным орнаментом.',url:'https://kovertut.by/katalog-kovrov/kover-naomi-8935a3-razmer-160x230'},
+ {name:'Dali 8754a6',width:160,length:230,price:16310,image:dali,edge:'#9a9287',
+  description:'Серо-бежевый растительный орнамент с каймой.',url:'https://kovertut.by/katalog-kovrov/kover-dali-8754a6-razmer-160x230'},
+ {name:'Brownie 5876a2-74',width:160,length:230,price:15630,image:brownie,edge:'#b6a48e',
+  description:'Кремовое поле с крупными коричневыми завитками.',url:'https://kovertut.by/katalog-kovrov/kover-brownie-5876a2-74-razmer-160x230'},
+ {name:'Orlando 4687a4',width:150,length:230,price:12630,image:orlando,edge:'#a8a39b',
+  description:'Приглушённый геометрический рисунок.',url:'https://kovertut.by/katalog-kovrov/kover-orlando-4687a4-razmer-150x230'}
 ];
 
 const furniture=[

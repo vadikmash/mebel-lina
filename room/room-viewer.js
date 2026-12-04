@@ -1,4 +1,7 @@
 import * as T from 'three';
+import {Line2} from 'three/addons/lines/Line2.js';
+import {LineGeometry} from 'three/addons/lines/LineGeometry.js';
+import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
 import {OutlinePass} from 'three/addons/postprocessing/OutlinePass.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
@@ -59,6 +62,23 @@ function batch(source,skip){
  return sampled;
 }
 
+function createRugOutline(){
+ const {width,depth}=livingRug;
+ const x=width/2,z=depth/2;
+ const geometry=new LineGeometry();
+ geometry.setPositions([-x,0,-z,x,0,-z,x,0,z,-x,0,z,-x,0,-z]);
+ const border=new T.Group();
+ border.position.y=.012;
+ for(const [color,linewidth] of [['#69431c',6],['#ffdb71',3]]){
+  const material=new LineMaterial({color,linewidth,side:T.DoubleSide,transparent:true,depthWrite:false,toneMapped:false});
+  const line=new Line2(geometry,material);
+  line.renderOrder=100+border.children.length;
+  border.add(line);
+ }
+ border.visible=false;
+ return border;
+}
+
 async function initialize(){
 try{
  const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,powerPreference:'high-performance'});
@@ -109,10 +129,11 @@ try{
  const interior=batch(model.root,new Set([...separate.map(key=>model[key]),...model.seats,...shelfGroups,model.rug.group]));
  const rugDisplay=model.rug.group.clone();
  world.add(interior,rugDisplay,...Object.values(visual));
+ const rugOutline=createRugOutline();
+ rugDisplay.add(rugOutline);
  const purchaseObjects={
   desk:interior.children.filter(mesh=>mesh.userData.budgetKind==='desk'),
   rack:interior.children.filter(mesh=>mesh.userData.budgetKind==='rack'),
-  rug:[rugDisplay],
   shelf:shelfDisplays
  };
  for(const display of shelfDisplays)display.children[0].material=shelfMaterial;
@@ -233,8 +254,12 @@ try{
    walkCamera.rotateZ(walkPose.rotation.z);
   }
   const activeCamera=view==='walk'?walkCamera:view==='plan'?ortho:camera;
+  rugOutline.visible=highlightedKind==='rug';
+  if(rugOutline.visible){
+   for(const line of rugOutline.children)line.material.depthTest=view==='walk';
+  }
   renderer.render(scene,activeCamera);
-  if(highlightedKind){
+  if(purchaseObjects[highlightedKind]){
    // OutlinePass compiles its depth comparison for one camera projection.
    if(!outline||outline.renderCamera.isPerspectiveCamera!==activeCamera.isPerspectiveCamera){
     outline?.dispose();
