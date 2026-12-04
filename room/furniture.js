@@ -451,6 +451,7 @@ export function makeTelevision(){
  const screen=box(panel,'Экран',0,0,0,.002,1,1,glass);
  return {root,mount,panel,update(tv,placement,turned){
   root.visible=placement.fits;
+  root.traverse(part=>{if(part.isMesh)part.layers.set(placement.fits?0:1)});
   root.position.set(tvWallX,tvPreviewHeight,placement.z);
   panel.name=tv.name;
   panel.rotation.y=turned?-T.MathUtils.degToRad(tvPreviewAngle):0;
