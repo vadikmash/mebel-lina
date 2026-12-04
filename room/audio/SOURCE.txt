@@ -5,3 +5,8 @@ https://creativecommons.org/publicdomain/zero/1.0/
 Footsteps on wood, carpet, and concrete, variants 000 through 002. Converted
 from the original Ogg samples to mono MP3 and lightly filtered. Source copy:
 https://github.com/Mcamento8/open-game-sfx-index/tree/main/audio/impact-sounds
+
+Door opening and closing: RPG Audio by Kenney, CC0 1.0.
+https://kenney.nl/assets/rpg-audio
+doorOpen_1.ogg and doorClose_1.ogg converted to mono MP3.
+https://github.com/Mcamento8/open-game-sfx-index/tree/main/audio/rpg-audio

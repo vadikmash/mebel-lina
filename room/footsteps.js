@@ -66,6 +66,16 @@ export function footsteps(recordings) {
   return {
     enable,
     play,
+    playDoor(open){
+      enable();
+      const sample=buffers.get(open?'doorOpen':'doorClose')?.[0];
+      if(muted||!sample||context.state==='closed')return;
+      const player=context.createBufferSource();
+      player.buffer=sample;
+      player.connect(volume);
+      player.onended=()=>player.disconnect();
+      player.start();
+    },
     setMuted(next){
       muted=next;
       if(volume)volume.gain.setTargetAtTime(muted?0:masterLevel,context.currentTime,.018);
