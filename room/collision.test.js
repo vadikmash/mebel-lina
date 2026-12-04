@@ -7,7 +7,7 @@ import {createWalkCollision,stepWalk} from './walk.js';
 import {kitchenClearance} from './kitchen-clearance.js';
 import {walkFixtures} from './walk-fixtures.js';
 
-const context=new Proxy({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)})},{
+const context=new Proxy({createRadialGradient:()=>({addColorStop(){}}),createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)})},{
  get:(target,key)=>target[key]??(()=>{})
 });
 
@@ -93,7 +93,10 @@ test('the turned TV blocks standing movement and allows crouching underneath',as
  const {x,z}=television.panel.localToWorld(new Vector3(-.03,0,.22));
  assert(!collision.canStand(x,z));
  assert(collision.canStand(x,z,0,1.25));
- assert(Math.abs(collision.ceilingAt(x,z,0)-(1.70-tv.height/2))<1e-6);
+ const frame=television.panel.getObjectByName('Панель с окантовкой');
+ const underside=new Box3().setFromObject(frame).min.y;
+ assert(television.panel.rotation.z>0);
+ assert(Math.abs(collision.ceilingAt(x,z,0)-underside)<1e-6);
  television.update(tv,{...placement,fits:false},true);
  collision.setFixtures(walkFixtures(root));
  assert(collision.canStand(x,z));
@@ -204,5 +207,47 @@ test('the kitchen entry door and both handles clear the dining furniture through
   assert(gap>=.25,'Недостаточный зазор между дверью и полками: '+gap);
   const hit=obstruction(probe);
   assert(!hit,hit?.parent.name+' / '+hit?.name);
+ }
+});
+
+test('the furnished bathroom has a clear entrance and solid fixtures',async t=>{
+ const {root}=await buildRoom(t);
+ const collision=createWalkCollision();
+ collision.setFixtures(walkFixtures(root));
+ const walker={x:-3.18,z:4.25};
+ for(let i=0;i<32;i++)stepWalk(walker,0,-.025,0,collision);
+ assert(walker.z<3.6,'Bathroom entrance is blocked');
+ for(const [x,z] of [[-3.44,2.88],[-3.96,3.44],[-3.86,3.945]]){
+  assert(!collision.canStand(x,z),'Player can walk through a fixture');
+ }
+});
+
+test('the tub has a jumpable rim and a lower landing inside the bowl',async t=>{
+ const {root}=await buildRoom(t);
+ const collision=createWalkCollision();
+ collision.setFixtures(walkFixtures(root));
+ const x=-3.44;
+ const rim=collision.platformAt(x,3.15).top;
+ const bottom=collision.platformAt(x,2.865).top;
+ assert(rim>.51&&rim<.53);
+ assert(Math.abs(bottom-.185)<.001);
+ assert(!collision.canStand(x,3.15,bottom));
+ assert(collision.canStand(x,3.15,rim));
+ assert(collision.canStand(x,2.865,bottom));
+});
+
+test('cabinet and both swinging doors clear the heated towel rail',async t=>{
+ const {root,fixtureControls}=await buildRoom(t);
+ const rail=new Box3().setFromObject(root.getObjectByName('Полотенцесушитель'),true);
+ assert(!rail.intersectsBox(new Box3().setFromObject(root.getObjectByName('Шкаф над унитазом'),true)));
+ const doors=fixtureControls.filter(c=>c.object.name==='Дверца шкафа');
+ assert.equal(doors.length,2);
+ for(const door of doors){
+  door.apply(true);
+  const end=door.object.rotation.y;
+  for(let i=0;i<=16;i++){
+   door.object.rotation.y=end*i/16;
+   assert(!rail.intersectsBox(new Box3().setFromObject(door.object,true)));
+  }
  }
 });

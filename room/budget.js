@@ -1,5 +1,5 @@
 import {beds} from './dimensions.js';
-import {televisions,tvMount,televisionPlacement,tvPreviewAngle,tvPreviewReach} from './television.js';
+import {televisions,mounts,incompatibility,supportsTV,motionLimits,televisionPlacement} from './television.js';
 import folkgreen from './folk-green.jpg';
 import naomi from './naomi.jpg';
 import dali from './dali.jpg';
@@ -113,9 +113,10 @@ export function setupBudget(){
  }
  for(const [id,bed] of Object.entries(beds))bedSelect.add(new Option(bed.name+' · '+bedSize(bed),id));
  for(const tv of televisions)tvSelect.add(new Option(tv.diagonal+'″ '+tv.name+' · '+money(tv.price),tv.id));
- mountRow.querySelector('a').replaceWith(link(tvMount.name,tvMount.url));
- mountRow.querySelector('small').append('Ориентир '+money(tvMount.price)+' · до '+tvMount.load+' кг · вылет 8,6–108,6 см. Штрихкод '+tvMount.ean+'. ',link('Паспорт',tvMount.specs));
- const selects=[rugSelect,shelfSelect,bedSelect,tvSelect];
+ const mountSelect=document.getElementById('mount-choice');
+ for(const m of mounts)mountSelect.add(new Option(m.name+' · '+money(m.price),m.id));
+ const selectedMount=()=>mounts[mountSelect.selectedIndex];
+ const selects=[rugSelect,shelfSelect,bedSelect,tvSelect,mountSelect];
  for(const select of selects){
   const value=saved?.choices?.[select.id];
   if([...select.options].some(option=>option.value===value))select.value=value;
@@ -128,11 +129,15 @@ export function setupBudget(){
   });
   select.disabled=false;
  }
- tvTurn.addEventListener('click',()=>{
-  const turned=tvTurn.getAttribute('aria-pressed')!=='true';
+ function setTurned(turned){
   tvTurn.setAttribute('aria-pressed',String(turned));
   tvTurn.textContent=turned?'Сложить кронштейн':'Повернуть к кровати';
+ }
+ setTurned(saved?.turned===true);
+ tvTurn.addEventListener('click',()=>{
+  setTurned(tvTurn.getAttribute('aria-pressed')!=='true');
   update();
+  save();
  });
  let hovered=null,focused=null,keyboard=false;
  document.addEventListener('keydown',()=>{keyboard=true},true);
@@ -167,12 +172,13 @@ export function setupBudget(){
  function save(){
   const choices=Object.fromEntries(selects.map(select=>[select.id,select.value]));
   const included=Object.fromEntries(Object.entries(checks).map(([kind,check])=>[kind,check.checked]));
-  try{localStorage.setItem(storageKey,JSON.stringify({choices,checks:included}))}catch{}
+  const turned=tvTurn.getAttribute('aria-pressed')==='true';
+  try{localStorage.setItem(storageKey,JSON.stringify({choices,checks:included,turned}))}catch{}
  }
  function updateTotal(){
   const priceRows=[...furniture.map(({id,quantity,price})=>[id,quantity*price]),
    ['rug',rugs[rugSelect.selectedIndex].price],['shelf',4*shelves[shelfSelect.selectedIndex].price],
-   ['tv',televisions[tvSelect.selectedIndex].price],['mount',tvMount.price]];
+   ['tv',televisions[tvSelect.selectedIndex].price],['mount',selectedMount().price]];
   const cents=priceRows.reduce((sum,[kind,price])=>sum+(checks[kind].checked?price:0),0);
   const pendingBed=bedSelect.value!=='original'&&checks.bed.checked;
   totalLabel.textContent=pendingBed?'Итого без цены кровати':'Итого';
@@ -181,7 +187,19 @@ export function setupBudget(){
  function update(){
   const index=rugSelect.selectedIndex,rug=rugs[index],shelf=shelves[shelfSelect.selectedIndex];
   const tv=televisions[tvSelect.selectedIndex];
-  const placement=televisionPlacement(tv,shelf.width);
+  for(const [i,option] of [...mountSelect.options].entries()){
+   const m=mounts[i],reason=incompatibility(m,tv);
+   option.disabled=Boolean(reason);
+   option.textContent=m.name+' · '+money(m.price)+(reason?' · '+reason:'');
+  }
+  if(!supportsTV(selectedMount(),tv))mountSelect.selectedIndex=mounts.findIndex(m=>supportsTV(m,tv));
+  const mount=selectedMount();
+  const compatibleCount=mountSelect.querySelectorAll('option:enabled').length;
+
+  mountRow.querySelector('a').replaceWith(link(mount.name,mount.url));
+  mountRow.querySelector('small').replaceChildren('Подходят '+compatibleCount+' из '+mounts.length+' · '+money(mount.price)+' · до '+mount.load+' кг · наклон вниз до '+mount.down+'° · от стены '+Math.round(mount.foldedReach*1000)+'–'+Math.round(mount.maxReach*1000)+' мм. ',link('Характеристики',mount.specs));
+  if(mount.reachNote)mountRow.querySelector('small').append(' '+mount.reachNote);
+  const placement=televisionPlacement(tv,shelf.width,shelf.depth);
   const turned=tvTurn.getAttribute('aria-pressed')==='true';
   for(const [row,item] of [[rugRow,rug],[shelfRow,shelf],[tvRow,tv]]){
    const anchor=row.querySelector('a');
@@ -205,15 +223,17 @@ export function setupBudget(){
    (tv.width*100).toLocaleString('ru-BY',{maximumFractionDigits:1})+' см шириной',
    tv.weight.toLocaleString('ru-BY')+' кг','VESA '+tv.vesa].join(' · ')+'. ';
   if(tv.specs)tvDetails.append(link('Паспорт',tv.specs));
-  tvFit.textContent='Между выбранными полками и шкафом около '+Math.round(placement.gap*100)+' см. '+
-   (placement.fits?'До шкафа у сложенного экрана '+Math.round(placement.closetGap*100)+' см. Поворот к кровати '+tvPreviewAngle+'°, вылет около '+Math.round(tvPreviewReach*100)+' см.':televisionPlacement(tv,100).fits?'Для зазора 10 см выберите полки шириной 100 см.':'Для зазора 10 см потребуется больше места. Выберите меньшую диагональ.');
-  tvTurn.disabled=!onSelect||!placement.fits;
+  const {angle,reach,tilt,parked}=motionLimits(tv,mount,placement,bed);
+  tvFit.textContent='До шкафа около '+Math.round(placement.closetGap*100)+' см. '+
+   (placement.shelfOffset?'Экран перед краем полок, исходный вылет '+Math.round(parked*100)+' см. ':'')+
+   'К кровати — поворот '+angle+'°, наклон вниз '+tilt+'°, вылет '+Math.round(reach*100)+' см.';
+  tvTurn.disabled=!onSelect;
   updateTotal();
-  onSelect?.({rug,rugIndex:index,shelf,bedId,tv,placement,turned});
+  onSelect?.({rug,rugIndex:index,shelf,bedId,tv,mount,placement,turned});
   highlight();
  }
  update();
- const selectors={rug:rugSelect,shelf:shelfSelect,bed:bedSelect,tv:tvSelect};
+ const selectors={rug:rugSelect,shelf:shelfSelect,bed:bedSelect,tv:tvSelect,mount:mountSelect};
  const picker={
   describe(kind){
    const select=selectors[kind];
@@ -227,7 +247,7 @@ export function setupBudget(){
    }
    if(kind==='bed')return {kind:'Кровать',name:beds[select.value].name,details:bedRow.querySelector('small').textContent};
    if(kind==='tv')return {kind:'Телевизор',name:televisions[select.selectedIndex].name,details:tvRow.querySelector('small').textContent};
-   if(kind==='mount')return {kind:'Кронштейн',name:tvMount.name,details:mountRow.querySelector('small').textContent};
+   if(kind==='mount')return {kind:'Кронштейн',name:selectedMount().name,details:mountRow.querySelector('small').textContent};
    const item=furniture.find(item=>item.id===kind);
    const size=kind==='desk'?'120 × 55 × 78':'70,8 × 28 × 174,6';
    return {kind:item.kind,name:item.name,details:size+' см · '+money(item.price)};
@@ -240,8 +260,10 @@ export function setupBudget(){
    const shelf=shelves[kind==='shelf'?index:shelfSelect.selectedIndex];
    const tv=televisions[kind==='tv'?index:tvSelect.selectedIndex];
    const bedId=kind==='bed'?value:bedSelect.value;
-   onSelect({rug:rugs[rugIndex],rugIndex,shelf,bedId,tv,preview:true,
-    placement:televisionPlacement(tv,shelf.width),turned:tvTurn.getAttribute('aria-pressed')==='true'});
+   const candidate=kind==='mount'?mounts[index]:selectedMount();
+   const mount=supportsTV(candidate,tv)?candidate:mounts.find(m=>supportsTV(m,tv));
+   onSelect({mount,rug:rugs[rugIndex],rugIndex,shelf,bedId,tv,preview:true,
+    placement:televisionPlacement(tv,shelf.width,shelf.depth),turned:tvTurn.getAttribute('aria-pressed')==='true'});
   },
   choose(kind,value){
    selectors[kind].value=value;

@@ -1,5 +1,6 @@
 import {furnishKitchen} from './kitchen.js';
 import * as T from 'three';
+import {furnishBathroom,tealTile,windowBlinds} from './bathroom.js';
 import {box,group,mat,mesh,furnishLivingRoom,makeBeds,floorMats,plaster,white,rod,texture,walkFixture} from './furniture.js';
 import {
  balcony,balconyCeiling,balconyDepth,balconyDoor,balconyDoorLeaf,balconyWindow,doors,doorJambWidth,doorLeaf,height,kitchenWindow,rooms,walls,woodDoorHandle
@@ -34,7 +35,7 @@ const parquet=new T.MeshStandardMaterial({name:'Дубовый паркет',rou
    }
   }
  })});
-const bathroomTile=new T.MeshStandardMaterial({name:'Керамическая плитка',roughness:.77,
+const paleTile=new T.MeshStandardMaterial({name:'Керамическая плитка',roughness:.77,
  map:texture(128,128,(ctx,w,h)=>{
   ctx.fillStyle='#87938e';
   ctx.fillRect(0,0,w,h);
@@ -43,7 +44,7 @@ const bathroomTile=new T.MeshStandardMaterial({name:'Керамическая п
   ctx.strokeStyle='#cdd7d3';
   ctx.strokeRect(2.5,2.5,w-5,h-5);
  })});
-for(const material of [parquet,bathroomTile])material.map.wrapS=material.map.wrapT=T.RepeatWrapping;
+for(const material of [parquet,paleTile])material.map.wrapS=material.map.wrapT=T.RepeatWrapping;
 
 function segment(g,name,a,b,y,h,d,m){
  const dx=b[0]-a[0],dz=b[1]-a[1];
@@ -65,7 +66,8 @@ function addRoomSurfaces(root,roof,{id,name,outline,finish}){
  const uv=flooring.attributes.uv;
  // Use one metric origin so the parquet pattern continues across every doorway.
  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/(tile?.33:4.20),uv.getY(i)/(tile?.33:1.28));
- const top=mesh(floor,'Покрытие пола',flooring,tile?bathroomTile:parquet,0,y,0);
+ const finishMaterial=id==='bath'?tealTile:tile?paleTile:parquet;
+ const top=mesh(floor,'Покрытие пола',flooring,finishMaterial,0,y,0);
  top.rotation.x=-Math.PI/2;
  top.castShadow=false;
 
@@ -249,5 +251,7 @@ export function roomModel(tapestryMap,spinesMap,rugMap){
  const {rug,sleeper,curtains}=furnishLivingRoom(root,roof,tapestryMap,spinesMap,rugMap);
  const bedModels=makeBeds(root);
  const kitchen=furnishKitchen(root,roof);
- return {root,kitchen,bedModels,partitions,exterior,openings,balconyGroup,roof,plan,sliders,doorModels,rug,sleeper,curtains};
+ const bathroom=furnishBathroom(root,partitions,exterior);
+ const fixtureControls=[...bathroom.controls,...windowBlinds(root)];
+ return {root,kitchen,mirrorFace:bathroom.mirrorFace,fixtureControls,bedModels,partitions,exterior,openings,balconyGroup,roof,plan,sliders,doorModels,rug,sleeper,curtains};
 }

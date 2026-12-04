@@ -78,8 +78,7 @@ function doorColliders(door,angle){
  return parts;
 }
 
-export function createWalkCollision(){
- let sofaOpen=false;
+export function createWalkCollision({doors:doorStates,sofaOpen=false}={}){
  const extended=platform(openCouch);
  let bedId='original';
  let fixedFixtures=[],fixturePlatforms=[];
@@ -92,7 +91,9 @@ export function createWalkCollision(){
   return support;
  }
  const leaves=new Map(walkDoors.map(door=>{
-  const angle=door.closed?0:door.angle;
+  const savedOpen=doorStates?.[door.id];
+  const open=typeof savedOpen==='boolean'?savedOpen:!door.closed;
+  const angle=open?door.angle:0;
   return [door,{angle,parts:doorColliders(door,angle)}];
  }));
 
@@ -170,7 +171,7 @@ function readWalkPose(){
  return null;
 }
 
-export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,collision=defaultCollision,onDoorChange,onSofaChange,onExit,onLockChange,placePile,removePile,aim,onHint,onCrouchChange=()=>{}}){
+export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>false,isOnRug=onLivingRug,collision=defaultCollision,onDoorChange,onSofaChange,onExit,onLockChange,placePile,removePile,aim,onHint,onCrouchChange=()=>{}}){
  const activeKeys=new Set();
  const movementKeys=new Map([
   ['KeyW','forward'],['ArrowUp','forward'],['KeyS','back'],['ArrowDown','back'],
@@ -182,6 +183,7 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
  let savedPose=readWalkPose();
  let yaw=0,pitch=0,running=false,drag=null,frame=0,last=null;
  let paused=false;
+ let nextAmbientFrame=0;
  let nextHint=0,nextSave=0,blockedDoor=null;
  let eyeLevel=defaultEyeLevel,crouchOffset=0,crouched=false;
  const crouchInputs=new Set();
@@ -222,12 +224,15 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
  function savePose(){
   const {x,z}=position;
   const heading=standingPose?.yaw??yaw,tilt=standingPose?.pitch??pitch;
-  if(savedPose?.x===x&&savedPose.z===z&&savedPose.yaw===heading&&savedPose.pitch===tilt)return;
+  const resting=standingPose?.item.id,previousRest=savedPose?.rest;
+  if(savedPose?.x===x&&savedPose.z===z&&savedPose.yaw===heading&&savedPose.pitch===tilt&&
+     previousRest?.id===resting&&(!resting||(previousRest.yaw===yaw&&previousRest.pitch===pitch)))return;
   savedPose={x,z,yaw:heading,pitch:tilt};
+  if(resting)savedPose.rest={id:resting,yaw,pitch};
   try{window.localStorage.setItem(walkPoseKey,JSON.stringify(savedPose))}
   catch{} // Keep the pose in memory when storage is disabled.
  }
- function restorePose({x,z,yaw:heading,pitch:tilt},support=0){
+ function restorePose({x,z,yaw:heading,pitch:tilt,rest},support=0){
   position.x=x;position.z=z;
   yaw=heading;
   pitch=tilt;
@@ -239,6 +244,10 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
   airborne=animated=false;
   gait.reset(feet);
   camera.position.set(x,Math.min(cameraHeight(),ceiling-.10),z);
+  if(rest&&Number.isFinite(rest.yaw)&&Number.isFinite(rest.pitch)){
+   const item=collision.platformFor(rest.id);
+   if(item?.action&&canReach(item))restOn(item,rest.yaw,rest.pitch);
+  }
   onHint('');
   look();
   paint();
@@ -298,13 +307,16 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
    onHint(message);
    nextHint=time+120;
   }
+  let changed=false;
   if(!standingPose){
    const steps=Math.max(1,Math.ceil(elapsed*120));
-   let changed=false;
    for(let i=0;i<steps;i++){
     if(step(elapsed/steps))changed=true;
    }
-   if(changed)paint();
+  }
+  if(changed||(time>=nextAmbientFrame&&ambientVisible())){
+   paint();
+   nextAmbientFrame=time+1000/24;
   }
   if(time>=nextSave){
    savePose();
@@ -376,13 +388,25 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
   placePile(x,(standingPose?.item.top??feet)+.18,-z);
   nextHint=0;
  }
+ function canReach(item){
+  return Math.hypot(Math.max(0,Math.abs(position.x-item.x)-item.width/2),
+   Math.max(0,Math.abs(position.z-item.z)-item.depth/2))<=1.05;
+ }
  function focus(){
   const hit=aim();
   const sofaFrame=hit?.id==='sofa-frame';
   const item=collision.platformFor(sofaFrame?couch.id:hit?.id);
-  const close=item&&Math.hypot(Math.max(0,Math.abs(position.x-item.x)-item.width/2),
-   Math.max(0,Math.abs(position.z-item.z)-item.depth/2))<=1.05;
+  const close=item&&canReach(item);
   return {sofaFrame:close&&sofaFrame,opening:hit?.opening,pile:hit?.pile,item:close?item:null};
+ }
+ function restOn(item,heading=item.restYaw??-Math.PI/2,tilt=item.lying?.45:-.08){
+  standingPose={yaw,pitch,item};
+  setCrouched(false);
+  velocityX=velocityZ=roll=0;
+  yaw=heading;
+  pitch=tilt;
+  const restYaw=item.restYaw??-Math.PI/2,headOffset=item.lying?.66:0;
+  camera.position.set(item.x+Math.sin(restYaw)*headOffset,cameraHeight(),item.z+Math.cos(restYaw)*headOffset);
  }
  function interact(){
   if(!running)return;
@@ -412,20 +436,16 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
      camera.position.x=position.x;
      camera.position.z=position.z;
      velocityX=velocityZ=0;
+     savePose();
      onSofaChange(collision.sofaIsOpen());
     }
     return;
    }
    const item=target.item??collision.platformAt(position.x,position.z);
    if(!item?.action)return;
-   standingPose={yaw,pitch,item};
-   setCrouched(false);
-   velocityX=velocityZ=roll=0;
-   yaw=item.restYaw??-Math.PI/2;
-   pitch=item.lying?.45:-.08;
-   const headOffset=item.lying?.66:0;
-   camera.position.set(item.x+Math.sin(yaw)*headOffset,cameraHeight(),item.z+Math.cos(yaw)*headOffset);
+   restOn(item);
   }
+  savePose();
   look();
   paint();
  }
@@ -528,6 +548,18 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
  }
  return {
   reset,
+  inTub(){return floorAt(position.x,position.z)?.id==='bath'&&position.z<3.16},
+  crossTubRim(){
+   const z=this.inTub()?3.46:2.865;
+   const x=-3.44,support=collision.platformAt(x,z)?.top??0;
+   if(!collision.canStand(x,z,support))return;
+   restorePose({x,z,yaw,pitch},support);
+   savePose();
+  },
+  visitBathroom(){
+   restorePose({x:-3.06,z:3.64,yaw:1.38,pitch:-.52});
+   savePose();
+  },
   selectBed(id){
    collision.setBed(id);
    nextHint=0;
@@ -552,7 +584,14 @@ export function walkingControls({canvas,camera,paint,audio,isOnRug=onLivingRug,c
    if(running)paint();
   },
   setMuted:next=>audio.setMuted(next),
-  start(){running=true;last=null;nextHint=nextSave=0;audio.enable();resume();frame=requestAnimationFrame(tick)},
+  start({enableAudio=true}={}){
+   running=true;
+   last=null;
+   nextHint=nextSave=0;
+   if(enableAudio)audio.enable();
+   resume();
+   frame=requestAnimationFrame(tick);
+  },
   stop(){
    if(running)savePose();
    running=false;drag=null;cancelAnimationFrame(frame);clearKeys();
