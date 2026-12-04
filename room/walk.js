@@ -99,6 +99,7 @@ export function walkingControls({
  let yaw=0,pitch=0,running=false,drag=null,frame=0,last=null;
  let eyeLevel=defaultEyeLevel,posedHeight=eyeLevel;
  let crouched=false,seatedFrom=null,target=null,blockedDoor=null;
+ let crouchKey=null;
  let velocityX=0,velocityZ=0,airborne=false,roll=0,animated=false,dragged=false;
  const heldTouch=new Set();
  const isLocked=()=>document.pointerLockElement===canvas;
@@ -222,7 +223,11 @@ export function walkingControls({
   audio.enable();
   if(gait.jump())airborne=true;
  }
- function clearKeys(){activeKeys.clear();heldTouch.clear()}
+ function clearKeys(){
+  activeKeys.clear();
+  heldTouch.clear();
+  crouchKey=null;
+ }
  function requestLock(){
   if(!running||isLocked()||!canvas.requestPointerLock)return;
   try{
@@ -231,17 +236,26 @@ export function walkingControls({
   }catch{}
  }
  document.addEventListener('keydown',e=>{
-  if(!running||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(!running)return;
+  const editing=e.target?.closest?.('input, textarea, select, [contenteditable=true]');
+  if(e.code==='ControlLeft'||e.code==='ControlRight'){
+   if(!e.repeat&&!editing&&!e.metaKey&&!e.altKey&&!e.shiftKey){
+    crouchKey=crouchKey===null?e.code:null;
+   }
+   return;
+  }
+  if(!e.repeat)crouchKey=null;
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
   if(e.code==='Escape'){
    clearKeys();
    if(isLocked())document.exitPointerLock();
    else onExit();
    return;
   }
-  if(e.target?.closest?.('input, textarea, select, [contenteditable=true]'))return;
-  if(e.code==='KeyE'||e.code==='KeyC'){
+  if(editing)return;
+  if(e.code==='KeyE'){
    e.preventDefault();
-   if(!e.repeat)(e.code==='KeyE'?interact:toggleCrouch)();
+   if(!e.repeat)interact();
    return;
   }
   if(e.code==='Space'&&!e.target?.closest?.('button')){
@@ -255,7 +269,14 @@ export function walkingControls({
    activeKeys.add(e.code);
   }
  });
- document.addEventListener('keyup',e=>activeKeys.delete(e.code));
+ document.addEventListener('keyup',e=>{
+  activeKeys.delete(e.code);
+  if(e.code===crouchKey){
+   crouchKey=null;
+   // Toggle on release so browser shortcuts that use Ctrl keep their own action.
+   toggleCrouch();
+  }
+ });
  window.addEventListener('blur',clearKeys);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)clearKeys()});
  document.addEventListener('pointerlockchange',()=>{
