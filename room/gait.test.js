@@ -82,7 +82,9 @@ for(const id of Object.keys(beds))test('the living room connects the corridor an
 
 test('the kitchen and bathroom are reachable through their doors',()=>{
   const kitchen={x:-2.28,z:3.52};
-  walk(kitchen,0,-.025,80);
+  walk(kitchen,0,-.025,50);
+  walk(kitchen,-.025,0,32);
+  walk(kitchen,0,-.025,32);
   assert(kitchen.z<1.6);
 
   const bathroom={x:-3.18,z:4.25};
@@ -157,14 +159,13 @@ test('the balcony door blocks walking only when closed and cannot swing through 
   assert(walker.z<-.4);
 });
 
-test('the entrance opens from the starting position and leaves a usable threshold',()=>{
+test('the apartment door opens onto the second-floor landing',()=>{
   const collision=createWalkCollision();
   const entrance=doors[0];
   assert(!collision.canStand(spawn.x,length));
   assert.equal(collision.toggleDoor(entrance,spawn),entrance.angle);
   const walker={x:spawn.x,z:spawn.z};
-  for(let i=0;i<80;i++)stepWalk(walker,0,.02,0,collision);
-  assert(walker.z>length+.04&&walker.z<length+.10,'The open threshold is walkable up to the edge of the floor');
+  for(let i=0;i<46;i++)stepWalk(walker,0,.02,0,collision);
   assert.equal(collision.toggleDoor(entrance,walker),null,'The door cannot close onto the player');
   for(let i=0;i<80&&walker.z>spawn.z;i++)stepWalk(walker,0,-.02,0,collision);
   assert.equal(collision.toggleDoor(entrance,walker),0);

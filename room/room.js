@@ -1,5 +1,6 @@
 import {frameFinish,furnishPassageDoor} from './door-panels.js';
 import {furnishCorridor} from './corridor.js';
+import {furnishKitchen} from './kitchen.js';
 import * as T from 'three';
 import {furnishBathroom,tealTile,windowBlinds} from './bathroom.js';
 import {box,group,mat,mesh,furnishLivingRoom,makeBeds,floorMats,plaster,white,curve,rod,texture,walkFixture} from './furniture.js';
@@ -209,7 +210,9 @@ export function roomModel(tapestryMap,spinesMap,rugMap,coatMap=null,printMap=nul
 
  const kitchenFrame=group(openings,'Кухонное окно');
  const {left:kl,right:kr,sill:ks,head:kh}=kitchenWindow;
- alongX(kitchenFrame,kl-.018,kr+.018,.025,ks,.036,.20,sill,'Кухонный подоконник');
+ const worktopEdge=rooms.find(room=>room.id==='kitchen').outline[0][0]+.015+.58;
+ walkFixture(alongX(kitchenFrame,kl-.018,worktopEdge,-.005,ks,.039,.13,white,'Подоконник за столешницей'));
+ walkFixture(alongX(kitchenFrame,worktopEdge,kr+.11,.067,ks,.039,.27,white,'Кухонный подоконник'));
  for(const y of [ks+.023,kh-.023])alongX(kitchenFrame,kl,kr,-.045,y);
  const km=(kl+kr)/2;
  for(const x of [kl+.02,km,kr-.02])upright(kitchenFrame,x,-.045,ks,kh);
@@ -253,9 +256,10 @@ export function roomModel(tapestryMap,spinesMap,rugMap,coatMap=null,printMap=nul
  box(balconyGroup,'Козырёк закрытого балкона',balconyCenter,glazingTop+.045,front/2,balconyWidth+.09,.09,balconyDepth+.08,wallOutside);
  const {rug,sleeper,curtains}=furnishLivingRoom(root,roof,tapestryMap,spinesMap,rugMap);
  const bedModels=makeBeds(root);
+ const kitchen=furnishKitchen(root,roof);
  const bathroom=furnishBathroom(root,partitions,exterior);
  const corridor=furnishCorridor(root,roof,coatMap,printMap);
  const fixtureControls=[...corridor.controls,...bathroom.controls,...windowBlinds(root)];
  const mirrors=[{face:bathroom.mirrorFace,range:2}];
- return {root,hallLight:corridor.light,mirrors,fixtureControls,bedModels,partitions,exterior,openings,balconyGroup,roof,plan,sliders,doorModels,rug,sleeper,curtains};
+ return {root,kitchen,hallLight:corridor.light,mirrors,fixtureControls,bedModels,partitions,exterior,openings,balconyGroup,roof,plan,sliders,doorModels,rug,sleeper,curtains};
 }

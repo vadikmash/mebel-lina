@@ -60,10 +60,12 @@ for(const door of interiorDoors){
   const fromHall=at(-.55);
   for(let i=0;i<44;i++)stepWalk(fromHall,nx*.025,nz*.025,0,collision);
   assert(side(fromHall)>.4);
-  assert.equal(collision.toggleDoor(door,fromHall),0);
+  if(door.glazed)assert.equal(collision.toggleDoor(door,fromHall),null);
+  const clear=at(-.55);
+  assert.equal(collision.toggleDoor(door,clear),0);
   assert(crossFrom(-1)>0);
   assert(crossFrom(1)>0);
-  assert.equal(collision.toggleDoor(door,fromHall),door.angle);
+  assert.equal(collision.toggleDoor(door,clear),door.angle);
   assert(crossFrom(-1)<-.3);
   assert(crossFrom(1)<-.3);
  });

@@ -1,4 +1,6 @@
 import {peepholeView} from './peephole.js';
+import {makeStairwell} from './stairwell.js';
+import {sections,sideWalk,ground} from './stair-layout.js';
 import * as T from 'three';
 import {Line2} from 'three/addons/lines/Line2.js';
 import {LineGeometry} from 'three/addons/lines/LineGeometry.js';
@@ -159,12 +161,12 @@ try{
  slot.add(models[selectedBed]);
  bedDisplay.add(bedDisplays[selectedBed]);
  const fixtureObjects=model.fixtureControls.map(control=>control.object);
- const interior=batch(model.root,new Set([...separate.map(key=>model[key]),...shelfGroups,...fixtureObjects,model.rug.group,model.sleeper.group,model.curtains.group,slot]));
+ const interior=batch(model.root,new Set([...separate.map(key=>model[key]),...shelfGroups,...fixtureObjects,model.kitchen.moving,model.rug.group,model.sleeper.group,model.curtains.group,slot]));
  const rugDisplay=model.rug.group.clone();
  const television=makeTelevision(()=>{updateWalkFixtures();renderer.shadowMap.needsUpdate=true;actions.invalidateAim();paint()});
  const movingFixtures=model.fixtureControls.filter(control=>control.movingFixture).map(control=>control.object);
- const fixedFixtures=walkFixtures(model.root,[model.root],new Set([...movingFixtures,...shelfGroups,slot,model.sleeper.group]));
- world.add(interior,...fixtureObjects,rugDisplay,bedDisplay,television.root,model.sleeper.group,model.curtains.group,...Object.values(visual));
+ const fixedFixtures=walkFixtures(model.root,[model.root],new Set([...movingFixtures,...shelfGroups,slot,model.kitchen.moving,model.sleeper.group]));
+ world.add(interior,model.kitchen.moving,...fixtureObjects,rugDisplay,bedDisplay,television.root,model.sleeper.group,model.curtains.group,...Object.values(visual));
  const rugOutline=createRugOutline();
  rugOutline.raycast=()=>false; // The selection overlay is never a walking interaction target.
  rugDisplay.add(rugOutline);
@@ -203,7 +205,7 @@ try{
  const collision=createWalkCollision({doors,sofaOpen:saved.sofaOpen===true});
  model.sleeper.setUnfolded(collision.sofaIsOpen());
  function measureWalkFixtures(){
-  collision.setFixtures([...fixedFixtures,...walkFixtures(world,[...movingFixtures,...shelfDisplays,model.sleeper.group,television.root])]);
+  collision.setFixtures([...fixedFixtures,...walkFixtures(world,[...movingFixtures,model.kitchen.moving,...shelfDisplays,model.sleeper.group,television.root])]);
  }
  function updateWalkFixtures(){
   measureWalkFixtures();
@@ -214,6 +216,71 @@ try{
   group.traverse(object=>{if(object.isMesh)targets.set(object,target)});
  }
  const blindButtons=document.getElementById('blinds');
+ let kitchenBlindCount=0;
+ for(const action of model.kitchen.actions){
+  const target=action.target;
+  let toolbarButton;
+  const syncButton=()=>{
+   if(toolbarButton)toolbarButton.textContent=action.prompt().replace('E — ','')+' '+toolbarButton.dataset.side+' на кухне';
+  };
+  let frame=0;
+  const interaction={prompt:action.prompt,toggle(){
+   cancelAnimationFrame(frame);
+   const from=target.position.clone(),orientation=target.quaternion.clone();
+   action.toggle();
+   const to=target.position.clone(),rotation=target.quaternion.clone();
+   function renderChange(){
+    syncButton();
+    measureWalkFixtures();
+    actions.invalidateAim();
+    renderer.shadowMap.needsUpdate=true;
+    paint();
+   }
+   if(from.equals(to)&&orientation.equals(rotation)){renderChange();return}
+   function pose(t){
+    target.position.lerpVectors(from,to,t);
+    target.quaternion.slerpQuaternions(orientation,rotation,t);
+   }
+   // Check the sweep as well as the final position before accepting an opening.
+   function clearBetween(start,end){
+    const steps=Math.max(1,Math.ceil(Math.abs(end-start)*40));
+    for(let i=1;i<=steps;i++){
+     pose(start+(end-start)*i/steps);
+     if(!movement.clearsFixtures(walkFixtures(world,[target]))||model.kitchen.obstruction(target))return false;
+    }
+    return true;
+   }
+   if(!clearBetween(0,1)){
+    action.toggle();
+    pose(0);
+    renderChange();
+    return;
+   }
+   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){renderChange();return}
+   pose(0);
+   const start=performance.now();
+   let last=0;
+   function advance(now){
+    const t=Math.min(1,(now-start)/280);
+    const progress=t*t*(3-2*t);
+    if(!clearBetween(last,progress)){pose(last);renderChange();return}
+    last=progress;
+    renderChange();
+    if(t<1)frame=requestAnimationFrame(advance);
+   }
+   frame=requestAnimationFrame(advance);
+  }};
+  if(target.name==='Рулонная штора'){
+   toolbarButton=document.createElement('button');
+   toolbarButton.type='button';
+   toolbarButton.dataset.side=kitchenBlindCount++===0?'слева':'справа';
+   toolbarButton.onclick=interaction.toggle;
+   syncButton();
+   blindButtons.append(toolbarButton);
+  }
+  registerTarget(target,interaction);
+  if(action.button)registerTarget(action.button,interaction);
+ }
  for(const control of model.fixtureControls){
   if(control.action==='enterTub'){
    registerTarget(control.object,{
@@ -312,6 +379,8 @@ try{
   targets.set(panel,{prompt:()=>`E — ${actionLabel().toLowerCase()}`,toggle});
  }
 
+ const stairwells=new T.Group();
+ world.add(stairwells);
  const doorVisuals=new Map();
  const exitPeephole=document.getElementById('peephole-exit');
  const entrance=model.doorModels.find(({door})=>door.id==='entrance').door;
@@ -336,6 +405,19 @@ try{
   if(!event.repeat)setPeeking(false);
  },true);
 
+ for(const section of sections){
+  const stairwell=makeStairwell(batch,section);
+  stairwells.add(stairwell.display);
+  const {door}=section;
+  registerTarget(stairwell.leaf,door);
+  registerTarget(stairwell.panel,{door,prompt:()=>collision.isOpen(door)?'E — закрыть дверь':'E — приложить ключ'});
+  const opening=doorwayTarget(door);
+  opening.position.y+=ground;
+  proxies.add(opening);
+  targets.set(opening,door);
+  stairwell.rotate(collision.isOpen(door)?door.angle:0);
+  doorVisuals.set(door,{update:stairwell.rotate});
+ }
  for(const doorModel of model.doorModels){
   const {door}=doorModel;
   const display=createDoorDisplay(doorModel);
@@ -387,7 +469,7 @@ try{
   return {item,point:new T.Vector3(x,0,-z)};
  });
  const camera=new T.PerspectiveCamera(42,1,.025,40);
- const walkCamera=new T.PerspectiveCamera(Number(fieldInput.value),1,.023,100);
+ const walkCamera=new T.PerspectiveCamera(Number(fieldInput.value),1,.023,180);
  const walkPose=new T.Object3D();
  const walkDirection=new T.Vector3();
  const ortho=new T.OrthographicCamera(-1,1,1,-1,.025,30);
@@ -408,14 +490,15 @@ try{
    renderer.shadowMap.needsUpdate=true;
   }
  }
- const courtyardBounds=new T.Box3(new T.Vector3(-13,-8.1,-12),new T.Vector3(13,-6,24));
+ const courtyardBounds=new T.Box3(new T.Vector3(-sideWalk,ground-.25,-27),new T.Vector3(sideWalk,ground+2,24));
  const walkFrustum=new T.Frustum(),projectionView=new T.Matrix4();
  let courtyardInView=false;
  function paint(){
-  const showLanding=view==='walk'&&(peeking||collision.isOpen(entrance));
-  if(showLanding)landing??=peepholeView(scene,entrance);
-  if(landing)landing.landing.visible=showLanding;
-  if(peeking){landing.render(renderer,viewport.clientWidth,viewport.clientHeight);return}
+  if(peeking){
+   landing??=peepholeView(scene,entrance);
+   landing.render(renderer,viewport.clientWidth,viewport.clientHeight);
+   return;
+  }
   setVisibility();
   if(view==='walk'){
    walkCamera.position.set(walkPose.position.x,walkPose.position.y,-walkPose.position.z);
@@ -544,6 +627,7 @@ try{
   hemisphere.intensity=evening?.49:firstPerson?1.21:1.14;
   scene.environmentIntensity=evening?.16:firstPerson?.46:.38;
   outside.scene.visible=firstPerson;
+  stairwells.visible=firstPerson;
   outside.setLighting(evening);
   scene.background.set(evening?'#555963':'#ded1bf');
   fills.forEach(light=>light.intensity=evening?4.7:5.4);
@@ -742,7 +826,7 @@ try{
   const message=document.getElementById('export-status');
   try{
    const exportRoot=model.root.clone(true);
-   exportRoot.add(...fixtureObjects.map(object=>object.clone(true)),model.sleeper.group.clone(true),television.root.clone(true),model.curtains.group.clone(true));
+   exportRoot.add(model.kitchen.moving.clone(true),...fixtureObjects.map(object=>object.clone(true)),model.sleeper.group.clone(true),television.root.clone(true),model.curtains.group.clone(true));
    exportRoot.scale.z=-1;
    const outlines=exportRoot.getObjectByName(model.plan.name);
    outlines?.removeFromParent();

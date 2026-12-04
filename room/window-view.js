@@ -1,3 +1,4 @@
+import {ground,streetLift,yardTrees} from './stair-layout.js';
 import * as T from 'three';
 import {texture} from './furniture.js';
 import {courtyardResidents} from './courtyard.js';
@@ -7,6 +8,7 @@ export function windowView(batch){
  const street=new T.Group();
  const exterior=new T.Group();
  exterior.visible=false;
+ exterior.position.y=streetLift;
  const building=new T.Group();
  const palettes=[];
  function finish(day,night){
@@ -35,9 +37,9 @@ export function windowView(batch){
   finish('#587487','#e0bc79')
  ];
  const lawn=finish('#829472','#2e4544');
- box(lawn,0,-8.25,28,140,.4,92,street);
+ box(lawn,0,-8.25,8,140,.4,106,street);
  // Lower floors beneath the player's apartment occlude the rear walkway.
- box(side,-1.85,-4,-3.15,7.8,7.98,6.1,street);
+ box(side,-1.85,ground/2-streetLift,-2.84,7.8,-ground,5.68,street);
  addStreetLayout(street,box,finish);
 
  // Looking toward the Kupriyanova Street facade, with its yellow portal and glass bays.
@@ -102,6 +104,17 @@ export function windowView(batch){
    foliage.scale.set(size*.64,size*(i===1?.71:.48),size*.55);
    foliage.rotation.y=x+i;
    street.add(foliage);
+  }
+ }
+
+ for(const [x,z,height] of yardTrees){
+  const base=ground-streetLift;
+  box(trunk,x,base+height*.31,-z,.25,height*.64,.25,street);
+  for(let i=0;i<5;i++){
+   const angle=i*2.39;
+   const foliage=new T.Mesh(crown,leaves[i%3]);
+   foliage.position.set(x+Math.cos(angle)*height*.15,base+height*(.61+i*.066),-z+Math.sin(angle)*height*.15);
+   foliage.scale.set(height*.25,height*.28,height*.25);street.add(foliage);
   }
  }
 

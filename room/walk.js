@@ -1,4 +1,5 @@
-import {beds,hallChair,hallBench,chairWallOffset,width,bookcase,couch,openCouch,vacuum,deskCenters,deskTop,chairSeat,rack,onLivingRug,balcony,balconyCeiling,balconyDepth,doors,walkDoors,doorJambWidth,doorLeaf,entranceThreshold,height,rooms,spawn,walls,woodDoorHandle} from './dimensions.js';
+import {sharedFloor,fitsStairwell,floorElevation,streetDoors,ground,farWall} from './stair-layout.js';
+import {beds,hallBench,hallChair,kitchenChairs,chairWallOffset,width,bookcase,couch,openCouch,vacuum,deskCenters,deskTop,chairSeat,rack,onLivingRug,balcony,balconyCeiling,balconyDepth,doors,walkDoors,doorJambWidth,doorLeaf,height,rooms,spawn,walls,woodDoorHandle} from './dimensions.js';
 
 import {createGait} from './gait.js';
 
@@ -15,7 +16,7 @@ function inOutline(x,z,outline){
  return inside;
 }
 
-const floorAt=(x,z)=>rooms.find(room=>inOutline(x,z,room.outline));
+const floorAt=(x,z)=>rooms.find(room=>inOutline(x,z,room.outline))??sharedFloor(x,z);
 function wallFootprint({a,b,thickness}){
  const dx=b[0]-a[0],dz=b[1]-a[1],span=Math.hypot(dx,dz);
  return {a,span,wide:thickness/2,ux:dx/span,uz:dz/span};
@@ -26,6 +27,7 @@ function furnitureFootprint({x,z,width,depth}){
 }
 const maxJumpHeight=1.05;
 const furniture=[
+ ...kitchenChairs,
  ...deskCenters.map((z,i)=>({id:"desk-"+i,x:1.297,z,width:.55,depth:1.20,top:deskTop,label:'На столе'})),
  ...deskCenters.map((z,i)=>({id:"chair-"+i,action:"Сесть в кресло",x:width/2-chairWallOffset,z:z+(i===0?.184:-.184),width:.50,depth:.50,top:chairSeat,label:'На кресле'})),
  hallChair,hallBench,couch,{...bookcase,top:1.86},{...vacuum,top:1.19},rack
@@ -45,7 +47,7 @@ const jambs=doors.filter(door=>!door.mirrored).flatMap(({a,b,thickness=.10})=>{
 const obstacles=[
  ...furniture.filter(item=>item.top>maxJumpHeight).map(furnitureFootprint),
  ...walls.filter(wall=>wall.base===0),
- ...jambs,entranceThreshold,
+ ...jambs,
  {a:[balcony.left,-balconyDepth],b:[balcony.right,-balconyDepth],thickness:.088},
  ...[balcony.left,balcony.right].map(x=>({a:[x,-balconyDepth],b:[x,-.16],thickness:.088}))
 ].map(wallFootprint);
@@ -106,7 +108,7 @@ export function createWalkCollision({doors:doorStates,sofaOpen=false}={}){
    for(const fixture of fixtures){
     const footprint=wallFootprint(fixture);
     if(fixture.landable)fixturePlatforms.push({...footprint,item:{top:fixture.top}});
-    else fixedFixtures.push({...footprint,bottom:fixture.bottom});
+    else fixedFixtures.push({...footprint,bottom:fixture.bottom,top:fixture.top});
    }
   },
   ceilingAt(x,z,feet){
@@ -130,12 +132,18 @@ export function createWalkCollision({doors:doorStates,sofaOpen=false}={}){
    return true;
   },
   platformFor(id){if(sofaOpen&&id===couch.id)return openCouch;return platformsByBed[bedId].find(({item})=>item.id===id)?.item},
-  canStand(x,z,feet=0,head=defaultEyeLevel+.10){
+  canStand(x,z,feet=0,head=defaultEyeLevel+.10,elevation=0){
+   const next=floorElevation(x,z,elevation);
+   if(Math.abs(next-elevation)>.23||!fitsStairwell(x,z,elevation,radius))return false;
+   if(sharedFloor(x,z)){
+    if(Math.abs(next-ground)<.3&&streetDoors.some(door=>leaves.get(door).parts.some(part=>touchesWall(x,z,part))))return false;
+    if(Math.abs(next)>.3)return true;
+   }
    if(touchesWall(x,z,bedHeads[bedId]))return false;
    if((platformAt(x,z)?.top??0)>Math.max(0,feet))return false;
    if(!floorAt(x,z)||obstacles.some(wall=>touchesWall(x,z,wall)))return false;
-   if(fixedFixtures.some(fixture=>fixture.bottom+1e-6<head&&touchesWall(x,z,fixture)))return false;
-   for(const {parts} of leaves.values())if(parts.some(part=>touchesWall(x,z,part)))return false;
+   if(fixedFixtures.some(fixture=>fixture.bottom+1e-6<head&&fixture.top>feet+1e-6&&touchesWall(x,z,fixture)))return false;
+   for(const [door,{parts}] of leaves)if(!streetDoors.includes(door)&&parts.some(part=>touchesWall(x,z,part)))return false;
    return true;
   },
   isOpen(door){return leaves.get(door).angle!==0},
@@ -160,8 +168,9 @@ export function createWalkCollision({doors:doorStates,sofaOpen=false}={}){
 const defaultCollision=createWalkCollision();
 export const canStand=defaultCollision.canStand;
 export function stepWalk(position,dx,dz,feet=0,collision=defaultCollision,head){
- if(collision.canStand(position.x+dx,position.z,feet,head))position.x+=dx;
- if(collision.canStand(position.x,position.z+dz,feet,head))position.z+=dz;
+ if(collision.canStand(position.x+dx,position.z,feet,head,position.elevation))position.x+=dx;
+ if(collision.canStand(position.x,position.z+dz,feet,head,position.elevation))position.z+=dz;
+ position.elevation=floorElevation(position.x,position.z,position.elevation);
 }
 
 function readWalkPose(){
@@ -182,6 +191,7 @@ export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>fa
  const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
  const position={x:spawn.x,z:spawn.z};
  let savedPose=readWalkPose();
+ if(savedPose&&!Number.isFinite(savedPose.elevation))savedPose.elevation=0;
  let yaw=0,pitch=0,running=false,drag=null,frame=0,last=null;
  let paused=false;
  let nextAmbientFrame=0;
@@ -227,14 +237,16 @@ export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>fa
   const heading=standingPose?.yaw??yaw,tilt=standingPose?.pitch??pitch;
   const resting=standingPose?.item.id,previousRest=savedPose?.rest;
   if(savedPose?.x===x&&savedPose.z===z&&savedPose.yaw===heading&&savedPose.pitch===tilt&&
-     previousRest?.id===resting&&(!resting||(previousRest.yaw===yaw&&previousRest.pitch===pitch)))return;
+     (savedPose.elevation??0)===position.elevation&&previousRest?.id===resting&&(!resting||(previousRest.yaw===yaw&&previousRest.pitch===pitch)))return;
   savedPose={x,z,yaw:heading,pitch:tilt};
+  if(position.elevation)savedPose.elevation=position.elevation;
   if(resting)savedPose.rest={id:resting,yaw,pitch};
   try{window.localStorage.setItem(walkPoseKey,JSON.stringify(savedPose))}
   catch{} // Keep the pose in memory when storage is disabled.
  }
- function restorePose({x,z,yaw:heading,pitch:tilt,rest},support=0){
+ function restorePose({x,z,yaw:heading,pitch:tilt,rest,elevation=0},support=0){
   position.x=x;position.z=z;
+  position.elevation=floorElevation(x,z,elevation);
   yaw=heading;
   pitch=tilt;
   velocityX=velocityZ=roll=0;
@@ -244,7 +256,7 @@ export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>fa
   blockedDoor=null;
   airborne=animated=false;
   gait.reset(feet);
-  camera.position.set(x,Math.min(cameraHeight(),ceiling-.10),z);
+  camera.position.set(x,Math.min(cameraHeight(),ceiling-.10)+position.elevation,z);
   if(rest&&Number.isFinite(rest.yaw)&&Number.isFinite(rest.pitch)){
    const item=collision.platformFor(rest.id);
    if(item?.action&&canReach(item))restOn(item,rest.yaw,rest.pitch);
@@ -259,7 +271,7 @@ export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>fa
  }
  function restoreAt(x,z,floor){
   const support=collision.platformAt(x,z)?.top??(floor.id==='balcony'?-.005:0);
-  if(!collision.canStand(x,z,support,eyeLevel+.10+support*.45))return false;
+  if(!collision.canStand(x,z,support,eyeLevel+.10+support*.45,savedPose.elevation))return false;
   restorePose({...savedPose,x,z},support);
   return true;
  }
@@ -293,11 +305,11 @@ export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>fa
   if(time>=nextHint){
    const {pile,item,opening,sofaFrame}=focus();
    let message='';
-   if(opening!==blockedDoor)blockedDoor=null;
+   if((opening?.door??opening)!==blockedDoor)blockedDoor=null;
    if(pile)message='E — убрать кучу';
    else if(standingPose)message='E — встать';
    else if(opening&&!airborne){
-    if(opening===blockedDoor)message='Отойдите от двери';
+    if((opening.door??opening)===blockedDoor)message='Отойдите от двери';
     else if(opening.prompt)message=opening.prompt();
     else message='E — '+(collision.isOpen(opening)?'закрыть ':'открыть ')+(opening.mirrored?'зеркальную дверцу':'дверь');
    }
@@ -364,7 +376,7 @@ export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>fa
   const transitioning=changingHeight||distance>0||airborne||Math.abs(cameraOffset)>.00025||Math.abs(lateral)>.00025;
   const changed=transitioning||animated||previousCeiling!==ceiling||motion.impact==='land';
   if(changed){
-   camera.position.set(position.x-cos*lateral,Math.min(cameraHeight()+cameraOffset,ceiling-.10),position.z+sin*lateral);
+   camera.position.set(position.x-cos*lateral,Math.min(cameraHeight()+cameraOffset,ceiling-.10)+position.elevation,position.z+sin*lateral);
    roll=motion.roll*scale;
    look();
   }
@@ -386,7 +398,7 @@ export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>fa
   if(!running||paused)return;
   const x=standingPose?camera.position.x:position.x;
   const z=standingPose?camera.position.z:position.z;
-  placePile(x,(standingPose?.item.top??feet)+.18,-z);
+  placePile(x,(standingPose?.item.top??feet)+position.elevation+.18,-z);
   nextHint=0;
  }
  function canReach(item){
@@ -395,10 +407,11 @@ export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>fa
  }
  function focus(){
   const hit=aim();
+  const needsKey=streetDoors.includes(hit?.opening)&&position.z>farWall&&!collision.isOpen(hit.opening);
   const sofaFrame=hit?.id==='sofa-frame';
   const item=collision.platformFor(sofaFrame?couch.id:hit?.id);
   const close=item&&canReach(item);
-  return {sofaFrame:close&&sofaFrame,opening:hit?.opening,pile:hit?.pile,item:close?item:null};
+  return {sofaFrame:close&&sofaFrame,opening:needsKey?null:hit?.opening,pile:hit?.pile,item:close?item:null};
  }
  function restOn(item,heading=item.restYaw??-Math.PI/2,tilt=item.lying?.45:-.08){
   standingPose={yaw,pitch,item};
@@ -423,10 +436,11 @@ export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>fa
    if(target.opening){
     if(target.opening.toggle)target.opening.toggle();
     else{
-     const angle=collision.toggleDoor(target.opening,position);
-     blockedDoor=angle===null?target.opening:null;
+     const door=target.opening.door??target.opening;
+     const angle=collision.toggleDoor(door,position);
+     blockedDoor=angle===null?door:null;
      if(angle!==null){
-      onDoorChange(target.opening,angle);
+      onDoorChange(door,angle);
       audio.playDoor(angle!==0);
      }
     }
@@ -567,8 +581,12 @@ export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>fa
    if(running&&standingPose?.item.id==='bed'){savePose();resume()}
   },
   hasClearance(){return !running||collision.canStand(position.x,position.z,feet,headHeight())},
+  clearsFixtures(fixtures){
+   return !running||!fixtures.some(fixture=>fixture.bottom<headHeight()&&fixture.top>feet&&
+    touchesWall(position.x,position.z,wallFootprint(fixture)));
+  },
   refreshCollision(){
-   if(running&&!collision.canStand(position.x,position.z,feet,headHeight())){savePose();resume()}
+   if(running&&!collision.canStand(position.x,position.z,feet,headHeight(),position.elevation)){savePose();resume()}
   },
   jump,
   place,
@@ -578,7 +596,7 @@ export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>fa
   capture:requestLock,
   setEyeLevel(next){
    eyeLevel=next;
-   camera.position.y=Math.min(cameraHeight(),ceiling-.10);
+   camera.position.y=Math.min(cameraHeight(),ceiling-.10)+position.elevation;
    if(running)paint();
   },
   setMuted:next=>audio.setMuted(next),
