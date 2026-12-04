@@ -177,9 +177,8 @@ export function walkingControls({
    :desiredHeight;
   const norm=Math.max(1,Math.hypot(forward,sideways));
   const sin=Math.sin(yaw),cos=Math.cos(yaw);
-  // The viewer mirrors the plan's Z axis when rendering the first-person camera.
-  const targetX=(-sin*forward-cos*sideways)*speed/norm;
-  const targetZ=(-cos*forward+sin*sideways)*speed/norm;
+  const targetX=(-sin*forward+cos*sideways)*speed/norm;
+  const targetZ=(-cos*forward-sin*sideways)*speed/norm;
   const smoothing=1-Math.exp(-dt*(airborne?4.8:15));
   velocityX+=(targetX-velocityX)*smoothing;
   velocityZ+=(targetZ-velocityZ)*smoothing;
