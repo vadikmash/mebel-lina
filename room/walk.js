@@ -128,6 +128,7 @@ export function walkingControls({canvas,camera,paint,notch,collision,onExit,onLo
    if(!isLocked())onExit();
    return;
   }
+  if(e.target?.closest?.('input, textarea, select, [contenteditable=true]'))return;
   if(e.code==='Space'&&!e.target?.closest?.('button')){
    e.preventDefault();
    if(!e.repeat)jump();
