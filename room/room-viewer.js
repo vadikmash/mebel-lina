@@ -140,9 +140,9 @@ try{
  slot.clear();
  slot.add(models[selectedBed]);
  bedDisplay.add(bedDisplays[selectedBed]);
- const interior=batch(model.root,new Set([...separate.map(key=>model[key]),...shelfGroups,model.rug.group,model.sleeper.group,slot]));
+ const interior=batch(model.root,new Set([...separate.map(key=>model[key]),...shelfGroups,model.rug.group,model.sleeper.group,model.curtains.group,slot]));
  const rugDisplay=model.rug.group.clone();
- world.add(interior,rugDisplay,bedDisplay,model.sleeper.group,...Object.values(visual));
+ world.add(interior,rugDisplay,bedDisplay,model.sleeper.group,model.curtains.group,...Object.values(visual));
  const rugOutline=createRugOutline();
  rugOutline.raycast=()=>false; // The selection overlay is never a walking interaction target.
  rugDisplay.add(rugOutline);
@@ -167,7 +167,6 @@ try{
   group.traverse(object=>{if(object.isMesh)targets.set(object,target)});
  }
  const glazingAction={
-  kind:'glazing',
   prompt:()=>glazing.getAttribute('aria-pressed')==='true'?'E — закрыть створки балкона':'E — открыть створки балкона',
   toggle:toggleGlazing
  };
@@ -180,6 +179,23 @@ try{
   targets.set(opening,glazingAction);
   registerTarget(display,glazingAction);
 
+ }
+
+ for(const {side,label,panel,setClosed} of model.curtains.halves){
+  const button=document.querySelector(`[data-curtain="${side}"]`);
+  let closed=false;
+  const actionLabel=()=>`${closed?'Открыть':'Закрыть'} ${label}`;
+  function toggle(){
+   closed=!closed;
+   setClosed(closed);
+   button.textContent=actionLabel();
+   actions.invalidateAim();
+   renderer.shadowMap.needsUpdate=true;
+   paint();
+  }
+  button.onclick=toggle;
+  button.disabled=false;
+  targets.set(panel,{prompt:()=>`E — ${actionLabel().toLowerCase()}`,toggle});
  }
 
  const doorVisuals=new Map();
@@ -515,7 +531,7 @@ try{
   const message=document.getElementById('export-status');
   try{
    const exportRoot=model.root.clone(true);
-   exportRoot.add(model.sleeper.group.clone(true));
+   exportRoot.add(model.sleeper.group.clone(true),model.curtains.group.clone(true));
    exportRoot.scale.z=-1;
    const outlines=exportRoot.getObjectByName(model.plan.name);
    outlines?.removeFromParent();

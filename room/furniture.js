@@ -435,6 +435,37 @@ export function makeBeds(root){
  return {slot,models};
 }
 
+function livingRoomCurtains(root){
+ const textile=mat('Тёмно-синие портьеры','#393948',.97);
+ textile.side=T.DoubleSide;
+ const railZ=.18;
+ rod(root,'Карниз',[-1.49,2.40,railZ],[1.48,2.40,railZ],.014,metal);
+ const panels=group(root,'Шторы у балкона');
+ // Left and right are relative to someone facing the balcony from the living room.
+ const halves=[
+  {side:'left',name:'Левая штора',label:'левую штору',edge:1.48,openEdge:1.10,closedEdge:.002},
+  {side:'right',name:'Правая штора',label:'правую штору',edge:-1.49,openEdge:-.92,closedEdge:-.002}
+ ].map(({side,name,label,edge,openEdge,closedEdge})=>{
+  const fabric=new T.PlaneGeometry(1,2.30,80,6);
+  const vertices=fabric.attributes.position;
+  for(let i=0;i<vertices.count;i++){
+   const t=vertices.getX(i)+.5;
+   const drape=.026-.010*vertices.getY(i);
+   vertices.setZ(i,drape*Math.cos(t*Math.PI*16));
+  }
+  fabric.computeVertexNormals();
+  const panel=mesh(panels,name,fabric,textile,0,1.24,railZ);
+  function setClosed(closed){
+   const inner=closed?closedEdge:openEdge;
+   panel.position.x=(edge+inner)/2;
+   panel.scale.x=Math.abs(edge-inner);
+  }
+  setClosed(false);
+  return {side,label,panel,setClosed};
+ });
+ return {group:panels,halves};
+}
+
 export function furnishLivingRoom(root,ceiling,tapestryMap,spinesMap,rugMap){
  makeFurniture(root);
  const rug=makeRug(root,rugMap);
@@ -453,25 +484,13 @@ export function furnishLivingRoom(root,ceiling,tapestryMap,spinesMap,rugMap){
  rod(cleaner,'Держатель станции',[.125,.05,0],[.125,.56,0],.025,graphite);
 
  bedsideBookcase(root,spinesMap);
- const textile=mat('Тёмно-синие портьеры','#393948',.97);
- textile.side=T.DoubleSide;
- rod(root,'Карниз',[-1.46,2.40,.11],[1.45,2.40,.11],.014,metal);
- for(const [a,b] of [[-1.49,-.50],[1.10,1.48]]){
-  const fabric=new T.PlaneGeometry(b-a,2.30,64,1);
-  const vertices=fabric.attributes.position;
-  for(let i=0;i<vertices.count;i++){
-   const t=vertices.getX(i)/(b-a)+.5;
-   vertices.setZ(i,.036*Math.cos(t*Math.PI*2*Math.round((b-a)/.10)));
-  }
-  fabric.computeVertexNormals();
-  mesh(root,'Собранная портьера',fabric,textile,(a+b)/2,1.23,.12);
- }
+ const curtains=livingRoomCurtains(root);
  const hanging=mesh(root,'Гобелен с солнцем и луной',new T.PlaneGeometry(1.47,1.03),
   new T.MeshStandardMaterial({map:tapestryMap,roughness:1}),-1.542,1.53,beds.original.z);
  hanging.rotation.y=Math.PI/2;
 
  ceilingLamp(ceiling);
- return {rug,sleeper};
+ return {rug,sleeper,curtains};
 }
 
 export {box,group,mat,mesh,floorMats,plaster,white,linen,rod,texture};
