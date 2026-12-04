@@ -92,7 +92,10 @@ test('the turned TV blocks standing movement and allows crouching underneath',as
  const {x,z}=television.panel.localToWorld(new Vector3(-.03,0,.22));
  assert(!collision.canStand(x,z));
  assert(collision.canStand(x,z,0,1.25));
- assert(Math.abs(collision.ceilingAt(x,z,0)-(1.70-tv.height/2))<1e-6);
+ const frame=television.panel.getObjectByName('Панель с окантовкой');
+ const underside=new Box3().setFromObject(frame).min.y;
+ assert(television.panel.rotation.z>0);
+ assert(Math.abs(collision.ceilingAt(x,z,0)-underside)<1e-6);
  television.update(tv,{...placement,fits:false},true);
  collision.setFixtures(walkFixtures(root));
  assert(collision.canStand(x,z));
