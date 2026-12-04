@@ -33,7 +33,7 @@ const cameraSettings=document.getElementById('camera-settings');
 const eyeInput=document.getElementById('eye-level');
 const fieldInput=document.getElementById('field-of-view');
 const sound=document.getElementById('sound');
-const canvasLabel='Трёхмерная квартира. WASD или стрелки — движение, пробел — прыжок, H — насрать, E — взаимодействие.';
+const canvasLabel='Трёхмерная квартира. WASD или стрелки — движение, пробел — прыжок, H — навалить кучу, E — взаимодействие.';
 const connectBudget=setupBudget();
 
 function batch(source,skip){
