@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {followDogWalk} from './dog-walks.js';
 
 // Models face local +X. Pivoting at the hips and shoulders keeps the feet
 // moving independently of the cart and its cargo.
@@ -76,24 +77,25 @@ export function courtyardResidents(exterior,finish){
   const root=group(exterior),body=group(root);
   root.scale.setScalar(size);
   part(body,round,fur,0,.46,0,.40,.20,.16);
-  part(body,round,fur,.33,.68,0,.19,.19,.145);
-  part(body,round,mark,.49,.63,0,.15,.08,.10);
-  part(body,round,boots,.61,.65,0,.045,.045,.065);
+  const head=group(body,.15,.50);
+  part(head,round,fur,.18,.18,0,.19,.19,.145);
+  part(head,round,mark,.34,.13,0,.15,.08,.10);
+  part(head,round,boots,.46,.15,0,.045,.045,.065);
   const tail=part(body,round,fur,-.42,.59,0,.08,.23,.065);
   tail.rotation.z=.82;
   const legs=[];
   for(const side of [-1,1]){
-   part(body,round,mark,.27,.76,.12*side,.075,.13,.055);
+   part(head,round,mark,.12,.26,.12*side,.075,.13,.055);
    for(const end of [-1,1]){
     const leg=group(body,end*.24,.37,side*.095);
     part(leg,round,fur,0,-.17,0,.065,.19,.058);
     legs.push({leg,phase:side*end});
    }
   }
-  return {root,body,legs,tail};
+  return {root,body,head,legs,tail};
  }
  const tan=finish('#c18b50','#836349'),cream=finish('#e1ceaa','#958a7d');
- const dogs=[dog(tan,boots,1.03),dog(denim,cream,.81)];
+ const dogWalks=[dog(tan,boots,1.03),dog(denim,cream,.81)].map(followDogWalk);
  // Each half follows the front pavement, rounds one end of the house
  // and makes a U-turn on the rear path before retracing that side.
  const route=new T.Path();
@@ -115,14 +117,6 @@ export function courtyardResidents(exterior,finish){
   route.lineTo(0,returnFront);
  }
  const routeLength=route.getLength(),position=new T.Vector2(),ahead=new T.Vector2();
- function run(dog,t,angle,x,y,z,rx,rz,speed){
-  dog.root.position.set(x+rx*Math.sin(angle),y,z+rz*Math.cos(angle));
-  dog.root.rotation.y=Math.atan2(rz*Math.sin(angle)*speed,rx*Math.cos(angle)*speed);
-  const stride=t*(speed>0?13:15);
-  dog.body.position.y=.045*Math.abs(Math.sin(stride));
-  dog.tail.rotation.x=.30*Math.sin(stride);
-  for(const {leg,phase} of dog.legs)leg.rotation.z=phase*.64*Math.sin(stride);
- }
  return function update(t){
   const distance=t*.48;
   route.getPoint(distance%routeLength/routeLength,position);
@@ -133,7 +127,6 @@ export function courtyardResidents(exterior,finish){
   hips[0].rotation.z=.31*step;
   hips[1].rotation.z=-.31*step;
   person.rotation.x=.042*Math.sin(t*1.55);
-  run(dogs[0],t,t*.48-.32,-1,-8.01,4.13,5.2,.22,.48);
-  run(dogs[1],t,-t*.58+.55,-.9,-7.85,22.55,5.8,.22,-.58);
+  for(const walk of dogWalks)walk(t);
  };
 }
