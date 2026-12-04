@@ -3,15 +3,20 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import tapestryUrl from './tapestry.jpg';
 import {roomModel} from './room.js';
-import {length} from './dimensions.js';
-import {walkingControls} from './walk.js';
+import {center,rooms} from './dimensions.js';
+import {createWalkCollision,walkingControls} from './walk.js';
 import {recordings} from './recordings.js';
 
 const viewport=document.getElementById('viewport');
 const status=document.getElementById('scene-status');
 const viewer=document.querySelector('.viewer');
+const hud=document.getElementById('walk-hud');
 const hint=document.getElementById('walk-hint');
+const actionButton=document.getElementById('action');
+const actionText=document.getElementById('action-text');
+const crouchButton=document.getElementById('crouch');
 const walkBar=document.getElementById('walk-controls');
 const planLabels=document.getElementById('plan-labels');
 const mode=document.getElementById('mode');
@@ -19,7 +24,7 @@ const cameraSettings=document.getElementById('camera-settings');
 const eyeInput=document.getElementById('eye-level');
 const fieldInput=document.getElementById('field-of-view');
 const sound=document.getElementById('sound');
-const canvasLabel='Трёхмерная комната. В режиме прогулки используйте WASD или стрелки.';
+const canvasLabel='Трёхмерная квартира. В режиме прогулки используйте WASD или стрелки.';
 
 function batch(source,skip){
  const bins=new Map(),sampled=new T.Group();
@@ -47,29 +52,7 @@ function batch(source,skip){
  return sampled;
 }
 
-function floorContact() {
- const canvas=document.createElement('canvas');
- canvas.width=canvas.height=96;
- const ctx=canvas.getContext('2d');
- const falloff=ctx.createRadialGradient(48,48,1,48,48,48);
- falloff.addColorStop(0,'rgba(49,33,26,.36)');
- falloff.addColorStop(.52,'rgba(49,33,26,.22)');
- falloff.addColorStop(1,'rgba(49,33,26,0)');
- ctx.fillStyle=falloff;
- ctx.fillRect(0,0,96,96);
- const map=new T.CanvasTexture(canvas);
- map.colorSpace=T.SRGBColorSpace;
- const material=new T.MeshBasicMaterial({map,transparent:true,opacity:.76,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,toneMapped:false});
- const group=new T.Group();
- for(const [x,z,width,depth] of [[.72,.97,.72,.69],[.72,2.55,.72,.69],[1.35,.78,.70,1.31],[1.35,2.74,.70,1.31],[1.43,1.76,.49,.79]]){
-  const patch=new T.Mesh(new T.PlaneGeometry(width,depth),material);
-  patch.rotation.x=-Math.PI/2;
-  patch.position.set(x,.0071,z);
-  group.add(patch);
- }
- return group;
-}
-
+async function initialize(){
 try{
  const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,powerPreference:'high-performance'});
  const canvas=renderer.domElement;
@@ -91,35 +74,86 @@ try{
  scene.environment=environmentMap.texture;
  scene.environmentIntensity=.38;
  roomEnvironment.dispose();pmrem.dispose();
- const model=roomModel();
+ const tapestryMap=await new T.TextureLoader().loadAsync(tapestryUrl);
+ tapestryMap.colorSpace=T.SRGBColorSpace;
+ const model=roomModel(tapestryMap);
  model.root.updateMatrixWorld(true);
- const separate=['leftWall','rightWall','entranceEnd','balconyWall','roof','plan','luminaire'];
- const visual=Object.fromEntries(separate.map(key=>[key,batch(model[key])]));
+ const separate=['partitions','exterior','openings','roof','plan','balconyGroup'];
+ const leaves=new Set(model.doorModels.map(({leaf,outline})=>[leaf,outline]).flat());
+ const visual=Object.fromEntries(separate.filter(key=>key!=='balconyGroup').map(key=>[key,batch(model[key],leaves)]));
+ const movingPanels=new Set(model.sliders.map(({panel})=>panel));
+ visual.balconyGroup=batch(model.balconyGroup,movingPanels);
+ const sliders=model.sliders.map(({panel,x,travel})=>({panel,visual:batch(panel),x,travel}));
+ for(const slider of sliders)visual.balconyGroup.add(slider.visual);
  const world=new T.Group();
  world.scale.z=-1;
- const contacts=floorContact();
- world.add(batch(model.root,new Set(separate.map(key=>model[key]))),...Object.values(visual),contacts);
+ const interior=batch(model.root,new Set([...separate.map(key=>model[key]),...model.seats]));
+ world.add(interior,...Object.values(visual));
  scene.add(world);
+
+ const collision=createWalkCollision();
+ const targets=new Map();
+ function registerTarget(group,target){
+  group.traverse(object=>{if(object.isMesh)targets.set(object,target)});
+ }
+ const seats=model.seats.map(seat=>{
+  const display=seat.clone();
+  seat.matrixWorld.decompose(display.position,display.quaternion,display.scale);
+  const forward=new T.Vector3(0,0,-1).applyQuaternion(display.quaternion);
+  const {x,z}=display.position;
+  world.add(display);
+  registerTarget(display,{kind:'seat',x,z,yaw:Math.atan2(-forward.x,-forward.z)});
+  return display;
+ });
+ const doorVisuals=new Map();
+ for(const {door,leaf,outline,rotate} of model.doorModels){
+  const displayLeaf=leaf.clone(),displayOutline=outline.clone();
+  visual.openings.add(displayLeaf);
+  visual.plan.add(displayOutline);
+  registerTarget(displayLeaf,door);
+  doorVisuals.set(door,{displayLeaf,update(angle){
+   rotate(angle);
+   displayLeaf.rotation.y=leaf.rotation.y;
+   displayOutline.rotation.y=outline.rotation.y;
+  }});
+ }
+
+ const ray=new T.Raycaster();
+ const screenCenter=new T.Vector2();
+ const actionDistance=1.5;
+ const interactive=[...seats,...[...doorVisuals.values()].map(({displayLeaf})=>displayLeaf)];
+ const blockers=[visual.exterior,visual.partitions,visual.openings,visual.balconyGroup,interior];
+ function aimedTarget(){
+  const {x,z}=walkCamera.position;
+  if(!interactive.some(({position})=>Math.hypot(x-position.x,z+position.z)<actionDistance+1))return null;
+  ray.setFromCamera(screenCenter,walkCamera);
+  ray.far=actionDistance;
+  const [hit]=ray.intersectObjects(interactive);
+  if(!hit)return null;
+  // Only test the rest of the scene when the crosshair is actually on a target.
+  ray.far=hit.distance-.001;
+  return ray.intersectObjects(blockers).length?null:targets.get(hit.object);
+ }
  const hemisphere=new T.HemisphereLight('#fff1dd','#a67f61',1.14);
  scene.add(hemisphere);
  const sunlight=new T.DirectionalLight('#fff0d6',2.52);
- sunlight.position.set(-1.32,2.88,3.15);sunlight.target.position.set(.66,.62,-1.45);
+ sunlight.position.set(-4,5,4);sunlight.target.position.set(center.x,.1,-center.z);
  sunlight.castShadow=true;sunlight.shadow.mapSize.set(2048,2048);
- Object.assign(sunlight.shadow.camera,{left:-3.6,right:3.6,top:3.6,bottom:-3.6,near:.1,far:15});
+ Object.assign(sunlight.shadow.camera,{left:-5.5,right:5.5,top:5.5,bottom:-5.5,near:.1,far:22});
  sunlight.shadow.normalBias=.007;sunlight.shadow.bias=-.0002;sunlight.shadow.radius=2.7;
  scene.add(sunlight,sunlight.target);
- const roomFill=new T.PointLight('#fff0dd',5.4,7,2);roomFill.position.set(-.31,2.29,-3.54);scene.add(roomFill);
- const glowing=[];
- function localLamp(x,y,z,power,color){
-  const light=new T.PointLight(color,power,2.4,2);
-  light.position.copy(model.run.localToWorld(new T.Vector3(x,y,z)));
-  light.position.z*=-1;
-  scene.add(light);glowing.push([light,power]);
- }
- localLamp(-1.386,1.052,.203,4.0,'#ffd3a0');
- localLamp(1.386,1.052,.203,4.6,'#ffc079');
- localLamp(.171,.466,.194,1.65,'#ffc58e');
- localLamp(0,2.125,.74,8.0,'#ffb96e');
+ const fills=rooms.filter(room=>room.id!=='balcony').map(({label:[x,z]})=>{
+  const light=new T.PointLight('#fff0dd',5.4,4,2);
+  light.position.set(x,2.24,-z);scene.add(light);
+  return light;
+ });
+ const labels=rooms.map(({id,name,area,label:[x,z]})=>{
+  const item=document.createElement('span');
+  item.className=id==='niche'||id==='closet'?'plan-room plan-room-small':'plan-room';
+  item.textContent=area?name+' · '+area+' м²':name;
+  planLabels.append(item);
+  return {item,point:new T.Vector3(x,0,-z)};
+ });
  const camera=new T.PerspectiveCamera(42,1,.025,40);
  const walkCamera=new T.PerspectiveCamera(Number(fieldInput.value),1,.023,35);
  const walkPose=new T.Object3D();
@@ -129,24 +163,21 @@ try{
  orbit.minDistance=2.2;orbit.maxDistance=20;orbit.maxPolarAngle=Math.PI*.48;orbit.enablePan=false;
  let view='overview',evening=false,initialized=false,leavingFullscreen=false;
  function setVisibility(){
-  const v=visual,c=camera.position;
   const newState={
-   leftWall:view==='walk'||view==='overview'&&c.x>=-1.6,
-   rightWall:view==='walk'||view==='overview'&&c.x<=1.6,
-   entranceEnd:view==='walk'||view==='overview'&&-c.z<=length,
-   balconyWall:view==='walk'||view==='overview'&&-c.z>=0,
+   exterior:view!=='plan',
+   partitions:view!=='plan',
+   openings:view!=='plan',
+   balconyGroup:view!=='plan',
    roof:view==='walk',
-   plan:view==='plan',
-   luminaire:view!=='plan'
+   plan:view==='plan'
   };
-  if(Object.keys(newState).some(key=>v[key].visible!==newState[key])){
-   for(const key of Object.keys(newState))v[key].visible=newState[key];
+  if(Object.keys(newState).some(key=>visual[key].visible!==newState[key])){
+   for(const key of Object.keys(newState))visual[key].visible=newState[key];
    renderer.shadowMap.needsUpdate=true;
   }
  }
  function paint(){
   setVisibility();
-  contacts.visible=view!=='plan';
   if(view==='walk'){
    walkCamera.position.set(walkPose.position.x,walkPose.position.y,-walkPose.position.z);
    walkDirection.set(0,0,-1).applyQuaternion(walkPose.quaternion);walkDirection.z*=-1;
@@ -154,25 +185,38 @@ try{
    walkCamera.rotateZ(walkPose.rotation.z);
   }
   renderer.render(scene,view==='walk'?walkCamera:view==='plan'?ortho:camera);
+  if(view==='walk'){
+   const label=movement.prompt(aimedTarget());
+   if(actionText.textContent!==label)actionText.textContent=label;
+   actionButton.hidden=!label;
+  }
  }
  const movement=walkingControls({
-  canvas,camera:walkPose,paint,notch:model.notch,collision:model.collision,footstepSamples:recordings,
+  canvas,camera:walkPose,paint,footstepSamples:recordings,collision,
+  onDoorChange(door,angle){
+   doorVisuals.get(door).update(angle);
+   renderer.shadowMap.needsUpdate=true;
+  },
+  onCrouchChange(crouched){
+   crouchButton.setAttribute('aria-pressed',String(crouched));
+   crouchButton.querySelector('span').textContent=crouched?'Встать':'Присесть';
+  },
   onExit:()=>{
    setView('overview');
    leaveFullscreen();
   },
   onLockChange(locked){
    const wasLocked=viewport.classList.contains('is-locked');
-   hint.textContent=locked?'WASD · пробел — прыжок · Esc — выход':'Клик — обзор мышью · пробел — прыжок';
+   hint.textContent=locked?'WASD · пробел — прыжок · Esc — выход':'WASD · клик — захват мыши';
    viewport.classList.toggle('is-locked',locked);
    if(wasLocked&&!locked)leaveFullscreen();
   }
  });
  function fitOverview(){
   const aspect=viewport.clientWidth/viewport.clientHeight;
-  const factor=1.15*Math.max(1,1.16/aspect);
-  camera.position.set(-3.9*factor,4.65*factor,-2.36-4.92*factor);
-  orbit.target.set(0,.41,-2.38);
+  const factor=Math.max(1,1.16/aspect);
+  camera.position.set(center.x-4.2*factor,.48+10.7*factor,-center.z+5.9*factor);
+  orbit.target.set(center.x,.48,-center.z);
   orbit.update();
  }
  function fitWalk(){
@@ -188,8 +232,7 @@ try{
   hemisphere.intensity=evening?.49:firstPerson?1.21:1.14;
   scene.environmentIntensity=evening?.16:firstPerson?.46:.38;
   scene.background.set(firstPerson?(evening?'#3e4c62':'#c6def0'):(evening?'#555963':'#ded1bf'));
-  roomFill.intensity=evening?3.3:5.4;
-  glowing.forEach(([light,power])=>light.intensity=power*(evening?1.8:firstPerson?.56:1));
+  fills.forEach(light=>light.intensity=evening?4.7:5.4);
  }
  function resize(){
   const w=viewport.clientWidth,h=viewport.clientHeight,aspect=w/h;
@@ -199,12 +242,18 @@ try{
    cam.updateProjectionMatrix();
   }
   fitWalk();
-  const vertical=Math.max(3.43,1.93/aspect), horizontal=vertical*aspect;
+  const vertical=Math.max(3.55,3.93/aspect), horizontal=vertical*aspect;
   Object.assign(ortho,{left:-horizontal,right:horizontal,top:vertical,bottom:-vertical});
-  ortho.position.set(0,9,-2.39);
+  ortho.position.set(center.x,9,-center.z);
   ortho.up.set(0,0,-1);
-  ortho.lookAt(0,0,-2.39);
+  ortho.lookAt(center.x,0,-center.z);
   ortho.updateProjectionMatrix();
+  ortho.updateMatrixWorld();
+  for(const {item,point} of labels){
+   const projected=point.clone().project(ortho);
+   item.style.left=(projected.x+1)*50+'%';
+   item.style.top=(1-projected.y)*50+'%';
+  }
   if(!initialized){initialized=true;fitOverview();}
   paint();
  }
@@ -218,7 +267,8 @@ try{
   walkBar.hidden=view!=='walk';
   cameraSettings.hidden=view!=='walk';
   lightPreset();
-  hint.hidden=view!=='walk';
+  hud.hidden=view!=='walk';
+  if(view!=='walk')actionButton.hidden=true;
   planLabels.hidden=view!=='plan';
   status.hidden=true;
   for(const button of document.querySelectorAll('[data-view]'))button.setAttribute('aria-pressed',String(button.dataset.view===view));
@@ -243,6 +293,8 @@ try{
   canvas.focus({preventScroll:true});
   movement.jump();
  };
+ actionButton.onclick=()=>{movement.interact();canvas.focus({preventScroll:true})};
+ crouchButton.onclick=()=>{movement.toggleCrouch();canvas.focus({preventScroll:true})};
  eyeInput.oninput=()=>{
   movement.setEyeLevel(Number(eyeInput.value)/100);
   document.getElementById('eye-value').value=eyeInput.value+' см';
@@ -257,6 +309,17 @@ try{
   evening=!evening;
   lightPreset();
   mode.setAttribute('aria-pressed',String(evening));
+  renderer.shadowMap.needsUpdate=true;
+  paint();
+ };
+ const glazing=document.getElementById('glazing');
+ glazing.onclick=()=>{
+  const open=glazing.getAttribute('aria-pressed')!=='true';
+  glazing.setAttribute('aria-pressed',String(open));
+  for(const {panel,visual,x,travel} of sliders){
+   visual.position.x=open?travel:0;
+   panel.position.x=x+visual.position.x;
+  }
   renderer.shadowMap.needsUpdate=true;
   paint();
  };
@@ -306,7 +369,7 @@ try{
    outlines?.removeFromParent();
    const data=await new GLTFExporter().parseAsync(exportRoot,{binary:true,maxTextureSize:1536});
    const url=URL.createObjectURL(new Blob([data],{type:'model/gltf-binary'}));
-   const link=document.createElement('a');link.href=url;link.download='komnata-u-balkona.glb';link.click();
+   const link=document.createElement('a');link.href=url;link.download='kvartira-24.glb';link.click();
    setTimeout(()=>URL.revokeObjectURL(url),2000);
    message.textContent='Модель сохранена.';
   }catch(error){message.textContent='Экспорт не удался.';console.error(error)}
@@ -315,4 +378,6 @@ try{
  new ResizeObserver(resize).observe(viewport);
  renderer.shadowMap.needsUpdate=true;
  resize();setView('overview');
-}catch(error){status.hidden=false;status.textContent='Для просмотра комнаты нужен браузер с WebGL.';console.error(error)}
+}catch(error){status.hidden=false;status.textContent='Для просмотра квартиры нужен браузер с WebGL.';console.error(error)}
+}
+initialize();

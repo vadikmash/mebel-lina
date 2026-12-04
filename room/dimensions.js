@@ -2,17 +2,96 @@ export const width=3.20;
 export const length=5.58;
 export const height=2.50;
 export const balconyDepth=.80;
+export const balconyCeiling=2.36;
 export const balconyDoor={left:.30,right:1.04};
 export const balcony={left:-1.22,right:1.78};
-export const notch={right:-1.02,start:4.718};
 
-// Floor footprints use the same coordinates as the room plan.
-export const collision=[
- [1.019,1.60,.186,1.386],
- [1.019,1.60,2.134,3.334],
- [1.30,1.60,1.406,2.114],
- [.45,.99,.69,1.24],
- [.45,.99,2.28,2.83],
- [-1.60,-.81,4.665,4.712],
- [.978,1.031,-.64,.04]
+const left=-width/2,right=width/2;
+const kitchenLeft=left-.05-2.53,hallLeft=-5.48,hallReturn=4.49;
+const bathBottom=2.50,bathTop=4.37,kitchenDoorZ=3.04;
+const bathRight=-2.65;
+const bathCorner=[bathRight,3.54],bathShoulder=[-3.57,bathTop];
+const bathHinge=[-2.76,3.64],bathJamb=[-3.41,4.23];
+const livingEntry=3.72,nicheFront=4.68,nicheRight=-.92;
+const closetFront=4.99;
+export const center={x:(hallLeft+balcony.right)/2,z:(length-balconyDepth)/2};
+export const spawn={x:-4.90,z:5.09,yaw:-1.47,pitch:-.05};
+export const balconyWindow={left:-.87,right:balconyDoor.left,sill:.83,head:2.14};
+export const kitchenWindow={left:-3.86,right:-2.42,sill:.86,head:2.14};
+
+export const bed={x:-.83,z:1.32,width:1.38,depth:2.04};
+export const bookcase={x:bed.x,z:2.52,width:1.38,depth:.32};
+export const couch={x:1.16,z:4.08,width:.80,depth:1.42};
+export const deskCenters=[.786,2.734];
+export const rackCenter=1.76;
+
+// The footprints meet along partitions so floor, ceiling and walking share the same outline.
+export const rooms=[
+ {id:'living',name:'Жилая комната',area:'17,4',label:[.30,2.77],finish:'wood',
+  outline:[[left,0],[right,0],[right,closetFront],[nicheRight,closetFront],[nicheRight,nicheFront],[left,nicheFront]]},
+ {id:'kitchen',name:'Кухня',area:'6,6',label:[-2.94,1.31],finish:'wood',
+  outline:[[kitchenLeft,0],[left,0],[left,kitchenDoorZ],[bathRight,kitchenDoorZ],[bathRight,bathBottom],[kitchenLeft,bathBottom]]},
+ {id:'bath',name:'Санузел',area:'2,6',label:[-3.49,3.34],finish:'tile',
+  outline:[[kitchenLeft,bathBottom],[bathRight,bathBottom],bathCorner,bathShoulder,[kitchenLeft,bathTop]]},
+ {id:'hall',name:'Коридор',area:'5,8',label:[-3.43,4.94],finish:'wood',
+  outline:[[hallLeft,hallReturn],[kitchenLeft,hallReturn],[kitchenLeft,bathTop],bathShoulder,bathCorner,[bathRight,kitchenDoorZ],[left,kitchenDoorZ],[left,length],[hallLeft,length]]},
+ {id:'niche',name:'24–5',area:'0,5',label:[-1.26,5.17],finish:'wood',
+  outline:[[left,nicheFront],[nicheRight,nicheFront],[nicheRight,length],[left,length]]},
+ {id:'closet',name:'Встроенный шкаф',label:[.36,5.27],finish:'wood',
+  outline:[[nicheRight,closetFront],[right,closetFront],[right,length],[nicheRight,length]]},
+ {id:'balcony',name:'Балкон',area:'2,4',label:[-.38,-.50],finish:'wood',
+  outline:[[balcony.left,-balconyDepth],[balcony.right,-balconyDepth],[balcony.right,0],[balcony.left,0]]}
 ];
+
+export const walls=[];
+function wall(name,a,b,{thickness=.10,base=0,top=height,exterior=false}={}){
+ walls.push({name,a,b,thickness,base,top,exterior});
+}
+function exterior(name,a,b){wall(name,a,b,{thickness:.20,exterior:true})}
+function windowWall(name,x1,x2,opening,door){
+ const end=door?.right??opening.right;
+ exterior(name,[x1,-.07],[opening.left,-.07]);
+ exterior(name,[end,-.07],[x2,-.07]);
+ wall('Стена под окном',[opening.left,-.07],[opening.right,-.07],{thickness:.14,top:opening.sill,exterior:true});
+ wall('Перемычка',[opening.left,-.07],[end,-.07],{thickness:.14,base:opening.head,exterior:true});
+}
+exterior('Наружная правая стена',[right+.10,-.07],[right+.10,length+.10]);
+exterior('Задняя стена',[right+.20,length+.10],[-4.47,length+.10]);
+exterior('Стена у входа',[-5.34,length+.10],[hallLeft-.10,length+.10]);
+exterior('Стена прихожей',[hallLeft-.10,length+.20],[hallLeft-.10,hallReturn-.10]);
+exterior('Стена прихожей',[hallLeft-.20,hallReturn-.10],[kitchenLeft-.10,hallReturn-.10]);
+exterior('Наружная стена кухни и санузла',[kitchenLeft-.10,hallReturn],[kitchenLeft-.10,-.07]);
+windowWall('Фасад кухни',kitchenLeft-.20,left,kitchenWindow);
+windowWall('Фасад жилой комнаты',left,right+.20,balconyWindow,balconyDoor);
+
+wall('Перегородка кухни и жилой комнаты',[left,0],[left,livingEntry]);
+wall('Перегородка санузла',[kitchenLeft,bathBottom],[bathRight,bathBottom]);
+wall('Перегородка санузла',[bathRight,bathBottom],bathCorner);
+wall('Скошенная стена санузла',bathCorner,bathHinge);
+wall('Скошенная стена санузла',bathJamb,bathShoulder);
+wall('Перегородка коридора',[kitchenLeft,bathTop],bathShoulder);
+wall('Стена шкафа 24–5',[left,nicheFront],[nicheRight,nicheFront]);
+wall('Стена шкафа 24–5',[nicheRight,nicheFront],[nicheRight,length]);
+wall('Фасад встроенного шкафа',[nicheRight,closetFront],[right,closetFront],{thickness:.055});
+
+export const doors=[
+ {name:'Входная дверь',a:[-5.34,length+.10],b:[-4.47,length+.10],head:2.10,thickness:.20,exterior:true,angle:-Math.PI*.48,closed:true},
+ {name:'Дверь кухни',a:[left-.05,kitchenDoorZ],b:[-2.57,kitchenDoorZ],head:2.06,angle:Math.PI*.43},
+ {name:'Дверь санузла',a:bathHinge,b:bathJamb,head:2.04,angle:Math.PI*.49},
+ {name:'Дверца шкафа 24–5',a:[left,length],b:[left,nicheFront],head:2.07,angle:-Math.PI*.48,closed:true}
+];
+for(const {name,a,b,head,thickness,exterior} of doors)wall('Перемычка · '+name,a,b,{thickness,base:head,exterior});
+
+export const balconyDoorLeaf={
+ name:'Балконная дверь',a:[balconyDoor.right-.035,.022],b:[balconyDoor.right-.700,.022],
+ head:balconyWindow.head,angle:Math.PI/2,leafThickness:.046,jamb:0
+};
+export const walkDoors=[...doors,balconyDoorLeaf];
+
+export function doorLeaf({a,b,angle=0,jamb=.033}){
+ const bearing=Math.atan2(b[1]-a[1],b[0]-a[0]);
+ const direction=bearing+angle;
+ const start=[a[0]+Math.cos(bearing)*jamb,a[1]+Math.sin(bearing)*jamb];
+ const span=Math.hypot(b[0]-a[0],b[1]-a[1])-2*jamb;
+ return [start,[start[0]+Math.cos(direction)*span,start[1]+Math.sin(direction)*span]];
+}
