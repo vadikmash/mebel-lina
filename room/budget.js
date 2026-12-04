@@ -1,4 +1,5 @@
 import {beds} from './dimensions.js';
+import {desks} from './desks.js';
 import {televisions,mounts,incompatibility,supportsTV,motionLimits,televisionPlacement} from './television.js';
 import folkgreen from './folk-green.jpg';
 import naomi from './naomi.jpg';
@@ -46,9 +47,6 @@ export const rugs=[
 ];
 
 const furniture=[
- {id:'desk',kind:'Стол',name:'СТИЛЬ Ивис СП-001',quantity:2,price:24600,
-  url:'https://www.21vek.by/office_desks/001_styl_10566912.html',
-  priceSource:'https://mebio.by/katalog/detskaya/pismennyie-stolyi/stol-pismennyij-ivis-sp-001-dub-kraft-zolotoj-belyij-gladkij-mk-stil.html'},
  {id:'rack',kind:'Стеллаж',name:'Кортекс-мебель Дельта-10',quantity:1,price:16000,
   url:'https://www.21vek.by/storage_systems/1071x175_korteks_mebel.html'}
 ];
@@ -66,6 +64,8 @@ const currency=new Intl.NumberFormat('ru-BY',{style:'currency',currency:'BYN',cu
 const money=cents=>currency.format(cents/100);
 const rugSize=rug=>rug.width+' × '+rug.length+' см';
 const bedSize=bed=>Math.round(bed.mattressWidth*100)+' × '+Math.round(bed.mattressDepth*100)+' см';
+const deskSize=desk=>[desk.width,desk.depth,desk.height].map(m=>(m*100).toLocaleString('ru-BY',{maximumFractionDigits:1})).join(' × ')+' см';
+const deskQuantity=2;
 const kassiopeyaUrl='https://bestmebelshop.by/catalog/krovati/krovat-s-3-yashchikami-kassiopeya-19-bms/';
 
 function link(text,url){
@@ -77,6 +77,8 @@ function link(text,url){
 
 export function setupBudget(){
  const list=document.getElementById('budget-items');
+ const deskRow=document.getElementById('budget-desk');
+ const deskSelect=document.getElementById('desk-choice');
  const rugRow=document.getElementById('budget-rug');
  const shelfRow=document.getElementById('budget-shelf');
  const rugSelect=document.getElementById('rug-choice');
@@ -104,19 +106,19 @@ export function setupBudget(){
   row.append(kind,link(item.name,item.url));
   const price=document.createElement('small');
   price.textContent=item.quantity+' × '+money(item.price)+' = '+money(item.quantity*item.price);
-  if(item.priceSource)price.append(' · ',link('цена Mebio',item.priceSource));
   row.append(price);
-  list.insertBefore(row,item.id==='desk'?shelfRow:rugRow);
+  list.insertBefore(row,rugRow);
  }
  for(const [select,options] of [[rugSelect,rugs],[shelfSelect,shelves]]){
   for(const item of options)select.add(new Option(item.name+' · '+money(item.price),item.url));
  }
  for(const [id,bed] of Object.entries(beds))bedSelect.add(new Option(bed.name+' · '+bedSize(bed),id));
+ for(const [id,desk] of Object.entries(desks))deskSelect.add(new Option(desk.name+' · '+money(desk.price),id));
  for(const tv of televisions)tvSelect.add(new Option(tv.diagonal+'″ '+tv.name+' · '+money(tv.price),tv.id));
  const mountSelect=document.getElementById('mount-choice');
  for(const m of mounts)mountSelect.add(new Option(m.name+' · '+money(m.price),m.id));
  const selectedMount=()=>mounts[mountSelect.selectedIndex];
- const selects=[rugSelect,shelfSelect,bedSelect,tvSelect,mountSelect];
+ const selects=[deskSelect,rugSelect,shelfSelect,bedSelect,tvSelect,mountSelect];
  for(const select of selects){
   const value=saved?.choices?.[select.id];
   if([...select.options].some(option=>option.value===value))select.value=value;
@@ -177,6 +179,7 @@ export function setupBudget(){
  }
  function updateTotal(){
   const priceRows=[...furniture.map(({id,quantity,price})=>[id,quantity*price]),
+   ['desk',deskQuantity*desks[deskSelect.value].price],
    ['rug',rugs[rugSelect.selectedIndex].price],['shelf',4*shelves[shelfSelect.selectedIndex].price],
    ['tv',televisions[tvSelect.selectedIndex].price],['mount',selectedMount().price]];
   const cents=priceRows.reduce((sum,[kind,price])=>sum+(checks[kind].checked?price:0),0);
@@ -186,6 +189,7 @@ export function setupBudget(){
  }
  function update(){
   const index=rugSelect.selectedIndex,rug=rugs[index],shelf=shelves[shelfSelect.selectedIndex];
+  const deskId=deskSelect.value,desk=desks[deskId];
   const tv=televisions[tvSelect.selectedIndex];
   for(const [i,option] of [...mountSelect.options].entries()){
    const m=mounts[i],reason=incompatibility(m,tv);
@@ -201,11 +205,14 @@ export function setupBudget(){
   if(mount.reachNote)mountRow.querySelector('small').append(' '+mount.reachNote);
   const placement=televisionPlacement(tv,shelf.width,shelf.depth);
   const turned=tvTurn.getAttribute('aria-pressed')==='true';
-  for(const [row,item] of [[rugRow,rug],[shelfRow,shelf],[tvRow,tv]]){
+  for(const [row,item] of [[deskRow,desk],[rugRow,rug],[shelfRow,shelf],[tvRow,tv]]){
    const anchor=row.querySelector('a');
    anchor.textContent=item.name;
    anchor.href=item.url;
   }
+  const deskDetails=deskRow.querySelector('small');
+  deskDetails.textContent=[desk.finish,deskSize(desk),deskQuantity+' × '+money(desk.price)+' = '+money(deskQuantity*desk.price)].filter(Boolean).join(' · ');
+  if(desk.priceSource)deskDetails.append(' · ',link('цена Mebio',desk.priceSource));
   rugRow.querySelector('small').textContent=[rugSize(rug),rug.description].filter(Boolean).join(' · ');
   shelfRow.querySelector('small').textContent=[shelf.width,shelf.depth,shelf.height].join(' × ')+' см · 4 × '+money(shelf.price)+' = '+money(4*shelf.price)+(shelf.note?' · '+shelf.note:'');
   const bedId=bedSelect.value,bed=beds[bedId];
@@ -229,11 +236,11 @@ export function setupBudget(){
    'К кровати — поворот '+angle+'°, наклон вниз '+tilt+'°, вылет '+Math.round(reach*100)+' см.';
   tvTurn.disabled=!onSelect;
   updateTotal();
-  onSelect?.({rug,rugIndex:index,shelf,bedId,tv,mount,placement,turned});
+  onSelect?.({rug,rugIndex:index,shelf,deskId,bedId,tv,mount,placement,turned});
   highlight();
  }
  update();
- const selectors={rug:rugSelect,shelf:shelfSelect,bed:bedSelect,tv:tvSelect,mount:mountSelect};
+ const selectors={desk:deskSelect,rug:rugSelect,shelf:shelfSelect,bed:bedSelect,tv:tvSelect,mount:mountSelect};
  const picker={
   describe(kind){
    const select=selectors[kind];
@@ -246,11 +253,15 @@ export function setupBudget(){
     return {kind:'Настенная полка',name:shelf.name,details:[shelf.width,shelf.depth,shelf.height].join(' × ')+' см · '+money(shelf.price),note:'Выбор применяется ко всем четырём полкам.'};
    }
    if(kind==='bed')return {kind:'Кровать',name:beds[select.value].name,details:bedRow.querySelector('small').textContent};
+   if(kind==='desk'){
+    const desk=desks[select.value];
+    return {kind:'Стол',name:desk.name,details:[desk.finish,deskSize(desk),money(desk.price)].filter(Boolean).join(' · '),
+     note:'Выбор применяется к обоим столам.'};
+   }
    if(kind==='tv')return {kind:'Телевизор',name:televisions[select.selectedIndex].name,details:tvRow.querySelector('small').textContent};
    if(kind==='mount')return {kind:'Кронштейн',name:selectedMount().name,details:mountRow.querySelector('small').textContent};
    const item=furniture.find(item=>item.id===kind);
-   const size=kind==='desk'?'120 × 55 × 78':'70,8 × 28 × 174,6';
-   return {kind:item.kind,name:item.name,details:size+' см · '+money(item.price)};
+   return {kind:item.kind,name:item.name,details:'70,8 × 28 × 174,6 см · '+money(item.price)};
   },
   selector:kind=>selectors[kind],
   preview(kind,value){
@@ -259,10 +270,11 @@ export function setupBudget(){
    const rugIndex=kind==='rug'?index:rugSelect.selectedIndex;
    const shelf=shelves[kind==='shelf'?index:shelfSelect.selectedIndex];
    const tv=televisions[kind==='tv'?index:tvSelect.selectedIndex];
+   const deskId=kind==='desk'?value:deskSelect.value;
    const bedId=kind==='bed'?value:bedSelect.value;
    const candidate=kind==='mount'?mounts[index]:selectedMount();
    const mount=supportsTV(candidate,tv)?candidate:mounts.find(m=>supportsTV(m,tv));
-   onSelect({mount,rug:rugs[rugIndex],rugIndex,shelf,bedId,tv,preview:true,
+   onSelect({mount,rug:rugs[rugIndex],rugIndex,shelf,deskId,bedId,tv,preview:true,
     placement:televisionPlacement(tv,shelf.width,shelf.depth),turned:tvTurn.getAttribute('aria-pressed')==='true'});
   },
   choose(kind,value){
