@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
-import {beds,chairWallOffset,bookcase,couch,sofaTravel,vacuum,deskCenters,deskTop,chairSeat,rack as rackBody,livingRug} from './dimensions.js';
+import {beds,chairWallOffset,bookcase,couch,sofaTravel,vacuum,deskCenters,chairSeat,rack as rackBody,livingRug} from './dimensions.js';
+import {desks,deskCenterX} from './desks.js';
 import {tvMount,motionLimits,tvWallX,tvPreviewHeight} from './television.js';
 const mat=(name,color,roughness=.74,metalness=0)=>new T.MeshStandardMaterial({name,color,roughness,metalness});
 const white=mat('Белый гладкий','#f7f4ed'), metal=mat('Чёрный металл','#272321',.43,.5);
@@ -31,6 +32,11 @@ function wood(name,base,vertical=false) {
 }
 const sonoma=wood('Дуб сонома, горизонталь','#c6af8e'), sonomaV=wood('Дуб сонома, вертикаль','#c6af8e',true);
 const kraft=wood('Дуб крафт золотой, горизонталь','#ab7449'), kraftV=wood('Дуб крафт золотой, вертикаль','#ac7549',true);
+const ash=sonoma.clone(), teal=mat('Тёмно-бирюзовый','#354f51');
+ash.name='Ясень';
+ash.color.set('#f5eddf');
+const satinNickel=mat('Сатинированный никель','#a29b90',.36,.62);
+const pearl=mat('Персидский жемчуг','#c0b9ab'), amarok=mat('Амарок','#66503b');
 const floorMats=['#a27656','#a98363','#b08b6e','#ab8060','#9e7558'].map(c=>wood('Дубовый паркет',c));
 const plaster=mat('Тёплая известковая штукатурка','#ddcdb8',.94);
 plaster.map=texture(256,256,(c,w,h)=>{
@@ -54,11 +60,22 @@ function lathe(g,n,x,y,z,p,m){return mesh(g,n,new T.LatheGeometry(p.map(v=>new T
 function sphere(g,n,x,y,z,w,h,d,m){const o=mesh(g,n,new T.SphereGeometry(1,20,12),m,x,y,z);o.scale.set(w,h,d);return o}
 function rod(g,n,a,b,r,m){const start=new T.Vector3(...a),end=new T.Vector3(...b),dir=end.clone().sub(start); const o=mesh(g,n,new T.CylinderGeometry(r,r,dir.length(),8),m,...start.clone().lerp(end,.5).toArray());o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),dir.normalize());return o}
 function curve(g,n,pts,r,m){return mesh(g,n,new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p))),Math.max(14,pts.length*3),r,5),m)}
-function desk(root,side){
- const g=group(root,'СТИЛЬ Ивис СП-001 · '+(side<0?'левый':'правый'),deskCenters[side<0?0:1]-rackBody.z,0,.303);
- g.userData.furnitureId='desk-'+(side<0?0:1);
+function alliancePull(g,x,y,z){
+ const tip=.049;
+ for(const side of [-1,1]){
+  const end=x+side*tip;
+  sphere(g,'Крепление ручки',end,y,z,.008,.005,.004,satinNickel);
+  rod(g,'Стойка ручки',[end,y,z],[end,y,z+.008],.004,satinNickel);
+ }
+ curve(g,'Изогнутая ручка-скоба',[
+  [x-tip,y,z+.007],[x-.033,y-.008,z+.018],[x,y-.015,z+.024],
+  [x+.033,y-.008,z+.018],[x+tip,y,z+.007]
+ ],.0038,satinNickel);
+}
+function originalDesk(g,side){
+ const {width,depth,height}=desks.original;
  const p=side*.365, panel=.016;
- box(g,'Белая столешница',0,deskTop-panel/2,0,1.20,panel,.55,white,.0017);
+ box(g,'Белая столешница',0,height-panel/2,0,width,panel,depth,white,.0017);
  box(g,'Белая торцевая опора',-side*.573,.385,0,panel,.758,.522,white,.0015);
  box(g,'Царга',-side*.216,.685,-.250,.718,.153,panel,white,.0014);
  for(const x of [p-.217,p+.217]) box(g,'Боковина тумбы',x,.387,-.014,panel,.754,.466,kraftV,.0013);
@@ -70,9 +87,90 @@ function desk(root,side){
  for(let i=0;i<21;i++) box(g,'Фрезеровка',p-.195+i*.0195,.223,.230,.0024,.221,.0013,metal);
  for(const h of [.549,.339]) box(g,'Чёрная ручка',p,h,.231,.154,.010,.025,metal,.0025);
  for(const x of [p-.216,p+.216,-side*.573]) for(const z of [-.222,.205]) box(g,'Подпятник',x,.005,z,.012,.01,.024,metal,.001);
- for(const part of g.children)part.userData.budgetKind='desk';
- return g;
 }
+function alternativeDesk(g,{width,depth,height},side,id){
+ const alliance=id==='alliance',saga=id==='saga',ps02=id==='ps02';
+ const body=saga?teal:id==='soma123'?sonomaV:white;
+ const thickness=saga?.018:.016, board=.016, underside=height-thickness;
+ const pedestal=saga?.40:.36, end=width/2-.022, divider=end-pedestal;
+ const center=side*(end+divider)/2;
+ const front=depth/2-.026, back=-depth/2+.022, span=front-back;
+ const plinth=saga?.103:.052, drawerTop=saga?underside-.054:underside-(ps02?.162:.134);
+ box(g,'Столешница',0,height-thickness/2,0,width,thickness,depth,saga?ash:ps02?white:sonoma,.002);
+ for(const x of [-side*end,side*end,side*divider]){
+  const bottom=saga?.102:.008;
+  box(g,'Вертикальная опора',x,(underside+bottom)/2,0,board,underside-bottom,span,body,.001);
+  if(saga)for(const z of [back+.016,front-.016])box(g,'Ножка',x,underside/2,z,.031,underside,.034,body,.002);
+ }
+ box(g,'Царга',-side*pedestal/2,underside-.129,back,2*end-pedestal,.258,board,body);
+ box(g,'Задняя стенка тумбы',center,(underside+plinth)/2,back,pedestal,underside-plinth,.01,body);
+ box(g,'Дно тумбы',center,plinth,0,pedestal,board,span,body);
+ if(!saga){
+  box(g,'Полка над ящиками',center,drawerTop+board/2,0,pedestal,board,span,body);
+  box(g,'Цоколь',center,plinth/2,front-.018,pedestal,plinth,board,body);
+ }
+ if(ps02)box(g,'Полка под столешницей',-side*pedestal/2,underside-.105,0,2*end-pedestal,board,span-.04,body);
+ let bottom=plinth+.014;
+ for(const share of saga?[.46,.27,.27]:[1/3,1/3,1/3]){
+  const drawerHeight=(drawerTop-plinth-.014)*share;
+  const y=bottom+drawerHeight/2;
+  box(g,'Фасад ящика',center,y,front,pedestal-.027,drawerHeight-.006,board,alliance?sonomaV:body,.001);
+  if(saga)sphere(g,'Ручка-кнопка',center,y,front+.016,.010,.010,.008,metal);
+  else if(alliance)alliancePull(g,center,y,front+board/2);
+  else box(g,'Ручка ящика',center,y,front+.016,.094,.011,.021,ps02?white:metal,.004);
+  bottom+=drawerHeight;
+ }
+}
+function panelDesk(g,desk,topMaterial,body,thickness=.016){
+ const {width,depth,height}=desk;
+ const top=height-thickness, edge=width/2-.021, panelDepth=depth-.043;
+ box(g,'Столешница',0,height-thickness/2,0,width,thickness,depth,topMaterial,.002);
+ for(const x of [-edge,edge])box(g,'Боковая опора',x,top/2,0,.016,top,panelDepth,body,.001);
+ box(g,'Царга',0,top-.12,-panelDepth/2+.011,2*edge,.24,.016,body,.001);
+}
+function astiDesk(g,desk,side){
+ const edge=desk.width/2-.021, front=desk.depth/2-.028, top=desk.height-.016;
+ const drawerWidth=.32, shelfWidth=.19, drawerX=side*(edge-drawerWidth/2);
+ const shelfX=-side*(edge-shelfWidth/2), back=-desk.depth/2+.028;
+ box(g,'Столешница',0,desk.height-.008,0,desk.width,.016,desk.depth,white,.002);
+ for(const x of [side*edge,side*(edge-drawerWidth),-side*(edge-shelfWidth)])
+  box(g,'Боковая панель',x,top/2,0,.016,top,desk.depth-.047,white,.001);
+ box(g,'Царга',side*(shelfWidth-drawerWidth)/2,top-.12,back,2*edge-drawerWidth-shelfWidth,.24,.016,white,.001);
+ box(g,'Задняя стенка полок',shelfX,top/2,back,shelfWidth,top,.016,white,.001);
+ for(const y of [.022,.255,.492])box(g,'Полка',shelfX,y,0,shelfWidth,.018,desk.depth-.055,white,.001);
+ for(let i=0;i<4;i++)box(g,'Фасад ящика',drawerX,.123+i*.175,front,drawerWidth-.022,.166,.016,white,.002);
+}
+function compactDesk(g,desk){
+ panelDesk(g,desk,sonoma,white,.022);
+ const top=desk.height-.022, edge=desk.width/2-.021, opening=.24;
+ const divider=-edge+opening;
+ box(g,'Перегородка отсека системного блока',divider,top/2,0,.016,top,desk.depth-.043,white,.001);
+ for(const y of [.031,.489])box(g,'Полка отсека системного блока',-edge+opening/2,y,-.021,opening,.018,desk.depth-.081,sonoma,.008);
+ box(g,'Полка для клавиатуры',opening/2,top-.088,.012,2*edge-opening-.035,.018,desk.depth-.077,sonoma,.004);
+}
+function vinatiDesk(g,desk){
+ panelDesk(g,desk,amarok,pearl,.024);
+ const edge=desk.width/2-.021, top=desk.height-.024, front=desk.depth/2-.024;
+ const cabinet=.36, x=edge-cabinet/2, faceWidth=cabinet-.026;
+ box(g,'Перегородка тумбы',edge-cabinet,top/2,0,.016,top,desk.depth-.043,pearl,.001);
+ box(g,'Цоколь',x,.029,front-.023,cabinet,.058,.018,pearl);
+ for(const [name,y,h] of [['Дверца',.321,.524],['Фасад ящика',.666,.157]]){
+  box(g,name,x,y,front,faceWidth,h,.016,pearl,.001);
+  for(let offset=-faceWidth/2+.007;offset<faceWidth/2-.005;offset+=.010)
+   box(g,'Вертикальное рифление',x+offset,y,front+.008,.005,h-.004,.003,pearl,.001);
+  box(g,'Ручка',x,y+h/2-.046,front+.020,.115,.011,.021,metal,.003);
+ }
+}
+const deskBuilders={
+ alliance:alternativeDesk,
+ ps02:alternativeDesk,
+ saga:alternativeDesk,
+ soma123:alternativeDesk,
+ soma12:(g,desk)=>panelDesk(g,desk,kraft,white),
+ compact:compactDesk,
+ asti3:astiDesk,
+ vinati:vinatiDesk
+};
 function rack(root){
  const {x,width,depth,top}=rackBody;
  const g=group(root,'Кортекс-мебель Дельта-10',0,0,root.position.x-x);
@@ -201,10 +299,15 @@ function makeRug(root,map){
 export function makeFurniture(root){
  const run=group(root,'Рабочая зона у правой стены',1.60,0,rackBody.z);
  run.rotation.y=-Math.PI/2;
+ const slot=group(run,'Письменные столы');
+ const models=Object.fromEntries(Object.entries(desks).map(([id,desk])=>[id,group(slot,desk.name)]));
  for(const side of [-1,1]){
-  const d=desk(run,side);
+  const index=side<0?0:1,xx=deskCenters[index]-rackBody.z;
+  const d=group(models.original,desks.original.name,xx,0,run.position.x-deskCenterX(desks.original));
+  d.userData.furnitureId='desk-'+index;
+  originalDesk(d,side);
+  for(const part of d.children)part.userData.budgetKind='desk';
   stack(d,side*.365,.579,.014,3);
-  const xx=d.position.x;
   shelf(run,xx,1.43);
   const upperShelf=shelf(run,xx,1.88);
   upright(run,xx-.43,1.43,.107,7,side<0?2:0);
@@ -216,10 +319,21 @@ export function makeFurniture(root){
   vase(run,xx-side*.4,1.88,.109,.86);
   artwork(run,xx+side*.152,1.111,.016,side>0?.258:.218,.303,side>0);
   artwork(run,xx-side*.043,1.132,.014,.108,.142,side<0);
-  lamp(run,xx+side*.412,.78,.203,side<0?metal:brass);
-  laptop(run,xx-side*.216,.78,.399);
-  vase(run,xx-side*.409,.78,.153,.87);
-  plant(run,xx+side*.412,.78,.445,.40);
+  const props=group(d,'Предметы на столе',0,desks.original.height);
+  lamp(props,side*.412,0,-.100,side<0?metal:brass);
+  laptop(props,-side*.216,0,.096);
+  vase(props,-side*.409,0,-.150,.87);
+  plant(props,side*.412,0,.142,.40);
+  for(const [id,buildDesk] of Object.entries(deskBuilders)){
+   const desk=desks[id];
+   const variant=group(models[id],desk.name,xx,0,run.position.x-deskCenterX(desk));
+   variant.userData.furnitureId=d.userData.furnitureId;
+   buildDesk(variant,desk,side,id);
+   for(const part of variant.children)part.userData.budgetKind='desk';
+   const accessories=props.clone();
+   accessories.position.y=desk.height;
+   variant.add(accessories);
+  }
   chair(run,xx-side*.184,chairWallOffset,mat('Обивка кресла',side<0?'#687052':'#d9c2a8',.95),side>0);
  }
  const r=rack(run);
@@ -235,6 +349,7 @@ export function makeFurniture(root){
  }
  plant(r,.147,rackBody.top,-.044,.55);
  vase(r,-.145,rackBody.top,.026,1.04);
+ return {slot,models};
 }
 
 function bedsideBookcase(root,spinesMap){
@@ -644,7 +759,7 @@ function livingRoomCurtains(root){
 }
 
 export function furnishLivingRoom(root,ceiling,tapestryMap,spinesMap,rugMap){
- makeFurniture(root);
+ const deskModels=makeFurniture(root);
  const rug=makeRug(root,rugMap);
  const sleeper=sleeperChair(root);
 
@@ -667,7 +782,7 @@ export function furnishLivingRoom(root,ceiling,tapestryMap,spinesMap,rugMap){
  hanging.rotation.y=Math.PI/2;
 
  ceilingLamp(ceiling);
- return {rug,sleeper,curtains};
+ return {rug,sleeper,curtains,deskModels};
 }
 
 export {kraft,curve,sphere,box,group,mat,mesh,floorMats,plaster,white,linen,rod,texture,walkFixture};
