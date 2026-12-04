@@ -20,8 +20,10 @@ export const balconyWindow={left:-.87,right:balconyDoor.left,sill:.83,head:2.14}
 export const kitchenWindow={left:-3.86,right:-2.42,sill:.86,head:2.14};
 
 export const bed={x:-.83,z:1.32,width:1.38,depth:2.04};
-export const bookcase={x:bed.x,z:2.52,width:1.38,depth:.32};
-export const couch={x:1.16,z:4.08,width:.80,depth:1.42};
+export const bookcase={x:-1.04,z:2.52,width:.99,depth:.32};
+// Footprints use room axes. The sofa faces across the room, so its arm-to-arm width runs along Z.
+export const couch={x:1.16,z:3.97,width:.80,depth:1.17};
+export const vacuum={x:1.35,z:4.72,width:.32,depth:.245};
 export const deskCenters=[.786,2.734];
 export const rackCenter=1.76;
 
