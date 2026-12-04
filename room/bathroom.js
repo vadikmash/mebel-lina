@@ -187,6 +187,6 @@ export function windowBlinds(root){
   slats.forEach(g=>g.dispose());
   for(const x of [-w*.34,w*.34])rod(moving,'Тесьма',[x,0,0],[x,-h,0],.0025,fabric);
   box(moving,'Нижняя планка',0,-h,0,w,.015,.025,whitePanel);
-  return {object:blind,toolbar:true,off:'Опустить жалюзи '+room,on:'Поднять жалюзи '+room,apply(down){moving.scale.y=down?1:.13}};
+  return {object:blind,off:'Опустить жалюзи '+room,on:'Поднять жалюзи '+room,apply(down){moving.scale.y=down?1:.13}};
  });
 }

@@ -6,11 +6,20 @@ export const leftEnd=-7.125,rightEnd=-4.215,axis=(leftEnd+rightEnd)/2;
 export const levels=[-storey,0,storey,2*storey];
 export const entryDoor={id:'street',name:'Дверь подъезда',a:[axis-.60,farWall],b:[axis+.60,farWall],
  head:2.08,angle:Math.PI*.49,closed:true,leafThickness:.065};
-export const sectionWidth=19.85,houseLeft=-10-sectionWidth,houseRight=9.85+sectionWidth;
-export const sideWalk=houseRight+1.5,rearWalk=13;
-export const yardTrees=[[-27,20,5.4],[-14,17,4.8],[5.3,17.2,5.7],[24.8,20.5,5.4],[-22,31,5.8],[29,34,6.1]];
-export const yardCars=[[-23,22],[-10,22],[10,22],[23,22]];
-export const sections=[-1,0,1].map((index)=>{
+export const sectionWidth=19.85,houseLeft=-10-sectionWidth,houseRight=9.85+2*sectionWidth;
+export const leftWalk=houseLeft-1.5,rightWalk=houseRight+1.5,rearWalk=16.5;
+export const laneZ=19.65,laneWidth=4.8,exitX=rightWalk+4.4,turnRadius=5;
+export const bayWidth=2.55,bayDepth=5.1;
+export const parkingPockets=[{left:-10,spaces:4},{left:4,spaces:3}];
+const parkedZ=laneZ+laneWidth/2+bayDepth/2;
+export const yardTrees=[[-27,14.4,5.4],[-14,14.8,4.8],[5.3,14.2,5.7],[24.8,14.5,5.4],[44,14.2,4.8],[-22,31,5.8],[29,34,6.1]];
+// Cars in the lane park parallel to the kerb. Pocket spaces face the lane.
+export const yardCars=[
+ ...[-23,22,42].map(x=>({x,z:laneZ-.98,parallel:true})),
+ ...parkingPockets.flatMap(({left,spaces})=>Array.from({length:spaces-1},(_,i)=>
+  ({x:left+(i+.5)*bayWidth,z:parkedZ,parallel:false})))
+];
+export const sections=[-1,0,1,2].map((index)=>{
  const offset=index*sectionWidth;
  const door=index===0?entryDoor:{...entryDoor,id:'street-'+(index+2),
   a:[entryDoor.a[0]+offset,farWall],b:[entryDoor.b[0]+offset,farWall]};
@@ -23,9 +32,9 @@ const indoors={id:'stairs',finish:'tile'},outdoors={id:'outside',finish:'tile'};
 export function sharedFloor(x,z){
  const local=localX(x);
  if(x>=houseLeft&&x<=houseRight&&local>=leftEnd&&local<=rightEnd&&z>=nearWall-.00001&&z<=farWall)return indoors;
- if((z>=farWall&&z<=39&&Math.abs(x)<=sideWalk+1)||
-    (Math.abs(Math.abs(x)-sideWalk)<=1.03&&z>=-5.55&&z<=rearWalk+1)||
-    (z>=-6.33&&z<=-4.77&&Math.abs(x)<=sideWalk+1))return outdoors;
+ // The entire lawn is walkable, including the green island between the pockets.
+ if(x>=leftWalk-2&&x<=exitX+laneWidth/2+1&&(z>=-7.65||(Math.abs(x-exitX)<=laneWidth/2&&z>=-12.5))&&z<=45&&
+    (z>=farWall||x<houseLeft-.18||x>houseRight+.18||z<-1.2))return outdoors;
 }
 // Select the connected surface using the previous height: several landings share X/Z.
 export function floorElevation(x,z,previous=0){
@@ -48,9 +57,9 @@ export function fitsStairwell(x,z,previous,radius){
  const inside=sharedFloor(x,z)===indoors;
  const local=localX(x);
  if(!inside){
-  if(z>20&&yardCars.some(([cx,cz])=>Math.abs(x-cx)<2.08+radius&&Math.abs(z-cz)<.98+radius))return false;
+  if(z>laneZ-2.2&&yardCars.some(car=>Math.abs(x-car.x)<(car.parallel?2.08:.98)+radius&&Math.abs(z-car.z)<(car.parallel?.98:2.08)+radius))return false;
   if(x>houseRight&&x<houseRight+.91+radius&&Math.abs(z-5.45)<1.18+radius)return false;
-  if(z>15&&yardTrees.some(([tx,tz])=>Math.hypot(x-tx,z-tz)<.14+radius))return false;
+  if(yardTrees.some(([tx,tz])=>Math.hypot(x-tx,z-tz)<.14+radius))return false;
   if(z>=farWall&&z<farWall+.51+radius&&x>houseLeft-radius&&x<houseRight+radius)
    return local>entryDoor.a[0]+radius&&local<entryDoor.b[0]-radius;
   return true;

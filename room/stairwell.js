@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {box,group,mat,mesh,rod,texture} from './furniture.js';
-import {entryDoor,axis,farWall,ground,landingEnd,leftEnd,levels,nearWall,rightEnd,risers,storey,tread,turnStart} from './stair-layout.js';
+import {entryDoor,sections,axis,farWall,ground,landingEnd,leftEnd,levels,nearWall,rightEnd,risers,storey,tread,turnStart} from './stair-layout.js';
 import {doorLeaf} from './dimensions.js';
 
 export function makeStairwell(batch,section){
@@ -37,7 +37,6 @@ export function makeStairwell(batch,section){
  const frameWood=mat('Окрашенная столярка','#dbdacc');
  const baseboard=mat('Плинтус','#505956');
  const rail=mat('Сталь ограждения','#416573');
- const asphalt=mat('Асфальт','#888989');
  const upperFinish=mat('Светлая фасадная штукатурка','#e5e2d9');
  const lowerFinish=mat('Персиковая фасадная штукатурка','#dab99b');
  const baseFinish=mat('Штукатурка цоколя','#a3948d');
@@ -220,7 +219,7 @@ export function makeStairwell(batch,section){
   }
  }
  masonry((frontA+frontB)/2,(ground+levels[0])/2,.12,frontB-frontA,levels[0]-ground,.24);
- if(section.index!==0){
+ if(section===sections[0]||section===sections.at(-1)){
   const side=Math.sign(section.index),end=side<0?frontA:frontB;
   masonry(end,(ground+top)/2,farWall/2,.32,top-ground,farWall);
   for(const y of levels)for(const z of [1.50,4.12,6.74,9.36]){
@@ -232,7 +231,7 @@ export function makeStairwell(batch,section){
   }
  }
  // The end entrance faces the footpath beneath a projecting concrete canopy.
- if(section.index===1){
+ if(section===sections.at(-1)){
   const end=frontB,z=5.45;
   block('Дверь торцевого входа',end+.185,ground+1.32,z,.055,2.14,1.06,iron);
   block('Ручка',end+.243,ground+1.26,z-.35,.072,.16,.03,steel);
@@ -254,7 +253,6 @@ export function makeStairwell(batch,section){
  block('Карниз',-.075,top+.11,farWall+.24,19.85,.17,.76,concrete);
  for(const x of [-7.8,5.8])masonry(x,top+.98,farWall*.56,.78,1.57,.53);
  block('Козырёк',doorX,lintel+.18,farWall+.95,2.06,.14,1.78,concrete);
- block('Тротуар у подъезда',-.075,ground-.084,(farWall+14)/2,19.85,.16,14-farWall,asphalt);
  sign(shell,'ПОДЪЕЗД '+(section.index+2),doorX+.99,ground+1.77,farWall+.516,.47,.13);
  sign(shell,'КВ. '+first+'–'+(first+15),doorX,lintel+.10,farWall+.515,.48,.12);
  for(let i=0;i<16;i++){

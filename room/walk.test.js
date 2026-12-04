@@ -113,7 +113,7 @@ test('walking resumes after changing views and reloading, with an explicit reset
  assert.deepEqual(pose(blocked.camera),entrance);
 
  // Exercise the real key handlers with an unobstructed stretch of pavement.
- storage.set(key,JSON.stringify({x:8,z:25,elevation:-4.05,yaw:Math.PI/2,pitch:0}));
+ storage.set(key,JSON.stringify({x:8,z:35,elevation:-4.05,yaw:Math.PI/2,pitch:0}));
  const runner=createWalk();
  runner.walk.start();
  const press=(type,code)=>doc.dispatchEvent(Object.assign(new Event(type),{code}));

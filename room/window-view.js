@@ -1,4 +1,4 @@
-import {ground,streetLift,yardTrees} from './stair-layout.js';
+import {ground,streetLift,yardTrees,sections,axis,farWall} from './stair-layout.js';
 import * as T from 'three';
 import {texture} from './furniture.js';
 import {courtyardResidents} from './courtyard.js';
@@ -108,6 +108,31 @@ export function windowView(batch){
   }
  }
 
+ // Cluster low flowering plants and shrubs between the entrance paths.
+ const soil=finish('#695744','#3a3530');
+ const petals=['#dc9851','#ddd6a2','#ac6471'].map(c=>finish(c,'#615254'));
+ function clump(material,x,y,z,w,h,d){
+  const plant=new T.Mesh(crown,material);
+  plant.position.set(x,y,-z);
+  plant.scale.set(w,h,d);
+  plant.rotation.y=x*3;
+  street.add(plant);
+ }
+ for(const {offset,index} of sections){
+  const pathX=axis+offset,z=farWall+2.25;
+  box(soil,pathX+4,-7.87,-z,4.7,.09,1.5,street);
+  for(let i=0;i<30;i++){
+   const x=pathX+1.92+(i%10)*.46,az=z+(Math.floor(i/10)-1)*.43;
+   clump(leaves[i%3],x,-7.72,az,.23,.17,.22);
+   for(let j=0;j<3;j++){
+    const angle=i+j*2.1;
+    clump(petals[(i+index+4)%3],x+.12*Math.cos(angle),-7.55,az+.11*Math.sin(angle),.078,.06,.073);
+   }
+  }
+  for(const [dx,dz,size] of [[-2.8,.4,.66],[-1.85,.22,.52],[8.2,0,.8],[9.4,.4,.65]]){
+   for(let i=0;i<3;i++)clump(leaves[i],pathX+dx+(i-1)*.28,-7.89+size*.51,z+dz+.12*Math.sin(i),size*.69,size*.67,size*.76);
+  }
+ }
  for(const [x,z,height] of yardTrees){
   const base=ground-streetLift;
   box(trunk,x,base+height*.31,-z,.25,height*.64,.25,street);

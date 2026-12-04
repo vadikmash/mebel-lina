@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {doors,spawn} from './dimensions.js';
 import {createWalkCollision,stepWalk} from './walk.js';
-import {entryDoor,ground,storey,axis,farWall,levels,sections,sideWalk} from './stair-layout.js';
+import {entryDoor,ground,storey,axis,farWall,levels,sections,leftWalk,rightWalk,rearWalk,laneZ,laneWidth,exitX,turnRadius,bayWidth,bayDepth,parkingPockets} from './stair-layout.js';
 
 test('walk from apartment 24 to the street and return through both doors',()=>{
  const collision=createWalkCollision(),p={...spawn};
@@ -43,8 +43,9 @@ test('walk from apartment 24 to the street and return through both doors',()=>{
  walkTo(spawn.x,landing);walkTo(spawn.x,spawn.z);
 });
 
-test('all three intercom doors lead to separate stairwells from the shared courtyard',()=>{
+test('all four intercom doors lead to separate stairwells from the shared courtyard',()=>{
  const collision=createWalkCollision();
+ assert.equal(sections.length,4);
  for(const {door,offset} of sections){
   const x=axis+offset;
   const p={x,z:farWall+1.75,elevation:ground};
@@ -57,8 +58,8 @@ test('all three intercom doors lead to separate stairwells from the shared court
   assert(p.z>farWall+2);
   assert.equal(collision.toggleDoor(door,p),0);
  }
- for(let x=-sideWalk;x<=sideWalk;x+=.12)
-  assert(collision.canStand(x,13.2,0,1.8,ground));
+ for(let x=leftWalk;x<=rightWalk;x+=.12)
+  assert(collision.canStand(x,rearWalk,0,1.8,ground));
 });
 
 test('the closer holds the doorway clear and gradually latches after passage',()=>{
@@ -102,4 +103,22 @@ test('the moving leaf stops at the player and resumes when the swing is clear',(
  p.z+=2;
  for(let i=0;i<240;i++)tick();
  assert.equal(angle,0);
+});
+
+test('walk across the lawn, the parking island and the bend leading to the outer road',()=>{
+ const collision=createWalkCollision();
+ const clear=(x,z)=>collision.canStand(x,z,0,1.8,ground);
+ const [first,second]=parkingPockets;
+ assert.deepEqual(parkingPockets.map(pocket=>pocket.spaces),[4,3]);
+ const island=(first.left+first.spaces*bayWidth+second.left)/2;
+ for(let z=farWall+1;z<33;z+=.2)assert(clear(island,z));
+ const parked=laneZ+laneWidth/2+bayDepth/2;
+ for(const {left,spaces} of parkingPockets){
+  assert(!clear(left+bayWidth/2,parked));
+  assert(clear(left+(spaces-.5)*bayWidth,parked));
+ }
+ for(let a=0;a<=Math.PI/2;a+=.03){
+  assert(clear(exitX-turnRadius+turnRadius*Math.cos(a),laneZ-turnRadius+turnRadius*Math.sin(a)));
+ }
+ for(let z=laneZ-turnRadius;z>=-12;z-=.25)assert(clear(exitX,z));
 });

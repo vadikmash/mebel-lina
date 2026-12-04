@@ -1,4 +1,4 @@
-import {sideWalk,rearWalk} from './stair-layout.js';
+import {leftWalk,rightWalk,rearWalk} from './stair-layout.js';
 import * as T from 'three';
 import {followDogWalk} from './dog-walks.js';
 
@@ -102,6 +102,7 @@ export function courtyardResidents(exterior,finish){
  const route=new T.Path();
  route.moveTo(0,5.25);
  for(const side of [1,-1]){
+  const sideWalk=side===1?rightWalk:-leftWalk;
   const lane=side*.30;
   const front=5.55-lane,back=-rearWalk+lane;
   const returnFront=5.55+lane,returnBack=-rearWalk-lane;
