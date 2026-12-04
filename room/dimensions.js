@@ -103,15 +103,15 @@ wall('Стена шкафа 24–5',[nicheRight,nicheFront],[nicheRight,length])
 wall('Фасад встроенного шкафа',[nicheRight,closetFront],[right,closetFront],{thickness:closetFaceThickness});
 
 export const doors=[
- {name:'Входная дверь',a:[-5.34,length+.10],b:[-4.47,length+.10],head:2.10,thickness:.20,exterior:true,angle:-Math.PI*.48,closed:true},
- {name:'Дверь кухни',a:[left-.05,kitchenDoorZ],b:[-2.57,kitchenDoorZ],head:2.06,angle:Math.PI*.43,targetOpening:true,checkSweep:false},
- {name:'Дверь санузла',a:bathHinge,b:bathJamb,head:2.04,angle:Math.PI*.49,targetOpening:true,checkSweep:false},
- {name:'Дверца шкафа 24–5',a:[left,length],b:[left,nicheFront],head:2.07,angle:-Math.PI*.48,closed:true}
+ {id:'entrance',name:'Входная дверь',a:[-5.34,length+.10],b:[-4.47,length+.10],head:2.10,thickness:.20,exterior:true,angle:-Math.PI*.48,closed:true},
+ {id:'kitchen',name:'Дверь кухни',a:[left-.05,kitchenDoorZ],b:[-2.57,kitchenDoorZ],head:2.06,angle:Math.PI*.43,targetOpening:true,checkSweep:false},
+ {id:'bathroom',name:'Дверь санузла',a:bathHinge,b:bathJamb,head:2.04,angle:Math.PI*.49,targetOpening:true,checkSweep:false},
+ {id:'closet',name:'Дверца шкафа 24–5',a:[left,length],b:[left,nicheFront],head:2.07,angle:-Math.PI*.48,closed:true}
 ];
 for(const {name,a,b,head,thickness,exterior} of doors)wall('Перемычка · '+name,a,b,{thickness,base:head,exterior});
 
 export const balconyDoorLeaf={
- name:'Балконная дверь',a:[balconyDoor.right-.035,.022],b:[balconyDoor.right-.700,.022],
+ id:'balcony',name:'Балконная дверь',a:[balconyDoor.right-.035,.022],b:[balconyDoor.right-.700,.022],
  head:balconyWindow.head,angle:Math.PI/2,leafThickness:.046,jamb:0
 };
 export const walkDoors=[...doors,balconyDoorLeaf];
