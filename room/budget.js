@@ -17,6 +17,16 @@ import rug6 from './modema.jpg';
 import kashqai from './kashqai-rug.jpg';
 import carpetGold from './carpet-gold-rug.jpg';
 import roxy from './roxy-rug.jpg';
+import mat from './rug-mat-sz4377a1.jpg';
+import malta from './rug-malta-5840t6.jpg';
+import brownieMedallions from './rug-brownie-6002a7-9.jpg';
+import lilacHaze from './rug-sirenevaya-dymka-5722b6.jpg';
+import espresso from './rug-espresso-4786a6.jpg';
+import konsonansRed from './rug-konsonans-3343-11.jpg';
+import konsonansGreen from './rug-konsonans-5177a3-20.jpg';
+import aksamit from './rug-aksamit-8845a1.jpg';
+import tempo from './rug-tempo-a785ag.jpg';
+import everest from './rug-everest-2815.jpg';
 
 export const rugs=[
  {name:'OSTA Kashqai',width:160,length:240,price:319937,image:kashqai,edge:'#762f31',
@@ -44,7 +54,37 @@ export const rugs=[
  {name:'Brownie 5876a2-74',width:160,length:230,price:15630,image:brownie,edge:'#b6a48e',
   description:'Кремовое поле с крупными коричневыми завитками.',url:'https://kovertut.by/katalog-kovrov/kover-brownie-5876a2-74-razmer-160x230'},
  {name:'Orlando 4687a4',width:150,length:230,price:12630,image:orlando,edge:'#a8a39b',
-  description:'Приглушённый геометрический рисунок.',url:'https://kovertut.by/katalog-kovrov/kover-orlando-4687a4-razmer-150x230'}
+  description:'Приглушённый геометрический рисунок.',url:'https://kovertut.by/katalog-kovrov/kover-orlando-4687a4-razmer-150x230'},
+ {name:'Циновка sz4377a1',width:160,length:230,price:12360,image:mat,edge:'#5c6e73',
+  description:'Безворсовая циновка с серо-синей сеткой линий.',
+  url:'https://kovertut.by/katalog-kovrov/polipropilenovye-kovry/kover-cinovka-sz4377a1-razmer-160-230'},
+ {name:'Malta 5840t6',width:160,length:230,price:13210,image:malta,edge:'#8e969c',
+  description:'Мозаика из светлых и серо-синих треугольников.',
+  url:'https://kovertut.by/katalog-kovrov/polipropilenovye-kovry/kover-malta-5840t6-razmer-160-230'},
+ {name:'Brownie 6002a7-9',width:160,length:230,price:15630,image:brownieMedallions,edge:'#c5c6ba',
+  description:'Светлое поле с бежевыми медальонами и широкой цветочной каймой.',
+  url:'https://kovertut.by/katalog-kovrov/kover-brownie-6002a7-9-razmer-160x230'},
+ {name:'Сиреневая дымка 5722b6',width:160,length:230,price:15640,image:lilacHaze,edge:'#aab3bb',
+  description:'Широкие диагональные полосы сливового, серого и кремового цветов.',
+  url:'https://kovertut.by/katalog-kovrov/kover-sirenevaya-dymka-5722b6-razmer-160-230'},
+ {name:'Эспрессо 4786a6',width:160,length:230,price:16820,image:espresso,edge:'#bbbaaf',
+  description:'Светлый мраморный рисунок с тёплыми коричневыми прожилками.',
+  url:'https://kovertut.by/katalog-kovrov/polipropilenovye-kovry/kover-espresso-4786a6-razmer-160-230'},
+ {name:'Консонанс 3343-11',width:160,length:230,price:24630,image:konsonansRed,edge:'#60362e',
+  description:'Бордовое поле с крупным цветочным медальоном и светло-голубой каймой.',
+  url:'https://kovertut.by/katalog-kovrov/kover-konsonans-3343-11-razmer-160-230'},
+ {name:'Консонанс 5177a3-20',width:160,length:230,price:24660,image:konsonansGreen,edge:'#396649',
+  description:'Зелёное поле с ажурным медальоном и бежевой орнаментальной каймой.',
+  url:'https://kovertut.by/katalog-kovrov/polipropilenovye-kovry/kover-konsonans-5177a3-20-razmer-160-230'},
+ {name:'Аксамит 8845a1',width:160,length:230,price:32630,image:aksamit,edge:'#e0ded3',
+  description:'Светлый ковёр с бирюзовой каймой и мелким цветочным орнаментом.',
+  url:'https://kovertut.by/katalog-kovrov/kover-aksamit-8845a1-razmer-160x230'},
+ {name:'Темпо A785AG',width:160,length:230,price:34630,image:tempo,edge:'#d3d5ce',
+  description:'Светлая кайма и графитовые штрихи с эффектом потёртости.',
+  url:'https://kovertut.by/katalog-kovrov/tureckie-kovry/kover-tempo-a785ag-razmer-160-230'},
+ {name:'Эверест 2815',width:160,length:230,price:48630,image:everest,edge:'#7e7b75',
+  description:'Контрастный чёрно-серый орнамент с эффектом потёртости.',
+  url:'https://kovertut.by/katalog-kovrov/kovry-iz-akrila/kover-everest-2815-razmer-160-230'}
 ];
 
 const shelves=[
