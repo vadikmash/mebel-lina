@@ -1,3 +1,4 @@
+import {localize} from './language.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {Box3,Group,Raycaster,Texture,Vector3} from 'three';
@@ -75,7 +76,7 @@ test('the balcony frame is recessed behind the living room wall and the slab ret
 test('windowsill plants sit on the sill and clear the closed curtains and blind',async t=>{
  const {root,curtains,fixtureControls}=await buildRoom(t);
  for(const half of curtains.halves)half.setClosed(true);
- const blind=fixtureControls.find(control=>control.off==='Опустить жалюзи в комнате');
+ const blind=fixtureControls.find(control=>control.object.name==='Жалюзи в комнате');
  blind.apply(true);
  root.updateMatrixWorld(true);
  const sill=root.getObjectByName('Балконный блок').getObjectByName('Подоконник');
@@ -512,7 +513,7 @@ test('fictional apartment numbers agree across all landings, mailboxes and entra
   const expected=Array.from({length:apartmentCount},(_,i)=>first+i);
   const numberedLabels=labels.filter(label=>/^\d{2,}$/.test(label)).map(Number).sort((a,b)=>a-b);
   assert.deepEqual(numberedLabels,expected.flatMap(number=>[number,number]));
-  assert(labels.includes('КВ. '+first+'–'+expected.at(-1)));
+  assert(labels.includes(localize('APTS. ','КВ. ')+first+'–'+expected.at(-1)));
   assert.equal(display.getObjectsByProperty('name','Почтовый ящик').length,apartmentCount);
   const topDoors=display.children.filter(node=>/^Квартира \d+$/.test(node.name)&&node.position.y===levels.at(-1));
   assert.equal(topDoors.length,apartmentsPerFloor);

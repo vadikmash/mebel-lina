@@ -1,3 +1,4 @@
+import {localize} from './language.js';
 import * as T from 'three';
 import {box,group,mat,mesh,rod,texture,walkFixture} from './furniture.js';
 
@@ -86,7 +87,7 @@ export function stockKitchenShelves([lower,upper],run){
  for(const [z,color,h] of [[.20,'#899956',.14],[.29,'#c7af91',.17],[.39,'#9b7955',.19]])
   box(upper,'Пакет',.09,.012+h/2,z,.085,h,.081,mat('Бумага пакета',color),.009).rotation.x=.045;
  turned(upper,'Бутылка',.09,.012,.49,[[0,0],[.035,0],[.035,.13],[.015,.17],[.015,.208],[0,.208]],green);
- pack(lower,.09,.012,.188,.078,.131,.079,'Чай','ТРАВЯНЫ','#718449');
+ pack(lower,.09,.012,.188,.078,.131,.079,localize('Tea','Чай'),localize('HERBAL','ТРАВЯНЫ'),'#718449');
  const oak=mat('Дерево чайной подставки','#a67746');
  for(const z of [.266,.348,.43])box(lower,'Стенка подставки',.095,.110,z,.12,.196,.011,oak);
  box(lower,'Крышка подставки',.095,.208,.348,.12,.014,.177,oak);
@@ -97,7 +98,7 @@ export function stockKitchenShelves([lower,upper],run){
   rod(lower,'Сухоцвет',[.078,.061,.492],end,.0018,oak);
   mesh(lower,'Соцветие',new T.IcosahedronGeometry(.009,0),paper,...end);
  }
- pack(run,.15,1.824,.70,.13,.146,.11,'Фільтры','ДЛЯ КАВЫ','#9f785c');
+ pack(run,.15,1.824,.70,.13,.146,.11,localize('Filters','Фільтры'),localize('FOR COFFEE','ДЛЯ КАВЫ'),'#9f785c');
  for(const z of [.87,1.01])
   turned(run,'Бутылка масла',.17,1.824,z,[[0,0],[.04,0],[.04,.10],[.017,.13],[.017,.155],[0,.155]],green);
  const pot=turned(run,'Кастрюля',.26,.4865,.27,[[0,0],[.106,0],[.113,.095],[.111,.098],[.105,.093],[.099,.006],[0,.006]],tin);
@@ -132,7 +133,7 @@ export function stockFridgeDoor(leaf,height){
 }
 
 export function stockFridge(fridge,bottomShelf){
- for(const [z,title,detail,color] of [[.13,'Малако','3,2 %','#305a88'],[.27,'Кефір','2,5 %','#387553'],[.425,'Ражанка','4 %','#a56038']]){
+ for(const [z,title,detail,color] of [[.13,localize('Milk','Малако'),localize('3.2%','3,2 %'),'#305a88'],[.27,localize('Kefir','Кефір'),localize('2.5%','2,5 %'),'#387553'],[.425,localize('Baked milk','Ражанка'),'4 %','#a56038']]){
   const finish=pack(fridge,.42,1.313,z,.105,.211,.098,title,detail,color);
   const fold=new T.Shape();
   fold.moveTo(-.049,0);fold.lineTo(0,.032);fold.lineTo(.049,0);fold.closePath();
@@ -140,25 +141,25 @@ export function stockFridge(fridge,bottomShelf){
   box(fridge,'Шов пакета',.42,1.558,z,.007,.008,.105,cream);
 
  }
- for(const [z,title,detail,color] of [[.14,'Смятана','20 %','#356a91'],[.35,'Тварог','9 %','#963e48']]){
+ for(const [z,title,detail,color] of [[.14,localize('Sour cream','Смятана'),'20 %','#356a91'],[.35,localize('Curd cheese','Тварог'),'9 %','#963e48']]){
   turned(fridge,title,.407,1.623,z,[[0,0],[.058,0],[.071,.098],[0,.098]],cream);
   turned(fridge,'Крышка',.407,1.721,z,[[.073,0],[.073,.008],[0,.008]],mat(title,color));
   label(fridge,.475,1.671,z,.104,.065,title,detail,color);
  }
- pack(fridge,.42,1.068,.135,.17,.072,.118,'Масла','СМЕТАНКОВАЕ','#9c731e');
- pack(fridge,.415,1.140,.135,.162,.065,.115,'Сыр','БЕЛАРУСКІ','#a05a2e');
+ pack(fridge,.42,1.068,.135,.17,.072,.118,localize('Butter','Масла'),localize('SWEET CREAM','СМЕТАНКОВАЕ'),'#9c731e');
+ pack(fridge,.415,1.140,.135,.162,.065,.115,localize('Cheese','Сыр'),localize('BELARUSIAN','БЕЛАРУСКІ'),'#a05a2e');
  const tray=group(fridge,'Латок з яйкамі',.40,1.068,.403);
  box(tray,'Латок',0,.014,0,.146,.028,.197,paper,.01);
  for(const x of [-.034,.034])for(const z of [-.061,0,.061]){
   const egg=mesh(tray,'Яйка',new T.SphereGeometry(1,14,10),cream,x,.042,z);
   egg.scale.set(.026,.037,.026);
  }
- jar(fridge,.40,bottomShelf,.13,.062,.157,green,'Агуркі','САЛЁНЫЯ','#48663e');
- jar(fridge,.40,bottomShelf,.30,.064,.145,berry,'Брусніцы','ПРАЦЁРТЫЯ','#893b4e');
+ jar(fridge,.40,bottomShelf,.13,.062,.157,green,localize('Cucumbers','Агуркі'),localize('PICKLED','САЛЁНЫЯ'),'#48663e');
+ jar(fridge,.40,bottomShelf,.30,.064,.145,berry,localize('Lingonberries','Брусніцы'),localize('PURÉED','ПРАЦЁРТЫЯ'),'#893b4e');
  const kvass=mat('Бутылочное стекло','#694020',.24);
  turned(fridge,'Хлебны квас',.41,bottomShelf,.474,[[0,0],[.042,0],[.047,.012],[.047,.156],[.021,.193],[.018,.22],[0,.22]],kvass);
  turned(fridge,'Пробка',.41,bottomShelf+.219,.474,[[.021,0],[.021,.016],[0,.016]],tin);
- label(fridge,.458,bottomShelf+.092,.474,.074,.071,'Квас','ХЛЕБНЫ','#70432c');
- pack(fridge,.38,.068,.17,.23,.09,.19,'Пельмені','З МЯСАМ','#8b4936');
- pack(fridge,.38,.068,.44,.20,.10,.18,'Марозіва','ПЛАМБІР','#53798c');
+ label(fridge,.458,bottomShelf+.092,.474,.074,.071,localize('Kvass','Квас'),localize('BREAD KVASS','ХЛЕБНЫ'),'#70432c');
+ pack(fridge,.38,.068,.17,.23,.09,.19,localize('Dumplings','Пельмені'),localize('MEAT FILLING','З МЯСАМ'),'#8b4936');
+ pack(fridge,.38,.068,.44,.20,.10,.18,localize('Ice cream','Марозіва'),localize('PLOMBIR','ПЛАМБІР'),'#53798c');
 }

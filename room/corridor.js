@@ -1,3 +1,4 @@
+import {localize} from './language.js';
 import * as T from 'three';
 import {box,curve,group,kraft,mat,mesh,rod,sphere,walkFixture,white} from './furniture.js';
 import {hallBench,hallChair,rooms} from './dimensions.js';
@@ -79,7 +80,7 @@ function shelves(root,controls){
  const lid=group(root,'Откидная дверца тумбы',cx,.069,cz+.169);
  walkFixture(box(lid,'Фасад',0,.222,0,w-.016,.445,.018,ivory));
  curve(lid,'Скоба',[[-.063,.397,.013],[-.048,.391,.034],[.048,.391,.034],[.063,.397,.013]],.005,nickel);
- controls.push({object:lid,movingFixture:true,off:'Открыть обувную тумбу',on:'Закрыть обувную тумбу',apply(open){lid.rotation.x=open?1.00:0}});
+ controls.push({object:lid,movingFixture:true,off:localize('Open the shoe cabinet','Открыть обувную тумбу'),on:localize('Close the shoe cabinet','Закрыть обувную тумбу'),apply(open){lid.rotation.x=open?1.00:0}});
  const rose=mat('Пыльная роза','#b88086');
  for(const [x,y,m] of [[-.19,1.41,rose],[.055,1.41,ivory]]){
   box(unit,'Корзинка',x,y+.068,.019,.204,.132,.193,m,.01);
@@ -128,7 +129,7 @@ function cupboards(root,controls){
   const leaf=group(root,'Дверца антресоли',-2.11+side*.44,2.28,3.377);
   box(leaf,'Фасад',-side*.216,0,0,.43,.348,.016,white,.003);
   rod(leaf,'Ручка',[-side*.386,-.07,.022],[-side*.386,.036,.022],.008,nickel);
-  controls.push({object:leaf,off:'Открыть антресоль',on:'Закрыть антресоль',apply(open){leaf.rotation.y=open?side*1.48:0}});
+  controls.push({object:leaf,off:localize('Open the overhead cupboard','Открыть антресоль'),on:localize('Close the overhead cupboard','Закрыть антресоль'),apply(open){leaf.rotation.y=open?side*1.48:0}});
  }
 
 }
@@ -155,7 +156,7 @@ function hallLamp(root,roof,controls){
  // The switch stays in the interactive scene when the ceiling is hidden.
  plate.add(light);
  light.position.set(plate.position.x-x,2.24-plate.position.y,plate.position.z-z);
- controls.push({object:plate,off:'Выключить свет в коридоре',on:'Включить свет в коридоре',apply(off){
+ controls.push({object:plate,off:localize('Turn off the hallway light','Выключить свет в коридоре'),on:localize('Turn on the hallway light','Включить свет в коридоре'),apply(off){
   rocker.rotation.x=off?.14:-.14;
   light.visible=!off;
   bulb.emissiveIntensity=off?0:.85;

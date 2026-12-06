@@ -1,3 +1,4 @@
+import {localize} from './language.js';
 import * as T from 'three';
 import {box,group,mat,mesh,rod,walkFixture,texture} from './furniture.js';
 
@@ -65,7 +66,7 @@ export function addBathroomDetails(root,controls){
  for(let i=0;i<18;i++)box(lid,'Плетение крышки',-.132,.012,(i-8.5)*.015,.237,.002,.006,paper);
  const lining=mat('Подкладка корзины','#756d62',.96);
  box(basket,'Подкладка',0,.026,0,.245,.003,.271,lining,.001);
- controls.push({object:lid,off:'Открыть корзину',on:'Закрыть корзину',apply(open){lid.rotation.z=open?-1.35:0}});
+ controls.push({object:lid,off:localize('Open the laundry basket','Открыть корзину'),on:localize('Close the laundry basket','Закрыть корзину'),apply(open){lid.rotation.z=open?-1.35:0}});
 
  const towels=group(root,'Настенная вешалка для полотенец',-2.715,0,3.35);
  for(const z of [-.143,.143]){

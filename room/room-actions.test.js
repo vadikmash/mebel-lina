@@ -1,3 +1,4 @@
+import {localize} from './language.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as T from 'three';
@@ -18,7 +19,7 @@ test('H uses the surface below even when aiming at a wall',()=>{
  world.updateMatrixWorld(true);
  const {placePile,removePile}=roomActions(world,null,camera,()=>world.updateMatrixWorld(true));
 
- assert.equal(placePile(0,.18,0),'Куча под ногами');
+ assert.equal(placePile(0,.18,0),localize('Pile dropped at your feet','Куча под ногами'));
  assert.equal(floor.children.length,1);
  assert.equal(wall.children.length,0);
  assert.equal(removePile(),false);

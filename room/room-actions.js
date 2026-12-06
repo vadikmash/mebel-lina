@@ -1,3 +1,4 @@
+import {localize} from './language.js';
 import * as T from 'three';
 
 export function roomActions(world,plan,camera,onChange,onPlaced=()=>{},openings=new Map(),proxies=null){
@@ -45,12 +46,12 @@ export function roomActions(world,plan,camera,onChange,onPlaced=()=>{},openings=
  return {
   placePile(x,y,z){
    const hit=surfaceBelow(x,y,z);
-   if(!hit?.normal)return 'Под ногами нет поверхности';
-   if(piles.has(hit.object.parent))return 'Здесь уже есть куча';
+   if(!hit?.normal)return localize('There is no surface underfoot','Под ногами нет поверхности');
+   if(piles.has(hit.object.parent))return localize('There is already a pile here','Здесь уже есть куча');
    addPile(hit);
    onChange();
    onPlaced();
-   return 'Куча под ногами';
+   return localize('Pile dropped at your feet','Куча под ногами');
   },
   pilePositions(){
    const point=new T.Vector3(),positions=[];

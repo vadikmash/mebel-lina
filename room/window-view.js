@@ -1,3 +1,4 @@
+import {localize} from './language.js';
 import {ground,streetLift,businessCenter,yardTrees,sections,axis,farWall} from './stair-layout.js';
 import * as T from 'three';
 import {texture} from './furniture.js';
@@ -168,7 +169,7 @@ export function windowView(batch){
   ctx.textAlign='center';
   ctx.textBaseline='middle';
   ctx.font='bold 59px sans-serif';
-  ctx.fillText('БИЗНЕС-ЦЕНТР АЛМАЗ',w/2,h/2+2);
+  ctx.fillText(localize('ALMAZ BUSINESS CENTER','БИЗНЕС-ЦЕНТР АЛМАЗ'),w/2,h/2+2);
  });
  const sign=new T.Mesh(new T.PlaneGeometry(9.1,.63),
   new T.MeshBasicMaterial({map:signMap,transparent:true,toneMapped:false}));

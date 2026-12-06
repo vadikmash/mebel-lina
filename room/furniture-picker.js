@@ -1,3 +1,4 @@
+import {localize} from './language.js';
 import {Raycaster,Vector2} from 'three';
 
 export function furniturePicker({canvas,world,camera,objects,budget,isWalking,onChange,onOpen,onClose}){
@@ -44,7 +45,7 @@ export function furniturePicker({canvas,world,camera,objects,budget,isWalking,on
    if(kind){
     describe(card,kind);
     const count=budget.selector(kind)?.options.length??1;
-    card.querySelector('.item-shortcut').textContent=count>1?'ПКМ · Все варианты ('+count+')':'Единственный вариант';
+    card.querySelector('.item-shortcut').textContent=count>1?localize('Right-click · All options (','ПКМ · Все варианты (')+count+')':localize('Only option','Единственный вариант');
    }
   }
   if(kind){
@@ -203,7 +204,7 @@ export function furniturePicker({canvas,world,camera,objects,budget,isWalking,on
   previewValue=select.value;
   onOpen();
   card.hidden=true;
-  menu.setAttribute('aria-label',budget.describe(kind).kind+' · варианты');
+  menu.setAttribute('aria-label',budget.describe(kind).kind+localize(' · options',' · варианты'));
   current.replaceChildren();
   choices.replaceChildren();
   const options=Array.from(select.options);

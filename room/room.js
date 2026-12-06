@@ -1,4 +1,3 @@
-import {playableApartmentNumber} from './apartment-numbers.js';
 import {plantWindowsill} from './windowsill-plants.js';
 import {cladStreetBalcony} from './street-balcony.js';
 import {frameFinish,furnishPassageDoor} from './door-panels.js';
@@ -92,7 +91,7 @@ function pane(g,name,a,b,lower,upper,material=glass){
 
 export function roomModel(tapestryMap,spinesMap,rugMap,coatMap=null,printMap=null){
  const root=new T.Group();
- root.name='Квартира '+playableApartmentNumber;
+ root.name='Furniture 42';
  const shell=group(root,'Стены и проёмы');
  const partitions=group(shell,'Внутренние стены');
  const exterior=group(shell,'Наружные стены');

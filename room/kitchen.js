@@ -1,3 +1,4 @@
+import {localize} from './language.js';
 import {furnishFridgeExterior} from './fridge-accessories.js';
 import {brushedSteel,facePrint,microwaveControls,wordmark} from './appliance-finishes.js';
 import {kitchenClearance} from './kitchen-clearance.js';
@@ -36,7 +37,7 @@ export function furnishKitchen(root,roof){
   }});
  }
  // Keep the pivot in the module's local axes when the front is detached for rendering.
- function door(parent,name,x,y,z,width,height,finish,handleY=height*.34,button){
+ function door(parent,name,englishName,x,y,z,width,height,finish,handleY=height*.34,button){
   // Signed span describes the latch position relative to the hinge.
   const hinge=group(parent,name,x,y,z);
   const span=Math.abs(width);
@@ -44,13 +45,13 @@ export function furnishKitchen(root,roof){
   if(handleY!==null)solid(hinge,'Ручка',.032,handleY,width*.68,.034,.018,Math.min(.18,span*.50),steel,.005);
   const rest=parent.getWorldQuaternion(new T.Quaternion());
   const axis=new T.Vector3(0,1,0);
-  control(hinge,['открыть '+name,'закрыть '+name],open=>{
+  control(hinge,[localize('open '+englishName,'открыть '+name),localize('close '+englishName,'закрыть '+name)],open=>{
    hinge.quaternion.copy(rest);
    if(open)hinge.rotateOnAxis(axis,Math.sign(width)*Math.PI*.49);
   },button);
   return hinge;
  }
- function cabinet(z,w,y,h,d,name,front){
+ function cabinet(z,w,y,h,d,name,englishName,front){
   for(const end of [z+.01,z+w-.01])solid(run,'Боковина',d/2,y+h/2,end,d,h,.02,ivory);
   const levels=[y+.012];
   if(front!=='sink')levels.push(y+h*.51,y+h-.012);
@@ -61,7 +62,7 @@ export function furnishKitchen(root,roof){
    const flap=group(run,name,x,y+h,z+w/2);
    solid(flap,'Откидной фасад',0,-h/2,0,.024,h,w-.006,ivory);
    box(flap,'Ручка',.03,-h+.035,0,.035,.015,.17,steel);
-   control(flap,['поднять фасад над вытяжкой','опустить фасад над вытяжкой'],up=>{flap.rotation.z=up?Math.PI/2:0});
+   control(flap,[localize('lift the cabinet door above the hood','поднять фасад над вытяжкой'),localize('lower the cabinet door above the hood','опустить фасад над вытяжкой')],up=>{flap.rotation.z=up?Math.PI/2:0});
    return;
   }
   if(front==='drawer'){
@@ -73,15 +74,15 @@ export function furnishKitchen(root,roof){
    box(drawer,'Задняя стенка',-.426,-.015,0,.012,.105,w-.065,ivory);
    for(const offset of [-.10,0,.10])rod(drawer,'Кухонная ложка',[-.31,-.049,offset],[-.12,-.047,offset],.007,steel);
    const closedX=drawer.getWorldPosition(new T.Vector3()).x;
-   control(drawer,['выдвинуть ящик','задвинуть ящик'],open=>{drawer.position.x=closedX+(open?.35:0)});
+   control(drawer,[localize('open the drawer','выдвинуть ящик'),localize('close the drawer','задвинуть ящик')],open=>{drawer.position.x=closedX+(open?.35:0)});
    h-=.17;
   }
   if(front==='right'||front==='left'){
    const right=front==='right';
-   door(run,name,x,y+h/2,z+(right?w:0),right?-w:w,h,ivory,-h*.40);
+   door(run,name,'the '+englishName,x,y+h/2,z+(right?w:0),right?-w:w,h,ivory,-h*.40);
   }else{
-   door(run,'левую дверцу · '+name,x,y+h/2,z,w/2,h,ivory,y>1?-h*.40:h*.39);
-   door(run,'правую дверцу · '+name,x,y+h/2,z+w,-w/2,h,ivory,y>1?-h*.40:h*.39);
+   door(run,'левую дверцу · '+name,'the left door of the '+englishName,x,y+h/2,z,w/2,h,ivory,y>1?-h*.40:h*.39);
+   door(run,'правую дверцу · '+name,'the right door of the '+englishName,x,y+h/2,z+w,-w/2,h,ivory,y>1?-h*.40:h*.39);
   }
  }
  for(let row=0;row<5;row++){
@@ -92,7 +93,7 @@ export function furnishKitchen(root,roof){
    if(end>start)box(run,'Плитка',.009,.86+(row+.5)*h,(start+end)/2,.016,h-.003,end-start-.003,tile);
   }
  }
- cabinet(0,.56,.08,.75,.53,'тумба','drawer');
+ cabinet(0,.56,.08,.75,.53,'тумба','base cabinet','drawer');
  solid(run,'Столешница',.29,.854,.28,.58,.048,.56,counter);
  // Microwave, freestanding range, washing machine and sink follow the window-to-door order.
  const micro=group(run,'Микроволновка',.08,.88,.04);
@@ -102,7 +103,7 @@ export function furnishKitchen(root,roof){
  mesh(micro,'Поворотный стол',new T.CylinderGeometry(.13,.13,.009,32),ivory,.167,.030,.199);
  const release=group(micro,'Кнопка открывания Samsung',.331,.032,.429);
  box(release,'Клавиша',0,0,0,.022,.044,.08,inox,.005);
- const microDoor=door(micro,'микроволновку',.337,.145,.012,.37,.25,inox,null,release);
+ const microDoor=door(micro,'микроволновку','the microwave',.337,.145,.012,.37,.25,inox,null,release);
  box(microDoor,'Тонированное окно',.013,.018,.185,.006,.180,.345,black,.006);
  facePrint(microDoor,'Сетка за стеклом',.017,.018,.185,.292,.143,(c,w,h)=>{
   c.fillStyle='#41494b';c.fillRect(0,0,w,h);c.fillStyle='#20272a';
@@ -125,7 +126,7 @@ export function furnishKitchen(root,roof){
  for(const z of [-.191,.191])box(oven,'Опора ручки',.031,.454,z,.05,.024,.027,black,.004);
  solid(oven,'Ручка духовки',.057,.454,0,.025,.026,.419,inox,.01);
  wordmark(oven,'Hansa',.016,.031,0,.086,.025,'#292a2b');
- control(oven,['открыть духовку','закрыть духовку'],open=>{oven.rotation.z=open?-1.35:0});
+ control(oven,[localize('open the oven','открыть духовку'),localize('close the oven','закрыть духовку')],open=>{oven.rotation.z=open?-1.35:0});
  box(stove,'Стальная панель Hansa',.554,.742,.28,.015,.136,.546,inox,.005);
  for(const z of [.183,.377])disc(stove,'Регулятор духовки',.579,.738,z,.026,.029,black);
  box(stove,'Таймер',.564,.755,.28,.010,.044,.10,black,.003);
@@ -145,7 +146,7 @@ export function furnishKitchen(root,roof){
   const ring=mesh(stove,'Кольцо пламени',new T.TorusGeometry(radius,.006,8,32),flame,x,.884,z);
   ring.rotation.x=Math.PI/2;ring.visible=false;
   moving.attach(ring);
-  control(knob,['зажечь конфорку','погасить конфорку'],on=>{
+  control(knob,[localize('light the burner','зажечь конфорку'),localize('turn off the burner','погасить конфорку')],on=>{
    ring.visible=on;mark.rotation.x=on?Math.PI/2:0;
    mark.position.set(.014,on?0:.016,on?.016:0);
   });
@@ -167,17 +168,17 @@ export function furnishKitchen(root,roof){
  const hatch=group(washer,'Люк',.57,.39,.066);
  walkFixture(disc(hatch,'Обод люка',0,0,.210,.207,.04,steel));
  disc(hatch,'Стекло люка',.024,0,.210,.162,.022,black);
- control(hatch,['открыть люк','закрыть люк'],open=>{hatch.rotation.y=open?1.55:0});
+ control(hatch,[localize('open the washer door','открыть люк'),localize('close the washer door','закрыть люк')],open=>{hatch.rotation.y=open?1.55:0});
  const soap=group(washer,'Лоток',.55,.745,.13);
  solid(soap,'Ручка лотка',0,0,0,.018,.095,.20,ivory);
  solid(soap,'Дно дозатора',-.090,-.038,0,.174,.008,.18,white);
  for(const z of [-.088,0,.088])box(soap,'Камера дозатора',-.09,-.019,z,.174,.042,.005,white);
  const rest=soap.getWorldPosition(new T.Vector3());
- control(soap,['выдвинуть лоток','задвинуть лоток'],open=>{soap.position.x=rest.x+(open?.15:0)});
+ control(soap,[localize('open the detergent drawer','выдвинуть лоток'),localize('close the detergent drawer','задвинуть лоток')],open=>{soap.position.x=rest.x+(open?.15:0)});
  disc(washer,'Селектор',.56,.745,.41,.045,.026,steel);
  solid(run,'Столешница',.29,.854,1.42,.58,.048,.56,counter);
 
- cabinet(1.71,.65,.08,.73,.53,'шкаф под мойкой','sink');
+ cabinet(1.71,.65,.08,.73,.53,'шкаф под мойкой','sink cabinet','sink');
  rod(run,'Слив мойки',[.28,.73,2.035],[.28,.49,2.035],.023,white);
  rod(run,'Отвод',[.28,.49,2.035],[.03,.49,2.035],.023,white);
  const sink=group(run,'Мойка',.30,.86,2.035);
@@ -192,12 +193,12 @@ export function furnishKitchen(root,roof){
  rod(faucet,'Рычаг',[0,.06,0],[.035,.12,.04],.012,steel);
  const water=rod(faucet,'Вода',[.165,.175,0],[.165,-.144,0],.006,mat('Вода','#91c9ce'));
  water.visible=false;
- control(faucet,['включить воду','выключить воду'],on=>{water.visible=on});
+ control(faucet,[localize('turn on the tap','включить воду'),localize('turn off the tap','выключить воду')],on=>{water.visible=on});
 
- cabinet(0,.56,1.55,.65,.31,'шкаф у окна','left');
- cabinet(1.14,.60,1.55,.65,.31,'навесной шкаф','right');
- cabinet(1.75,.61,1.55,.65,.31,'сушилка','pair');
- cabinet(.57,.55,1.80,.40,.31,'шкаф над вытяжкой','lift');
+ cabinet(0,.56,1.55,.65,.31,'шкаф у окна','cabinet by the window','left');
+ cabinet(1.14,.60,1.55,.65,.31,'навесной шкаф','wall cabinet','right');
+ cabinet(1.75,.61,1.55,.65,.31,'сушилка','drying cabinet','pair');
+ cabinet(.57,.55,1.80,.40,.31,'шкаф над вытяжкой','hood cabinet','lift');
  const hood=group(run,'Вытяжка',0,1.66,.845);
  solid(hood,'Корпус вытяжки',.225,0,0,.45,.095,.55,ivory,.012);
  box(hood,'Фильтр',.24,-.05,0,.28,.007,.41,steel);
@@ -205,7 +206,7 @@ export function furnishKitchen(root,roof){
  box(hood,'Светильник',.40,-.05,0,.032,.01,.42,lamp);
  const light=new T.PointLight('#ffefd0',0,2,2);
  light.position.set(.39,-.08,0);hood.add(light);
- control(hood,['включить подсветку','выключить подсветку'],on=>{
+ control(hood,[localize('turn on the hood light','включить подсветку'),localize('turn off the hood light','выключить подсветку')],on=>{
   lamp.emissive.set(on?'#fff1c8':'#000000');light.intensity=on?1.6:0;
  });
 
@@ -222,9 +223,9 @@ export function furnishKitchen(root,roof){
   solid(fridge,'Полка',depth/2,y,.305,depth,.026,.58,ivory);
  }
  furnishFridgeExterior(fridge,steel);
- for(const [bottom,top,name] of [[.04,divider-.011,'морозилку'],[divider+.015,1.865,'холодильник']]){
+ for(const [bottom,top,name,englishName] of [[.04,divider-.011,'морозилку','the freezer'],[divider+.015,1.865,'холодильник','the fridge']]){
   const h=top-bottom,y=(top+bottom)/2;
-  const leaf=door(fridge,name,.578,y,.61,-.61,h,inox,null);
+  const leaf=door(fridge,name,englishName,.578,y,.61,-.61,h,inox,null);
   const upper=name==='холодильник';
   box(leaf,'Утопленный захват',.012,(upper?-1:1)*(h/2-.012),-.305,.005,.021,.51,black,.002);
   if(upper){
@@ -309,7 +310,7 @@ export function furnishKitchen(root,roof){
   box(fabric,'Сетка',0,-drop/2,0,w,drop,.003,sheer);
   for(let i=0;i<12;i++)box(fabric,'Полоса',0,-drop*(i+.33)/12,.006,w,drop*.66/12,.003,stripe);
   const rail=box(blind,'Утяжелитель',0,-drop,.006,w,.018,.021,ivory);
-  control(blind,['поднять штору','опустить штору'],up=>{
+  control(blind,[localize('raise the blind','поднять штору'),localize('lower the blind','опустить штору')],up=>{
    fabric.scale.y=up?.055:1;rail.position.y=-drop*fabric.scale.y;
   });
  }
