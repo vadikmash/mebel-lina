@@ -630,10 +630,6 @@ export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>fa
    restorePose({x,z,yaw,pitch},support);
    savePose();
   },
-  visitBathroom(){
-   restorePose({x:-3.06,z:3.64,yaw:1.38,pitch:-.52});
-   savePose();
-  },
   selectBed(id){
    collision.setBed(id);
    nextHint=0;

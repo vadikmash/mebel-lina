@@ -2,10 +2,25 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Furniture 42</title>
 <style>
-:root{color-scheme:light;--ink:#312720;--muted:#66564a;--line:#e4d7c6;--surface:#fffaf1;--accent:#734536;--page:#f4ede2}
+:root{
+ color-scheme:light dark;
+ --ink:#312720;--muted:#66564a;--line:#e4d7c6;--surface:#fffaf1;--accent:#734536;--page:#f4ede2;
+ --backdrop:#ded1bf;--overlay:#fffaf3f7;--menu:#fff9eedb;
+ --control-hover:#efe1d1;--control-active:#dab99f;--control-border:#9a8172;--focus:#8a604b;
+ --highlight:#f5e4ce;--highlight-edge:#a16c30
+}
+@media(prefers-color-scheme:dark){
+ :root{
+  --ink:#f3e8db;--muted:#c9b9aa;--line:#53463d;--surface:#292421;--accent:#efb89a;--page:#1c1917;
+  --backdrop:#302b29;--overlay:#292421f7;--menu:#292421ef;
+  --control-hover:#453a32;--control-active:#614c3b;--control-border:#978476;--focus:#f4bd96;
+  --highlight:#493a2e;--highlight-edge:#e5ae71
+ }
+}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--page);color:var(--ink);font:15px/1.48 system-ui,sans-serif}
@@ -19,11 +34,11 @@ header p{margin-top:9px;color:var(--muted)}
 .toolbar{min-height:51px;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 10px;flex-wrap:wrap}
 .toolbar>div{display:flex;gap:3px;flex-wrap:wrap}
 button{color:inherit;font:inherit;cursor:pointer;border:0;border-radius:6px;background:transparent;padding:7px 10px}
-button:hover,button[aria-pressed=true]{background:#efe1d1}
-button:focus-visible,a:focus-visible,canvas:focus-visible{outline:2px solid #8a604b;outline-offset:-2px}
-#save,#reset{border:1px solid #d5bbab;color:var(--accent)}
+button:hover,button[aria-pressed=true]{background:var(--control-hover)}
+button:focus-visible,a:focus-visible,canvas:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+#save,#reset{border:1px solid var(--control-border);color:var(--accent)}
 #save:disabled{opacity:.55}
-#viewport{height:clamp(470px,74dvh,950px);position:relative;background:#ded1bf;border-block:1px solid var(--line)}
+#viewport{height:clamp(470px,74dvh,950px);position:relative;background:var(--backdrop);border-block:1px solid var(--line)}
 #viewport canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 #viewport canvas:active{cursor:grabbing}
 #viewport.is-plan canvas{cursor:default}
@@ -38,7 +53,7 @@ button:focus-visible,a:focus-visible,canvas:focus-visible{outline:2px solid #8a6
 #peephole-exit{color:#fff;background:#292622;border:1px solid #827a6e;border-radius:4px;padding:8px 14px;position:absolute;bottom:4%;left:50%;transform:translateX(-50%);z-index:2}
 #walk-hint:empty{display:none}
 #plan-labels{position:absolute;inset:0;pointer-events:none}
-.plan-room{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;color:#372e27;background:#fff9ede8;border-radius:4px;padding:3px 6px;font-size:clamp(9px,1.13vw,13px)}
+.plan-room{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;color:var(--ink);background:var(--overlay);border-radius:4px;padding:3px 6px;font-size:clamp(9px,1.13vw,13px)}
 .plan-room-small{font-size:clamp(8px,.95vw,11px);padding:2px 3px}
 #walk-controls{display:flex;justify-content:space-between;align-items:center;gap:9px;padding:7px 11px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 #walk-controls div{display:flex;gap:5px;flex-wrap:wrap}
@@ -46,22 +61,22 @@ button:focus-visible,a:focus-visible,canvas:focus-visible{outline:2px solid #8a6
 .camera-settings label{display:flex;align-items:center;gap:7px}
 .camera-settings input{width:77px;accent-color:var(--accent)}
 .camera-settings output{min-width:36px;font-variant-numeric:tabular-nums}
-[data-move]{display:grid;place-items:center;touch-action:none;user-select:none;min-width:40px;height:40px;background:#efe1d1}
-[data-move]:active{background:#dab99f}
+[data-move]{display:grid;place-items:center;touch-action:none;user-select:none;min-width:40px;height:40px;background:var(--control-hover)}
+[data-move]:active{background:var(--control-active)}
 .caption{padding:10px 14px;color:var(--muted);font-size:13px}
 .details section{padding:16px 17px}
 .details section+section{border-top:1px solid var(--line)}
 .budget-kind{display:block;font-weight:600;margin-bottom:2px}
-.budget-items select{display:block;font:inherit;color:inherit;background:#fffaf1;border:1px solid #d5bbab;border-radius:6px;padding:5px 8px;width:100%;margin-top:7px}
-.budget-items select:focus-visible{outline:2px solid #8a604b}
+.budget-items select{display:block;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--control-border);border-radius:6px;padding:5px 8px;width:100%;margin-top:7px}
+.budget-items select:focus-visible{outline:2px solid var(--focus)}
 .budget-items{list-style:none;padding:0;margin:0;font-size:13px}
 .budget-items li{position:relative;border-bottom:1px solid var(--line);padding:7px 6px 7px 30px;border-radius:6px}
 .budget-items input[type=checkbox]{position:absolute;left:6px;top:9px;width:16px;height:16px;margin:0;accent-color:var(--accent);cursor:pointer}
 .budget-items input[type=checkbox]:disabled{cursor:default}
-.budget-items li.is-highlighted{background:#f5e4ce;box-shadow:inset 3px 0 #c88d47}
+.budget-items li.is-highlighted{background:var(--highlight);box-shadow:inset 3px 0 var(--highlight-edge)}
 .budget-items select,.budget-items a{overflow-wrap:anywhere}
 .budget-fit{margin-top:7px}
-#tv-turn{border:1px solid #d5bbab;color:var(--accent);padding:4px 8px;margin-top:7px}
+#tv-turn{border:1px solid var(--control-border);color:var(--accent);padding:4px 8px;margin-top:7px}
 #tv-turn:disabled{opacity:.55;cursor:default}
 .budget-total{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:9px 0 4px;font-weight:600}
 .budget-total output{font-size:17px;font-variant-numeric:tabular-nums}
@@ -74,18 +89,18 @@ small{font-size:12px;color:var(--muted);display:block}
 @media(max-width:980px){main{padding:23px 15px}.layout{grid-template-columns:minmax(0,1fr) 273px}button{padding-inline:7px}}
 @media(max-width:740px){.layout{grid-template-columns:1fr}#viewport{height:clamp(385px,115vw,600px)}header{margin-bottom:13px}}
 
-#item-card,#item-menu{position:absolute;z-index:3;width:min(330px,calc(100% - 32px));padding:16px 18px;background:#fffaf3f7;color:var(--ink);border:1px solid #dfcfbd;border-radius:12px;box-shadow:0 6px 26px #25190f32}
+#item-card,#item-menu{position:absolute;z-index:3;width:min(330px,calc(100% - 32px));padding:16px 18px;background:var(--overlay);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 26px #25190f32}
 #item-card{pointer-events:none;width:max-content;max-width:min(300px,calc(100% - 12px));padding:10px 14px}
 .item-kind{font-size:12px;font-weight:650;color:var(--accent)}
 .item-name{display:block;font:normal 21px/1.18 Georgia,serif;margin:4px 0 6px}
 .item-detail,.item-note{font-size:13px;color:var(--muted)}
 .item-shortcut{display:block;font-size:12px;margin-top:8px}
-#item-menu{position:fixed;inset:auto;margin:0;display:flex;flex-direction:column;width:min(284px,100vw);padding:4px;background:rgba(255,249,238,.43);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid #fff9}
+#item-menu{position:fixed;inset:auto;margin:0;display:flex;flex-direction:column;width:min(284px,100vw);padding:4px;background:var(--menu);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--control-border)}
 #item-menu.above{flex-direction:column-reverse}
 #item-menu button{display:block;width:100%;text-align:left;font-size:13px;line-height:1.35;padding:9px 10px}
-#item-menu button.under-cursor,#item-menu:not(.aim-menu) button:enabled:hover,#item-menu button:focus-visible{background:#fffc}
-#item-menu button:disabled{color:#665e56;cursor:default}
-#item-menu button[aria-pressed=true]{background:#fff8;font-weight:650}
+#item-menu button.under-cursor,#item-menu:not(.aim-menu) button:enabled:hover,#item-menu button:focus-visible{background:var(--control-hover)}
+#item-menu button:disabled{color:var(--muted);cursor:default}
+#item-menu button[aria-pressed=true]{background:var(--control-active);font-weight:650}
 #item-menu button[aria-pressed=true]::before{content:'✓ '}
 #item-options{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 #item-menu #item-close{width:auto;align-self:flex-end;font-size:12px;padding:4px 8px}
@@ -99,7 +114,7 @@ small{font-size:12px;color:var(--muted);display:block}
 <div class="layout">
  <section class="viewer" aria-label="Interactive 3D apartment" data-ru-aria-label="Интерактивная 3D-квартира">
   <div class="toolbar">
-   <div role="group" aria-label="View mode" data-ru-aria-label="Режим просмотра"><button data-view="overview" aria-pressed="true" data-ru="Обзор">Overview</button><button data-view="plan" aria-pressed="false" data-ru="План">Floor plan</button><button data-view="walk" aria-pressed="false" data-ru="Прогулка">Walk</button><button id="bathroom" data-ru="В санузел">Go to bathroom</button></div>
+   <div role="group" aria-label="View mode" data-ru-aria-label="Режим просмотра"><button data-view="overview" aria-pressed="true" data-ru="Обзор">Overview</button><button data-view="plan" aria-pressed="false" data-ru="План">Floor plan</button><button data-view="walk" aria-pressed="false" data-ru="Прогулка">Walk</button></div>
    <div><button id="mode" aria-pressed="false" data-ru="Вечерний свет">Evening light</button><button id="fullscreen" aria-keyshortcuts="F" data-ru="На весь экран">Full screen</button><button id="save" data-ru="Скачать GLB">Download GLB</button></div>
   </div>
   <div id="viewport"><p id="scene-status" role="status"><a href="../dist/index.html" data-ru="Открыть 3D-квартиру">Open the 3D apartment</a><span data-ru=". Если сборки ещё нет, выполните">. To build the viewer, run</span> <code>npm run build</code> <span data-ru="в папке проекта.">in the project folder.</span></p><button id="peephole-exit" hidden data-ru="Отойти от глазка · E">Step away from the peephole · E</button><p id="walk-hint" role="status" hidden></p><div id="item-card" hidden><span class="item-kind"></span><strong class="item-name"></strong><p class="item-detail"></p><span class="item-shortcut"></span></div>

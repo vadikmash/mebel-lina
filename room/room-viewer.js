@@ -120,7 +120,7 @@ try{
  renderer.toneMappingExposure=.99;
  viewport.append(canvas);
  const scene=new T.Scene();
- scene.background=new T.Color('#ded1bf');
+ scene.background=new T.Color(getComputedStyle(viewport).backgroundColor);
  const pmrem=new T.PMREMGenerator(renderer);
  const roomEnvironment=new RoomEnvironment();
  const environmentMap=pmrem.fromScene(roomEnvironment,.08);
@@ -612,6 +612,10 @@ try{
   document.getElementById('fov-value').value=walkCamera.fov+'°';
   walkCamera.updateProjectionMatrix();
  }
+ function updateBackdrop(){
+  const daylight=view==='walk'?'#ded1bf':getComputedStyle(viewport).backgroundColor;
+  scene.background.set(evening?'#555963':daylight);
+ }
  function lightPreset(){
   const firstPerson=view==='walk';
   renderer.toneMappingExposure=firstPerson?1.06:.99;
@@ -622,7 +626,7 @@ try{
   outside.scene.visible=firstPerson;
   stairwells.visible=firstPerson;
   outside.setLighting(evening);
-  scene.background.set(evening?'#555963':'#ded1bf');
+  updateBackdrop();
   fills.forEach(light=>light.intensity=evening?4.7:5.4);
  }
  function resize(){
@@ -687,14 +691,6 @@ try{
   setView(button.dataset.view);
   if(view==='walk'&&desktopActivation(event))movement.capture();
  });
- document.getElementById('bathroom').onclick=event=>{
-  if(view!=='walk')setView('walk');
-  feedback.textContent='';
-  if(peeking)setPeeking(false,{resumeWalk:false});
-  movement.visitBathroom();
-  if(desktopActivation(event))movement.capture();
-  canvas.focus({preventScroll:true});
- };
  document.getElementById('reset').onclick=()=>{
   feedback.textContent='';
   if(peeking)setPeeking(false);
@@ -909,6 +905,10 @@ try{
  const initialView=['overview','plan','walk'].includes(saved.view)?saved.view:'overview';
  setView(initialView,{restoring:true});
  sceneReady=true;
+ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{
+  updateBackdrop();
+  paint();
+ });
  new ResizeObserver(resize).observe(viewport);
 }catch(error){status.hidden=false;status.textContent=localize('This apartment requires a browser with WebGL.','Для просмотра квартиры нужен браузер с WebGL.');console.error(error)}
 }
