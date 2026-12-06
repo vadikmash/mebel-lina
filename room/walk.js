@@ -1,3 +1,4 @@
+import {localize} from './language.js';
 import {sharedFloor,fitsStairwell,floorElevation,streetDoors,ground,farWall} from './stair-layout.js';
 import {beds,hallBench,hallChair,kitchenChairs,chairWallOffset,width,bookcase,couch,openCouch,vacuum,deskCenters,chairSeat,onLivingRug,balcony,balconyCeiling,balconyBack,balconyFront,doors,walkDoors,doorJambWidth,doorLeaf,height,rooms,spawn,walls,woodDoorHandle} from './dimensions.js';
 import {desks,deskCenterX} from './desks.js';
@@ -30,7 +31,7 @@ function furnitureFootprint({x,z,width,depth}){
 const maxJumpHeight=1.05;
 const furniture=[
  ...kitchenChairs,
- ...deskCenters.map((z,i)=>({id:"chair-"+i,action:"Сесть в кресло",x:width/2-chairWallOffset,z:z+(i===0?.184:-.184),width:.50,depth:.50,top:chairSeat,label:'На кресле'})),
+ ...deskCenters.map((z,i)=>({id:"chair-"+i,action:localize('Sit in the armchair','Сесть в кресло'),x:width/2-chairWallOffset,z:z+(i===0?.184:-.184),width:.50,depth:.50,top:chairSeat,label:localize('On the armchair','На кресле')})),
  hallChair,hallBench,couch,{...bookcase,top:1.86},{...vacuum,top:1.19}
 ];
 const rackObstacles=Object.fromEntries(Object.entries(racks).map(([id,rack])=>[
@@ -38,7 +39,7 @@ const rackObstacles=Object.fromEntries(Object.entries(racks).map(([id,rack])=>[
 ]));
 const platform=item=>({...wallFootprint(furnitureFootprint(item)),item});
 const platformsByDesk=Object.fromEntries(Object.entries(desks).map(([id,desk])=>[
- id,deskCenters.map((z,i)=>platform({id:'desk-'+i,x:deskCenterX(desk),z,width:desk.depth,depth:desk.width,top:desk.height,label:'На столе'}))
+ id,deskCenters.map((z,i)=>platform({id:'desk-'+i,x:deskCenterX(desk),z,width:desk.depth,depth:desk.width,top:desk.height,label:localize('On the desk','На столе')}))
 ]));
 const platformsByBed=Object.fromEntries(Object.entries(beds).map(([id,bed])=>[
  id,[...furniture.filter(item=>item.top<=maxJumpHeight),bed].sort((a,b)=>b.top-a.top).map(platform)
@@ -349,14 +350,14 @@ export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>fa
    const {pile,item,opening,sofaFrame}=focus();
    let message='';
    if((opening?.door??opening)!==blockedDoor)blockedDoor=null;
-   if(pile)message='E — убрать кучу';
-   else if(standingPose)message='E — встать';
+   if(pile)message=localize('E — remove the pile','E — убрать кучу');
+   else if(standingPose)message=localize('E — stand up','E — встать');
    else if(opening&&!airborne){
-    if((opening.door??opening)===blockedDoor)message='Отойдите от двери';
+    if((opening.door??opening)===blockedDoor)message=localize('Step away from the door','Отойдите от двери');
     else if(opening.prompt)message=opening.prompt();
-    else message='E — '+(collision.isOpen(opening)?'закрыть ':'открыть ')+(opening.mirrored?'зеркальную дверцу':'дверь');
+    else message='E — '+(collision.isOpen(opening)?localize('close ','закрыть '):localize('open ','открыть '))+(opening.mirrored?localize('the mirrored door','зеркальную дверцу'):localize('the door','дверь'));
    }
-   else if(sofaFrame&&!airborne)message=collision.sofaIsOpen()?'E — сложить диван':'E — разложить диван';
+   else if(sofaFrame&&!airborne)message=collision.sofaIsOpen()?localize('E — fold the sofa','E — сложить диван'):localize('E — unfold the sofa','E — разложить диван');
    else if(item&&!airborne){
     if(item.action)message='E — '+item.action.toLowerCase();
    }
@@ -627,10 +628,6 @@ export function walkingControls({canvas,camera,paint,audio,ambientVisible=()=>fa
    const x=-3.44,support=collision.platformAt(x,z)?.top??0;
    if(!collision.canStand(x,z,support))return;
    restorePose({x,z,yaw,pitch},support);
-   savePose();
-  },
-  visitBathroom(){
-   restorePose({x:-3.06,z:3.64,yaw:1.38,pitch:-.52});
    savePose();
   },
   selectBed(id){

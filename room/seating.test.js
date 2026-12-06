@@ -1,3 +1,4 @@
+import {localize} from './language.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Object3D} from 'three';
@@ -46,11 +47,11 @@ test('E rests on nearby targeted furniture from the floor and restores the stand
    walk.interact();
    target='sofa';
    frame(0);
-   assert.equal(hint,'E — лечь на диван');
+   assert.equal(hint,localize('E — lie on the sofa','E — лечь на диван'));
    const standing=camera.position.clone();
    walk.interact();
    frame(120);
-   assert.equal(hint,'E — встать');
+   assert.equal(hint,localize('E — stand up','E — встать'));
    assert.equal(camera.position.y,couch.top+.17);
    assert(camera.position.x>couch.x && camera.rotation.x>0);
    walk.interact();
@@ -59,7 +60,7 @@ test('E rests on nearby targeted furniture from the floor and restores the stand
    walk.interact();
    target='sofa';
    frame(240);
-   assert.equal(hint,'E — сесть на диван');
+   assert.equal(hint,localize('E — sit on the sofa','E — сесть на диван'));
   }
   walk.stop();
  }

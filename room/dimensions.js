@@ -1,3 +1,4 @@
+import {localize} from './language.js';
 import {playableApartmentNumber} from './apartment-numbers.js';
 import {streetDoors,streetWallDepth} from './stair-layout.js';
 export const width=3.20;
@@ -30,12 +31,12 @@ export const kitchenWindow={left:-3.86,right:-2.42,sill:.86,head:2.14};
 
 const bedWallEdge=-1.54,bedFoot=2.43;
 export const beds={
- original:{name:'Текущая кровать',width:1.64,depth:2.04,height:.76,top:.455,mattressWidth:1.60,headDepth:.02},
- kassiopeya:{name:'Кассиопея 19 BMS',width:1.87,depth:2.25,height:1.20,top:.58,mattressWidth:1.80,headDepth:.23}
+ original:{name:localize('Existing bed','Текущая кровать'),width:1.64,depth:2.04,height:.76,top:.455,mattressWidth:1.60,headDepth:.02},
+ kassiopeya:{name:localize('Kassiopeya 19 BMS','Кассиопея 19 BMS'),width:1.87,depth:2.25,height:1.20,top:.58,mattressWidth:1.80,headDepth:.23}
 };
 for(const bed of Object.values(beds)){
  bed.id='bed';
- bed.action='Лечь на кровать';
+ bed.action=localize('Lie on the bed','Лечь на кровать');
  bed.lying=true;
  bed.restYaw=Math.PI;
  bed.x=bedWallEdge+bed.width/2;
@@ -44,19 +45,19 @@ for(const bed of Object.values(beds)){
 }
 export const bookcase={x:-1.04,z:2.60,width:.99,depth:.32};
 // Footprints use room axes. The sofa faces across the room, so its arm-to-arm width runs along Z.
-export const couch={id:"sofa",top:.4505,action:"Сесть на диван",restYaw:Math.PI/2,x:1.16,z:3.97,width:.80,depth:1.17};
+export const couch={id:"sofa",top:.4505,action:localize('Sit on the sofa','Сесть на диван'),restYaw:Math.PI/2,x:1.16,z:3.97,width:.80,depth:1.17};
 // Two pull-out sections extend towards the centre of the room (negative X).
 export const sofaTravel=1.266;
-export const openCouch={...couch,action:"Лечь на диван",lying:true,x:couch.x-sofaTravel/2,width:couch.width+sofaTravel};
-export const hallChair={id:'hall-chair',x:-3.58,z:4.70,width:.40,depth:.40,top:.45,action:'Сесть на стул',restYaw:Math.PI};
-export const hallBench={id:'hall-bench',x:-5.00,z:4.678,width:.87,depth:.35,top:.44,action:'Сесть на скамью',restYaw:Math.PI};
+export const openCouch={...couch,action:localize('Lie on the sofa','Лечь на диван'),lying:true,x:couch.x-sofaTravel/2,width:couch.width+sofaTravel};
+export const hallChair={id:'hall-chair',x:-3.58,z:4.70,width:.40,depth:.40,top:.45,action:localize('Sit on the chair','Сесть на стул'),restYaw:Math.PI};
+export const hallBench={id:'hall-bench',x:-5.00,z:4.678,width:.87,depth:.35,top:.44,action:localize('Sit on the bench','Сесть на скамью'),restYaw:Math.PI};
 export const vacuum={x:1.35,z:4.72,width:.32,depth:.245};
 export const deskCenters=[.786,2.734];
 export const deskTop=.780;
 export const chairWallOffset=.675;
 export const kitchenChairs=[[-2.57,1.38,-Math.PI/2],[-1.99,1.98,0]].map(([x,z,restYaw],index)=>({
  id:'kitchen-chair-'+index,x,z,width:.34,depth:.34,top:.4585,
- action:'Сесть на стул',restYaw
+ action:localize('Sit on the chair','Сесть на стул'),restYaw
 }));
 export const chairSeat=.5185;
 export const rackCenter=1.76;
@@ -68,19 +69,19 @@ export function onLivingRug({x,z},width=livingRug.width,depth=livingRug.depth){
 
 // The footprints meet along partitions so floor, ceiling and walking share the same outline.
 export const rooms=[
- {id:'living',name:'Жилая комната',area:'17,4',label:[.30,2.77],finish:'wood',
+ {id:'living',name:localize('Living room','Жилая комната'),area:17.4,label:[.30,2.77],finish:'wood',
   outline:[[left,0],[right,0],[right,closetFront],[nicheRight,closetFront],[nicheRight,nicheFront],[left,nicheFront]]},
- {id:'kitchen',name:'Кухня',area:'6,6',label:[-2.94,1.31],finish:'wood',
+ {id:'kitchen',name:localize('Kitchen','Кухня'),area:6.6,label:[-2.94,1.31],finish:'wood',
   outline:[[kitchenLeft,0],[left,0],[left,kitchenDoorZ],[bathRight,kitchenDoorZ],[bathRight,bathBottom],[kitchenLeft,bathBottom]]},
- {id:'bath',name:'Санузел',area:'2,6',label:[-3.49,3.34],finish:'tile',
+ {id:'bath',name:localize('Bathroom','Санузел'),area:2.6,label:[-3.49,3.34],finish:'tile',
   outline:[[kitchenLeft,bathBottom],[bathRight,bathBottom],bathCorner,bathShoulder,[kitchenLeft,bathTop]]},
- {id:'hall',name:'Коридор',area:'5,8',label:[-3.43,4.94],finish:'wood',
+ {id:'hall',name:localize('Hallway','Коридор'),area:5.8,label:[-3.43,4.94],finish:'wood',
   outline:[[hallLeft,hallReturn],[kitchenLeft,hallReturn],[kitchenLeft,bathTop],bathShoulder,bathCorner,[bathRight,kitchenDoorZ],[left,kitchenDoorZ],[left,length],[entranceRight,length],entranceThreshold.b,entranceThreshold.a,[entranceLeft,length],[hallLeft,length]]},
- {id:'niche',name:nicheLabel,area:'0,5',label:[-1.26,5.17],finish:'wood',
+ {id:'niche',name:nicheLabel,area:0.5,label:[-1.26,5.17],finish:'wood',
   outline:[[left,nicheFront],[nicheRight,nicheFront],[nicheRight,length],[left,length]]},
- {id:'closet',name:'Встроенный шкаф',label:[.36,5.27],finish:'wood',
+ {id:'closet',name:localize('Built-in wardrobe','Встроенный шкаф'),label:[.36,5.27],finish:'wood',
   outline:[[nicheRight,closetFront],[right,closetFront],[right,length],[nicheRight,length]]},
- {id:'balcony',name:'Балкон',area:'2,4',label:[-.38,balconyBack-balconyDepth/2],finish:'wood',
+ {id:'balcony',name:localize('Balcony','Балкон'),area:2.4,label:[-.38,balconyBack-balconyDepth/2],finish:'wood',
   outline:[[balcony.left,balconyFront],[balcony.right,balconyFront],[balcony.right,balconyBack],[balconyDoor.right,balconyBack],[balconyDoor.right,0],[balconyDoor.left,0],[balconyDoor.left,balconyBack],[balcony.left,balconyBack]]}
 ];
 

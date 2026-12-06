@@ -1,3 +1,4 @@
+import {localize} from './language.js';
 import * as T from 'three';
 import {addBathroomDetails,cabinetContents,cabinetOrganizer} from './bathroom-details.js';
 import {box,group,mat,mesh,rod,texture,walkFixture} from './furniture.js';
@@ -80,7 +81,7 @@ function tap(parent,x,y,z,drop,controls){
  rod(tap,'Излив',[0,.095,0],[.105,.093,0],.014,chrome);
  const lever=box(tap,'Рычаг',.02,.126,0,.088,.013,.024,chrome,.005);
  const stream=rod(tap,'Вода',[.104,.086,0],[.104,-drop,0],.005,water);
- controls.push({object:tap,sound:'tap',off:'Включить воду',on:'Выключить воду',apply(active){
+ controls.push({object:tap,sound:'tap',off:localize('Turn on the tap','Включить воду'),on:localize('Turn off the tap','Выключить воду'),apply(active){
   stream.visible=active;lever.rotation.z=active?.32:0;
  }});
 }
@@ -119,7 +120,7 @@ export function furnishBathroom(root,partitions,exterior){
  cloth.computeVertexNormals();
  mesh(drape,'Складки ткани',cloth,fabric);
  for(let i=0;i<=8;i++)mesh(drape,'Кольцо',new T.TorusGeometry(.025,.003,6,16),chrome,-i/8,-.012,0).rotation.y=Math.PI/2;
- controls.push({object:drape,off:'Задвинуть шторку',on:'Отодвинуть шторку',apply(active){drape.scale.x=active?1.42:.21}});
+ controls.push({object:drape,off:localize('Close the shower curtain','Задвинуть шторку'),on:localize('Open the shower curtain','Отодвинуть шторку'),apply(active){drape.scale.x=active?1.42:.21}});
  const sink=group(root,'Раковина на пьедестале',-3.96,0,3.44);
  walkFixture(vessel(sink,'Пьедестал',[[.11,0,.104],[.10,.06,.098],[.067,.49,.075],[.115,.72,.126]],1,porcelain));
  walkFixture(vessel(sink,'Раковина',[[.085,.64,.105],[.18,.74,.206],[.216,.82,.225],[.211,.838,.22],[.17,.827,.18],[.129,.75,.14],[.001,.715,.001]],1,porcelain));
@@ -134,7 +135,7 @@ export function furnishBathroom(root,partitions,exterior){
  const mirrorDoor=group(root,'Зеркальная дверца',-4.021,1.53,3.195);
  box(mirrorDoor,'Основа дверцы',0,0,.228,.015,.873,.456,whitePanel,.005);
  const mirrorFace=box(mirrorDoor,'Зеркало',.009,0,.228,.004,.863,.449,mirror,.002);
- controls.push({object:mirrorDoor,off:'Открыть зеркальный шкафчик',on:'Закрыть зеркальный шкафчик',apply(open){mirrorDoor.rotation.y=open?1.38:0}});
+ controls.push({object:mirrorDoor,off:localize('Open the mirror cabinet','Открыть зеркальный шкафчик'),on:localize('Close the mirror cabinet','Закрыть зеркальный шкафчик'),apply(open){mirrorDoor.rotation.y=open?1.38:0}});
  const wc=group(root,'Унитаз',-3.858,0,3.945);
  walkFixture(vessel(wc,'Чаша унитаза',[[.125,0,.107],[.112,.16,.096],[.17,.24,.135],[.232,.373,.163],[.222,.395,.158],[.174,.392,.113],[.105,.25,.07],[.001,.235,.001]],1,porcelain));
  const tank=walkFixture(box(wc,'Бачок',-.229,.51,0,.148,.406,.317,porcelain,.032));
@@ -143,7 +144,7 @@ export function furnishBathroom(root,partitions,exterior){
  flush.attach(tank);
  const button=disc(flush,'Кнопка смыва',0,0,0,.026,.026,chrome);
  const pool=disc(flush,'Вода в унитазе',.229,-.452,0,.108,.073,water);
- controls.push({object:flush,off:'Смыть воду',sound:'flush',duration:2.6,apply(progress){
+ controls.push({object:flush,off:localize('Flush the toilet','Смыть воду'),sound:'flush',duration:2.6,apply(progress){
   const swirl=Math.sin(Math.PI*progress);
   pool.scale.set(.108+swirl*.022,1,.073+swirl*.013);
   pool.position.y=-.452+swirl*.035;
@@ -151,7 +152,7 @@ export function furnishBathroom(root,partitions,exterior){
  }});
  const lid=group(root,'Крышка унитаза',-3.991,.414,3.945);
  disc(lid,'Крышка',.159,0,0,.204,.156,porcelain);
- controls.push({object:lid,off:'Опустить крышку',on:'Поднять крышку',apply(closed){lid.rotation.z=closed?0:1.55}});
+ controls.push({object:lid,off:localize('Lower the lid','Опустить крышку'),on:localize('Lift the lid','Поднять крышку'),apply(closed){lid.rotation.z=closed?0:1.55}});
  const cabinet=group(root,'Шкаф над унитазом',-4.055,0,3.936);
  for(const side of [-1,1])box(cabinet,'Боковина',0,1.60,side*.267,.23,1.45,.015,whitePanel);
  for(const y of [.884,1.415,1.69,2.32])box(cabinet,'Полка',0,y,0,.23,.016,.54,whitePanel);
@@ -160,7 +161,7 @@ export function furnishBathroom(root,partitions,exterior){
   const door=group(root,'Дверца шкафа',-3.93,0,3.936+side*.266);
   box(door,'Фасад',0,1.148,-side*.132,.018,.51,.262,whitePanel,.005);
   box(door,'Ручка',.016,1.345,-side*.228,.024,.065,.011,chrome,.004);
-  controls.push({object:door,off:'Открыть шкафчик',on:'Закрыть шкафчик',apply(open){door.rotation.y=open?-side*1.35:0}});
+  controls.push({object:door,off:localize('Open the cabinet','Открыть шкафчик'),on:localize('Close the cabinet','Закрыть шкафчик'),apply(open){door.rotation.y=open?-side*1.35:0}});
  }
  cabinetOrganizer(cabinet);
  const warmer=group(root,'Полотенцесушитель',-3.86,0,4.264);
@@ -187,6 +188,6 @@ export function windowBlinds(root){
   slats.forEach(g=>g.dispose());
   for(const x of [-w*.34,w*.34])rod(moving,'Тесьма',[x,0,0],[x,-h,0],.0025,fabric);
   box(moving,'Нижняя планка',0,-h,0,w,.015,.025,whitePanel);
-  return {object:blind,off:'Опустить жалюзи '+room,on:'Поднять жалюзи '+room,apply(down){moving.scale.y=down?1:.13}};
+  return {object:blind,off:localize('Lower the living room blinds','Опустить жалюзи '+room),on:localize('Raise the living room blinds','Поднять жалюзи '+room),apply(down){moving.scale.y=down?1:.13}};
  });
 }

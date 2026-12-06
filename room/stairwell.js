@@ -1,3 +1,4 @@
+import {localize} from './language.js';
 import {apartmentsPerFloor,firstApartmentByEntrance,playableApartmentNumber} from './apartment-numbers.js';
 import {cladStreetBalcony,streetBalconyWidth,streetBalconyCenter} from './street-balcony.js';
 import {balconyFront,balconyBack,balconyWindow,balconyDoor,kitchenWindow} from './dimensions.js';
@@ -130,7 +131,7 @@ export function makeStairwell(batch,section){
   door(n+2,axis-.62,nearWall+.026,y,0);
   door(n,leftEnd+.08,nearWall+.82,y,Math.PI/2);
   door(n+1,rightEnd-.08,nearWall+.82,y,-Math.PI/2);
-  sign(shell,String(i+1)+' этаж',axis,y+1.73,nearWall+.015,.32,.13);
+  sign(shell,localize('Floor '+(i+1),(i+1)+' этаж'),axis,y+1.73,nearWall+.015,.32,.13);
   block('Плафон',axis,y+2.27,nearWall+.06,.23,.13,.11,lamp);
  }
  landing(nearWall,farWall,top);
@@ -273,8 +274,8 @@ export function makeStairwell(batch,section){
  block('Карниз',-.075,top+.11,farWall+.24,19.85,.17,.76,concrete);
  for(const x of [-7.8,5.8])masonry(x,top+.98,farWall*.56,.78,1.57,.53);
  block('Козырёк',doorX,lintel+.18,farWall+.95,2.06,.14,1.78,concrete);
- sign(shell,'ПОДЪЕЗД '+section.number,doorX+.99,ground+1.77,farWall+.516,.47,.13);
- sign(shell,'КВ. '+first+'–'+(first+apartmentCount-1),doorX,lintel+.055,farWall+.515,.82,.095);
+ sign(shell,localize('ENTRANCE ','ПОДЪЕЗД ')+section.number,doorX+.99,ground+1.77,farWall+.516,.47,.13);
+ sign(shell,localize('APTS. ','КВ. ')+first+'–'+(first+apartmentCount-1),doorX,lintel+.055,farWall+.515,.82,.095);
  for(let i=0;i<apartmentCount;i++){
   const z=turnStart+.25+(i%apartmentsPerFloor)*.24,y=ground+1.63-Math.floor(i/apartmentsPerFloor)*.245;
   block('Почтовый ящик',leftEnd+.14,y,z,.15,.235,.23,steel);
@@ -296,17 +297,17 @@ export function makeStairwell(batch,section){
  const panel=group(display,'Домофон',entryDoor.b[0]+.19,ground+1.33,farWall+.55);
  box(panel,'Корпус',0,0,0,.19,.33,.045,steel);
  box(panel,'Дисплей',0,.097,.025,.13,.048,.014,iron);
- sign(panel,'КЛЮЧ',0,.098,.034,.11,.032);
+ sign(panel,localize('KEY','КЛЮЧ'),0,.098,.034,.11,.032);
  for(let i=0;i<12;i++){
   const x=(i%3-1)*.044,y=.039-Math.floor(i/3)*.035;
   box(panel,'Клавиша',x,y,.029,.034,.027,.014,trim);
-  sign(panel,'123456789С0В'[i],x,y,.037,.029,.022);
+  sign(panel,localize('123456789C0B','123456789С0В')[i],x,y,.037,.029,.022);
  }
  box(panel,'Считыватель ключа',0,-.116,.026,.067,.039,.018,iron);
  const exitButton=group(display,'Кнопка выхода',entryDoor.b[0]+.19,ground+1.30,farWall-.028);
  exitButton.rotation.y=Math.PI;
  box(exitButton,'Корпус кнопки',0,0,0,.16,.22,.05,steel);
- sign(exitButton,'ВЫХОД',0,.060,.027,.12,.038);
+ sign(exitButton,localize('EXIT','ВЫХОД'),0,.060,.027,.12,.038);
  const push=mesh(exitButton,'Нажимная кнопка',new T.CylinderGeometry(.042,.042,.024,24),enamel,0,-.031,.037);
  push.rotation.x=Math.PI/2;
  display.position.x=section.offset;

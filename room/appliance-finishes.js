@@ -1,3 +1,4 @@
+import {localize} from './language.js';
 import * as T from 'three';
 import {mat,mesh,texture} from './furniture.js';
 
@@ -34,7 +35,7 @@ export function microwaveControls(ctx,w,h){
  ctx.fillStyle='#25302f';ctx.fillRect(22,9,w-44,48);
  ctx.fillStyle='#a1dfdd';ctx.font='bold 39px monospace';ctx.textAlign='right';ctx.fillText('12:00',w-38,47);
  ctx.textAlign='center';ctx.font='bold 20px Arial';
- const keys=['СВЧ','Режим','Вес','Часы','10 мин','1 мин','10 сек','Старт'];
+ const keys=[localize('Power','СВЧ'),localize('Mode','Режим'),localize('Weight','Вес'),localize('Clock','Часы'),localize('10 min','10 мин'),localize('1 min','1 мин'),localize('10 sec','10 сек'),localize('Start','Старт')];
  keys.forEach((text,i)=>{
   const x=18+(i%2)*241,y=68+Math.floor(i/2)*45;
   ctx.fillStyle='#626769';ctx.fillRect(x,y,229,37);

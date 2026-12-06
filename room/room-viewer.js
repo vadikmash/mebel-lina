@@ -1,4 +1,4 @@
-import {playableApartmentNumber} from './apartment-numbers.js';
+import {locale,localize} from './language.js';
 import {peepholeView} from './peephole.js';
 import {makeStairwell} from './stairwell.js';
 import {sections,leftExit,rightExit,ground} from './stair-layout.js';
@@ -41,7 +41,7 @@ const cameraSettings=document.getElementById('camera-settings');
 const eyeInput=document.getElementById('eye-level');
 const fieldInput=document.getElementById('field-of-view');
 const sound=document.getElementById('sound');
-const canvasLabel='Трёхмерная квартира. WASD или стрелки — движение, пробел — прыжок, H — навалить кучу, E — взаимодействие.';
+const canvasLabel=localize('3D apartment. Use WASD or the arrow keys to move, Space to jump, H to leave a pile, and E to interact.','Трёхмерная квартира. WASD или стрелки — движение, пробел — прыжок, H — навалить кучу, E — взаимодействие.');
 const connectBudget=setupBudget();
 const sceneStorageKey='mebel-lina.apartment';
 let saved={};
@@ -105,7 +105,7 @@ function createRugOutline(){
 }
 
 async function initialize(){
-status.textContent='Загружается 3D-квартира…';
+status.textContent=localize('Loading the 3D apartment…','Загружается 3D-квартира…');
 try{
  const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,powerPreference:'high-performance'});
  const canvas=renderer.domElement;
@@ -120,7 +120,7 @@ try{
  renderer.toneMappingExposure=.99;
  viewport.append(canvas);
  const scene=new T.Scene();
- scene.background=new T.Color('#ded1bf');
+ scene.background=new T.Color(getComputedStyle(viewport).backgroundColor);
  const pmrem=new T.PMREMGenerator(renderer);
  const roomEnvironment=new RoomEnvironment();
  const environmentMap=pmrem.fromScene(roomEnvironment,.08);
@@ -285,7 +285,7 @@ try{
   if(control.action==='enterTub'){
    registerTarget(control.object,{
     reach:1.9, // The bottom of the tub is beneath the standing player's eye level.
-    prompt:()=>movement.inTub()?'E — выйти из ванны':'E — залезть в ванну',
+    prompt:()=>movement.inTub()?localize('E — climb out of the tub','E — выйти из ванны'):localize('E — climb into the tub','E — залезть в ванну'),
     toggle:()=>movement.crossTubRim()
    });
    continue;
@@ -331,12 +331,12 @@ try{
 
  const tvTurn=document.getElementById('tv-turn');
  const televisionAction={
-  prompt:()=>tvTurn.getAttribute('aria-pressed')==='true'?'E — сложить кронштейн':'E — повернуть телевизор к кровати',
+  prompt:()=>tvTurn.getAttribute('aria-pressed')==='true'?localize('E — fold the mount','E — сложить кронштейн'):localize('E — turn the TV toward the bed','E — повернуть телевизор к кровати'),
   toggle:()=>tvTurn.click()
  };
  registerTarget(television.root,televisionAction);
  const glazingAction={
-  prompt:()=>glazingOpen?'E — закрыть створки балкона':'E — открыть створки балкона',
+  prompt:()=>glazingOpen?localize('E — close the balcony panels','E — закрыть створки балкона'):localize('E — open the balcony panels','E — открыть створки балкона'),
   toggle:toggleGlazing
  };
  const proxies=new T.Group();
@@ -352,7 +352,7 @@ try{
 
  for(const {side,label,panel,setClosed} of model.curtains.halves){
   let closed=saved.curtains?.[side]===true;
-  const actionLabel=()=>`${closed?'Открыть':'Закрыть'} ${label}`;
+  const actionLabel=()=>`${closed?localize('Open','Открыть'):localize('Close','Закрыть')} ${label}`;
   function apply(){
    curtains[side]=closed;
    setClosed(closed);
@@ -379,7 +379,7 @@ try{
   if(!value&&resumeWalk)canvas.focus({preventScroll:true});
   viewport.classList.toggle('is-peeking',value);
   exitPeephole.hidden=!value;
-  if(value)exitPeephole.textContent=document.pointerLockElement===canvas?'Отойти · E или щелчок':'Отойти от глазка · E';
+  if(value)exitPeephole.textContent=document.pointerLockElement===canvas?localize('Step away · E or click','Отойти · E или щелчок'):localize('Step away from the peephole · E','Отойти от глазка · E');
   actions.invalidateAim();
   paint();
  }
@@ -398,8 +398,8 @@ try{
   stairwells.add(stairwell.display);
   const {door}=section;
   registerTarget(stairwell.leaf,door);
-  registerTarget(stairwell.panel,{door,unlockFrom:'outside',prompt:()=>'E — приложить ключ'});
-  registerTarget(stairwell.exitButton,{door,unlockFrom:'inside',prompt:()=>'E — нажать кнопку выхода'});
+  registerTarget(stairwell.panel,{door,unlockFrom:'outside',prompt:()=>localize('E — tap the key','E — приложить ключ')});
+  registerTarget(stairwell.exitButton,{door,unlockFrom:'inside',prompt:()=>localize('E — press the exit button','E — нажать кнопку выхода')});
   const opening=doorwayTarget(door);
   opening.position.y+=ground;
   proxies.add(opening);
@@ -423,7 +423,7 @@ try{
    hit.position.set(lens.position.x,lens.position.y,-.030);
    hit.visible=false;
    displayLeaf.add(hit);
-   const target={prompt:()=>'E — посмотреть в глазок',toggle:()=>setPeeking(true)};
+   const target={prompt:()=>localize('E — look through the peephole','E — посмотреть в глазок'),toggle:()=>setPeeking(true)};
    display.setPeepholeOpen=open=>{targets.set(hit,open?door:target)};
    display.setPeepholeOpen(false);
   }
@@ -453,7 +453,7 @@ try{
  const labels=rooms.map(({id,name,area,label:[x,z]})=>{
   const item=document.createElement('span');
   item.className=id==='niche'||id==='closet'?'plan-room plan-room-small':'plan-room';
-  item.textContent=area?name+' · '+area+' м²':name;
+  item.textContent=area?name+' · '+area.toLocaleString(locale)+localize(' m²',' м²'):name;
   planLabels.append(item);
   return {item,point:new T.Vector3(x,0,-z)};
  });
@@ -582,7 +582,7 @@ try{
   aim:actions.aim,
   removePile(){
    const removed=actions.removePile();
-   feedback.textContent=removed?'Куча убрана':'';
+   feedback.textContent=removed?localize('Pile removed','Куча убрана'):'';
    return removed;
   },
   onHint(message){if(hint.textContent!==message)hint.textContent=message},
@@ -612,6 +612,10 @@ try{
   document.getElementById('fov-value').value=walkCamera.fov+'°';
   walkCamera.updateProjectionMatrix();
  }
+ function updateBackdrop(){
+  const daylight=view==='walk'?'#ded1bf':getComputedStyle(viewport).backgroundColor;
+  scene.background.set(evening?'#555963':daylight);
+ }
  function lightPreset(){
   const firstPerson=view==='walk';
   renderer.toneMappingExposure=firstPerson?1.06:.99;
@@ -622,7 +626,7 @@ try{
   outside.scene.visible=firstPerson;
   stairwells.visible=firstPerson;
   outside.setLighting(evening);
-  scene.background.set(evening?'#555963':'#ded1bf');
+  updateBackdrop();
   fills.forEach(light=>light.intensity=evening?4.7:5.4);
  }
  function resize(){
@@ -687,14 +691,6 @@ try{
   setView(button.dataset.view);
   if(view==='walk'&&desktopActivation(event))movement.capture();
  });
- document.getElementById('bathroom').onclick=event=>{
-  if(view!=='walk')setView('walk');
-  feedback.textContent='';
-  if(peeking)setPeeking(false,{resumeWalk:false});
-  movement.visitBathroom();
-  if(desktopActivation(event))movement.capture();
-  canvas.focus({preventScroll:true});
- };
  document.getElementById('reset').onclick=()=>{
   feedback.textContent='';
   if(peeking)setPeeking(false);
@@ -730,7 +726,7 @@ try{
  crouchButton.onblur=()=>movement.holdCrouch('button',false);
  function applyEyeLevel(){
   movement.setEyeLevel(Number(eyeInput.value)/100);
-  document.getElementById('eye-value').value=eyeInput.value+' см';
+  document.getElementById('eye-value').value=eyeInput.value+localize(' cm',' см');
  }
  eyeInput.oninput=()=>{applyEyeLevel();saveState({eyeLevel:Number(eyeInput.value)})};
  fieldInput.oninput=()=>{fitWalk();saveState({fieldOfView:Number(fieldInput.value)});paint()};
@@ -786,7 +782,7 @@ try{
   // Fullscreen consumes the gesture, so capture the mouse first.
   if(desktopActivation(event))movement.capture();
   try{await viewport.requestFullscreen()}
-  catch{document.getElementById('export-status').textContent='Полноэкранный режим недоступен.'}
+  catch{document.getElementById('export-status').textContent=localize('Full screen is unavailable.','Полноэкранный режим недоступен.')}
  }
  fullscreen.onclick=toggleFullscreen;
  document.addEventListener('keydown',event=>{
@@ -824,10 +820,10 @@ try{
    outlines?.removeFromParent();
    const data=await new GLTFExporter().parseAsync(exportRoot,{binary:true,maxTextureSize:1536});
    const url=URL.createObjectURL(new Blob([data],{type:'model/gltf-binary'}));
-   const link=document.createElement('a');link.href=url;link.download='kvartira-'+playableApartmentNumber+'.glb';link.click();
+   const link=document.createElement('a');link.href=url;link.download='furniture-42.glb';link.click();
    setTimeout(()=>URL.revokeObjectURL(url),2000);
-   message.textContent='Модель сохранена.';
-  }catch(error){message.textContent='Экспорт не удался.';console.error(error)}
+   message.textContent=localize('Model saved.','Модель сохранена.');
+  }catch(error){message.textContent=localize('Export failed.','Экспорт не удался.');console.error(error)}
   finally{save.disabled=false}
  };
  if(Number.isFinite(saved.eyeLevel))eyeInput.value=saved.eyeLevel;
@@ -909,7 +905,11 @@ try{
  const initialView=['overview','plan','walk'].includes(saved.view)?saved.view:'overview';
  setView(initialView,{restoring:true});
  sceneReady=true;
+ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{
+  updateBackdrop();
+  paint();
+ });
  new ResizeObserver(resize).observe(viewport);
-}catch(error){status.hidden=false;status.textContent='Для просмотра квартиры нужен браузер с WebGL.';console.error(error)}
+}catch(error){status.hidden=false;status.textContent=localize('This apartment requires a browser with WebGL.','Для просмотра квартиры нужен браузер с WebGL.');console.error(error)}
 }
 initialize();

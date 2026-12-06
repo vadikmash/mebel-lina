@@ -1,11 +1,26 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Квартира {{apartmentNumber}} · 3D</title>
+<title>Furniture 42</title>
 <style>
-:root{color-scheme:light;--ink:#312720;--muted:#66564a;--line:#e4d7c6;--surface:#fffaf1;--accent:#734536;--page:#f4ede2}
+:root{
+ color-scheme:light dark;
+ --ink:#312720;--muted:#66564a;--line:#e4d7c6;--surface:#fffaf1;--accent:#734536;--page:#f4ede2;
+ --backdrop:#ded1bf;--overlay:#fffaf3f7;--menu:#fff9eedb;
+ --control-hover:#efe1d1;--control-active:#dab99f;--control-border:#9a8172;--focus:#8a604b;
+ --highlight:#f5e4ce;--highlight-edge:#a16c30
+}
+@media(prefers-color-scheme:dark){
+ :root{
+  --ink:#f3e8db;--muted:#c9b9aa;--line:#53463d;--surface:#292421;--accent:#efb89a;--page:#1c1917;
+  --backdrop:#302b29;--overlay:#292421f7;--menu:#292421ef;
+  --control-hover:#453a32;--control-active:#614c3b;--control-border:#978476;--focus:#f4bd96;
+  --highlight:#493a2e;--highlight-edge:#e5ae71
+ }
+}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--page);color:var(--ink);font:15px/1.48 system-ui,sans-serif}
@@ -19,11 +34,11 @@ header p{margin-top:9px;color:var(--muted)}
 .toolbar{min-height:51px;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 10px;flex-wrap:wrap}
 .toolbar>div{display:flex;gap:3px;flex-wrap:wrap}
 button{color:inherit;font:inherit;cursor:pointer;border:0;border-radius:6px;background:transparent;padding:7px 10px}
-button:hover,button[aria-pressed=true]{background:#efe1d1}
-button:focus-visible,a:focus-visible,canvas:focus-visible{outline:2px solid #8a604b;outline-offset:-2px}
-#save,#reset{border:1px solid #d5bbab;color:var(--accent)}
+button:hover,button[aria-pressed=true]{background:var(--control-hover)}
+button:focus-visible,a:focus-visible,canvas:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+#save,#reset{border:1px solid var(--control-border);color:var(--accent)}
 #save:disabled{opacity:.55}
-#viewport{height:clamp(470px,74dvh,950px);position:relative;background:#ded1bf;border-block:1px solid var(--line)}
+#viewport{height:clamp(470px,74dvh,950px);position:relative;background:var(--backdrop);border-block:1px solid var(--line)}
 #viewport canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 #viewport canvas:active{cursor:grabbing}
 #viewport.is-plan canvas{cursor:default}
@@ -38,7 +53,7 @@ button:focus-visible,a:focus-visible,canvas:focus-visible{outline:2px solid #8a6
 #peephole-exit{color:#fff;background:#292622;border:1px solid #827a6e;border-radius:4px;padding:8px 14px;position:absolute;bottom:4%;left:50%;transform:translateX(-50%);z-index:2}
 #walk-hint:empty{display:none}
 #plan-labels{position:absolute;inset:0;pointer-events:none}
-.plan-room{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;color:#372e27;background:#fff9ede8;border-radius:4px;padding:3px 6px;font-size:clamp(9px,1.13vw,13px)}
+.plan-room{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;color:var(--ink);background:var(--overlay);border-radius:4px;padding:3px 6px;font-size:clamp(9px,1.13vw,13px)}
 .plan-room-small{font-size:clamp(8px,.95vw,11px);padding:2px 3px}
 #walk-controls{display:flex;justify-content:space-between;align-items:center;gap:9px;padding:7px 11px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 #walk-controls div{display:flex;gap:5px;flex-wrap:wrap}
@@ -46,22 +61,22 @@ button:focus-visible,a:focus-visible,canvas:focus-visible{outline:2px solid #8a6
 .camera-settings label{display:flex;align-items:center;gap:7px}
 .camera-settings input{width:77px;accent-color:var(--accent)}
 .camera-settings output{min-width:36px;font-variant-numeric:tabular-nums}
-[data-move]{display:grid;place-items:center;touch-action:none;user-select:none;min-width:40px;height:40px;background:#efe1d1}
-[data-move]:active{background:#dab99f}
+[data-move]{display:grid;place-items:center;touch-action:none;user-select:none;min-width:40px;height:40px;background:var(--control-hover)}
+[data-move]:active{background:var(--control-active)}
 .caption{padding:10px 14px;color:var(--muted);font-size:13px}
 .details section{padding:16px 17px}
 .details section+section{border-top:1px solid var(--line)}
 .budget-kind{display:block;font-weight:600;margin-bottom:2px}
-.budget-items select{display:block;font:inherit;color:inherit;background:#fffaf1;border:1px solid #d5bbab;border-radius:6px;padding:5px 8px;width:100%;margin-top:7px}
-.budget-items select:focus-visible{outline:2px solid #8a604b}
+.budget-items select{display:block;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--control-border);border-radius:6px;padding:5px 8px;width:100%;margin-top:7px}
+.budget-items select:focus-visible{outline:2px solid var(--focus)}
 .budget-items{list-style:none;padding:0;margin:0;font-size:13px}
 .budget-items li{position:relative;border-bottom:1px solid var(--line);padding:7px 6px 7px 30px;border-radius:6px}
 .budget-items input[type=checkbox]{position:absolute;left:6px;top:9px;width:16px;height:16px;margin:0;accent-color:var(--accent);cursor:pointer}
 .budget-items input[type=checkbox]:disabled{cursor:default}
-.budget-items li.is-highlighted{background:#f5e4ce;box-shadow:inset 3px 0 #c88d47}
+.budget-items li.is-highlighted{background:var(--highlight);box-shadow:inset 3px 0 var(--highlight-edge)}
 .budget-items select,.budget-items a{overflow-wrap:anywhere}
 .budget-fit{margin-top:7px}
-#tv-turn{border:1px solid #d5bbab;color:var(--accent);padding:4px 8px;margin-top:7px}
+#tv-turn{border:1px solid var(--control-border);color:var(--accent);padding:4px 8px;margin-top:7px}
 #tv-turn:disabled{opacity:.55;cursor:default}
 .budget-total{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:9px 0 4px;font-weight:600}
 .budget-total output{font-size:17px;font-variant-numeric:tabular-nums}
@@ -74,18 +89,18 @@ small{font-size:12px;color:var(--muted);display:block}
 @media(max-width:980px){main{padding:23px 15px}.layout{grid-template-columns:minmax(0,1fr) 273px}button{padding-inline:7px}}
 @media(max-width:740px){.layout{grid-template-columns:1fr}#viewport{height:clamp(385px,115vw,600px)}header{margin-bottom:13px}}
 
-#item-card,#item-menu{position:absolute;z-index:3;width:min(330px,calc(100% - 32px));padding:16px 18px;background:#fffaf3f7;color:var(--ink);border:1px solid #dfcfbd;border-radius:12px;box-shadow:0 6px 26px #25190f32}
+#item-card,#item-menu{position:absolute;z-index:3;width:min(330px,calc(100% - 32px));padding:16px 18px;background:var(--overlay);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 26px #25190f32}
 #item-card{pointer-events:none;width:max-content;max-width:min(300px,calc(100% - 12px));padding:10px 14px}
 .item-kind{font-size:12px;font-weight:650;color:var(--accent)}
 .item-name{display:block;font:normal 21px/1.18 Georgia,serif;margin:4px 0 6px}
 .item-detail,.item-note{font-size:13px;color:var(--muted)}
 .item-shortcut{display:block;font-size:12px;margin-top:8px}
-#item-menu{position:fixed;inset:auto;margin:0;display:flex;flex-direction:column;width:min(284px,100vw);padding:4px;background:rgba(255,249,238,.43);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid #fff9}
+#item-menu{position:fixed;inset:auto;margin:0;display:flex;flex-direction:column;width:min(284px,100vw);padding:4px;background:var(--menu);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--control-border)}
 #item-menu.above{flex-direction:column-reverse}
 #item-menu button{display:block;width:100%;text-align:left;font-size:13px;line-height:1.35;padding:9px 10px}
-#item-menu button.under-cursor,#item-menu:not(.aim-menu) button:enabled:hover,#item-menu button:focus-visible{background:#fffc}
-#item-menu button:disabled{color:#665e56;cursor:default}
-#item-menu button[aria-pressed=true]{background:#fff8;font-weight:650}
+#item-menu button.under-cursor,#item-menu:not(.aim-menu) button:enabled:hover,#item-menu button:focus-visible{background:var(--control-hover)}
+#item-menu button:disabled{color:var(--muted);cursor:default}
+#item-menu button[aria-pressed=true]{background:var(--control-active);font-weight:650}
 #item-menu button[aria-pressed=true]::before{content:'✓ '}
 #item-options{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 #item-menu #item-close{width:auto;align-self:flex-end;font-size:12px;padding:4px 8px}
@@ -95,66 +110,66 @@ small{font-size:12px;color:var(--muted);display:block}
 </style>
 </head>
 <body><main>
-<header><h1>Квартира {{apartmentNumber}}</h1><p>32,9 м² без балкона · по техпаспорту</p></header>
+<header><h1>Furniture 42</h1><p data-ru="32,9 м² без балкона · по техпаспорту">32.9 m² excluding the balcony, according to the apartment records</p></header>
 <div class="layout">
- <section class="viewer" aria-label="Интерактивная 3D-квартира">
+ <section class="viewer" aria-label="Interactive 3D apartment" data-ru-aria-label="Интерактивная 3D-квартира">
   <div class="toolbar">
-   <div role="group" aria-label="Режим просмотра"><button data-view="overview" aria-pressed="true">Обзор</button><button data-view="plan" aria-pressed="false">План</button><button data-view="walk" aria-pressed="false">Прогулка</button><button id="bathroom">В санузел</button></div>
-   <div><button id="mode" aria-pressed="false">Вечерний свет</button><button id="fullscreen" aria-keyshortcuts="F">На весь экран</button><button id="save">Скачать GLB</button></div>
+   <div role="group" aria-label="View mode" data-ru-aria-label="Режим просмотра"><button data-view="overview" aria-pressed="true" data-ru="Обзор">Overview</button><button data-view="plan" aria-pressed="false" data-ru="План">Floor plan</button><button data-view="walk" aria-pressed="false" data-ru="Прогулка">Walk</button></div>
+   <div><button id="mode" aria-pressed="false" data-ru="Вечерний свет">Evening light</button><button id="fullscreen" aria-keyshortcuts="F" data-ru="На весь экран">Full screen</button><button id="save" data-ru="Скачать GLB">Download GLB</button></div>
   </div>
-  <div id="viewport"><p id="scene-status" role="status"><a href="../dist/index.html">Открыть 3D-квартиру</a>. Если сборки ещё нет, выполните <code>npm run build</code> в папке проекта.</p><button id="peephole-exit" hidden>Отойти от глазка · E</button><p id="walk-hint" role="status" hidden></p><div id="item-card" hidden><span class="item-kind"></span><strong class="item-name"></strong><p class="item-detail"></p><span class="item-shortcut"></span></div>
-   <section id="item-menu" role="dialog" popover="manual" aria-label="Варианты предмета" hidden><div id="item-current"></div><div id="item-options" aria-label="Другие варианты"></div><button id="item-close">Закрыть · Esc</button></section>
-   <span id="item-cursor" popover="manual" hidden aria-hidden="true"></span><div id="plan-labels" aria-label="Помещения на плане" hidden></div></div>
+  <div id="viewport"><p id="scene-status" role="status"><a href="../dist/index.html" data-ru="Открыть 3D-квартиру">Open the 3D apartment</a><span data-ru=". Если сборки ещё нет, выполните">. To build the viewer, run</span> <code>npm run build</code> <span data-ru="в папке проекта.">in the project folder.</span></p><button id="peephole-exit" hidden data-ru="Отойти от глазка · E">Step away from the peephole · E</button><p id="walk-hint" role="status" hidden></p><div id="item-card" hidden><span class="item-kind"></span><strong class="item-name"></strong><p class="item-detail"></p><span class="item-shortcut"></span></div>
+   <section id="item-menu" role="dialog" popover="manual" aria-label="Furniture options" data-ru-aria-label="Варианты предмета" hidden><div id="item-current"></div><div id="item-options" aria-label="Other options" data-ru-aria-label="Другие варианты"></div><button id="item-close" data-ru="Закрыть · Esc">Close · Esc</button></section>
+   <span id="item-cursor" popover="manual" hidden aria-hidden="true"></span><div id="plan-labels" aria-label="Rooms on the floor plan" data-ru-aria-label="Помещения на плане" hidden></div></div>
   <div id="walk-controls" hidden>
-   <div role="group" aria-label="Движение"><button data-move="left" aria-label="Влево">←</button><button data-move="forward" aria-label="Вперёд">↑</button><button data-move="back" aria-label="Назад">↓</button><button data-move="right" aria-label="Вправо">→</button></div>
-   <div><button id="crouch" aria-pressed="false" title="Удерживать для приседания">Присесть</button><button id="jump">Прыжок</button><button id="place-pile" aria-keyshortcuts="H">Навалить кучу</button><button id="interact" aria-keyshortcuts="E" title="Убрать, лечь или встать">Взаимодействовать</button><button id="sound" aria-pressed="true">Звук</button><button id="reset">К входу</button></div>
+   <div role="group" aria-label="Movement" data-ru-aria-label="Движение"><button data-move="left" aria-label="Move left" data-ru-aria-label="Влево">←</button><button data-move="forward" aria-label="Move forward" data-ru-aria-label="Вперёд">↑</button><button data-move="back" aria-label="Move back" data-ru-aria-label="Назад">↓</button><button data-move="right" aria-label="Move right" data-ru-aria-label="Вправо">→</button></div>
+   <div><button id="crouch" aria-pressed="false" title="Hold to crouch" data-ru-title="Удерживать для приседания" data-ru="Присесть">Crouch</button><button id="jump" data-ru="Прыжок">Jump</button><button id="place-pile" aria-keyshortcuts="H" data-ru="Навалить кучу">Leave a pile</button><button id="interact" aria-keyshortcuts="E" title="Pick up, lie down, or stand up" data-ru-title="Убрать, лечь или встать" data-ru="Взаимодействовать">Interact</button><button id="sound" aria-pressed="true" data-ru="Звук">Sound</button><button id="reset" data-ru="К входу">Back to entrance</button></div>
   </div>
   <div id="camera-settings" class="camera-settings" hidden>
-   <label>Высота глаз <input id="eye-level" type="range" min="140" max="190" value="172"><output id="eye-value" for="eye-level">172 см</output></label>
-   <label>Угол обзора <input id="field-of-view" type="range" min="47" max="68" value="49"><output id="fov-value" for="field-of-view">49°</output></label>
+   <label><span data-ru="Высота глаз">Eye height</span> <input id="eye-level" type="range" min="140" max="190" value="172"><output id="eye-value" for="eye-level" data-ru="172 см">172 cm</output></label>
+   <label><span data-ru="Угол обзора">Field of view</span> <input id="field-of-view" type="range" min="47" max="68" value="49"><output id="fov-value" for="field-of-view">49°</output></label>
   </div>
-  <div class="caption"><strong>Управление в прогулке</strong>
-   <p>W/S — вперёд и назад, A/D — влево и вправо. Стрелки дублируют движение. Удерживайте Shift, чтобы бежать, или Ctrl, чтобы присесть. Пробел — прыжок. Чтобы запрыгнуть на мебель, двигайтесь к ней во время прыжка. E открывает и закрывает дверь, штору или створки балкона под прицелом. В санузле E открывает шкафчики и корзину, управляет смесителями и шторкой. Наведитесь на бачок и нажмите E для смыва. Через бортик ванны можно перепрыгнуть или перелезть по E. Чтобы поднять или опустить жалюзи, наведитесь на них и нажмите E.</p>
-   <p>Наведите прицел на телевизор или кронштейн и нажмите E, чтобы повернуть экран к кровати. Повторное E складывает кронштейн. Наведите прицел на кресло или сложенный диван и нажмите E, чтобы сесть. На кровати и разложенном диване E позволяет лечь. Повторное E — встать. Наведите прицел на подлокотник, корпус, петлю или декоративную подушку дивана и нажмите E, чтобы разложить или сложить его. H — оставить кучу под собой. Чтобы убрать её, наведите на неё прицел и нажмите E.</p>
-   <p>Наведите курсор или прицел на предмет из сметы. Подойдите ближе. Если у предмета есть варианты, нажмите правую кнопку мыши для примерки. Клик по сцене включает обзор мышью. F — полный экран, Esc — освободить мышь или выйти из прогулки. На сенсорном экране поворачивайте камеру перетаскиванием и используйте кнопки под сценой. Кнопка «Звук» управляет шагами и звуковыми эффектами.</p>
+  <div class="caption"><strong data-ru="Управление в прогулке">Walk controls</strong>
+   <p data-ru="W/S — вперёд и назад, A/D — влево и вправо. Стрелки дублируют движение. Удерживайте Shift, чтобы бежать, или Ctrl, чтобы присесть. Пробел — прыжок. Чтобы запрыгнуть на мебель, двигайтесь к ней во время прыжка. E открывает и закрывает дверь, штору или створки балкона под прицелом. В санузле E открывает шкафчики и корзину, управляет смесителями и шторкой. Наведитесь на бачок и нажмите E для смыва. Через бортик ванны можно перепрыгнуть или перелезть по E. Чтобы поднять или опустить жалюзи, наведитесь на них и нажмите E.">Use W/S to move forward or back and A/D to move sideways. The arrow keys also work. Hold Shift to run or Ctrl to crouch. Press Space to jump. To jump onto furniture, move toward it as you jump. Aim and press E to open a door, draw a curtain, or slide a balcony panel. In the bathroom, use E on cabinets, the laundry basket, taps, or the shower curtain. Aim at the cistern to flush. Jump or press E to climb over the rim of the tub. Aim at the blinds and press E to raise or lower them.</p>
+   <p data-ru="Наведите прицел на телевизор или кронштейн и нажмите E, чтобы повернуть экран к кровати. Повторное E складывает кронштейн. Наведите прицел на кресло или сложенный диван и нажмите E, чтобы сесть. На кровати и разложенном диване E позволяет лечь. Повторное E — встать. Наведите прицел на подлокотник, корпус, петлю или декоративную подушку дивана и нажмите E, чтобы разложить или сложить его. H — оставить кучу под собой. Чтобы убрать её, наведите на неё прицел и нажмите E.">Aim at the TV or its mount and press E to turn the screen toward the bed. Press E again to fold the mount. Aim at an armchair or the folded sofa to sit, or at the bed or unfolded sofa to lie down. Press E to stand up. Aim at the sofa’s armrest, frame, hinge, or throw pillow and press E to fold or unfold it. Press H to leave a pile at your feet. Aim at the pile and press E to remove it.</p>
+   <p data-ru="Наведите курсор или прицел на предмет из сметы. Подойдите ближе. Если у предмета есть варианты, нажмите правую кнопку мыши для примерки. Клик по сцене включает обзор мышью. F — полный экран, Esc — освободить мышь или выйти из прогулки. На сенсорном экране поворачивайте камеру перетаскиванием и используйте кнопки под сценой. Кнопка «Звук» управляет шагами и звуковыми эффектами.">Move close to an item in the budget and point at it with the cursor or crosshair. Right-click to try its other options. Click the scene to look around with the mouse. Press F for full screen or Esc to release the mouse or leave walk mode. On a touchscreen, drag to look around and use the movement buttons below the scene. The Sound button controls footsteps and sound effects.</p>
    <span id="walk-feedback" role="status"></span> <span id="export-status" role="status"></span></div>
  </section>
  <aside class="details">
   <section aria-labelledby="budget-title">
-   <h2 id="budget-title">Предметы и смета</h2>
+   <h2 id="budget-title" data-ru="Предметы и смета">Furniture and budget</h2>
    <ul id="budget-items" class="budget-items"><li id="budget-desk" data-kind="desk">
-    <label class="budget-kind" for="desk-choice">Стол</label>
+    <label class="budget-kind" for="desk-choice" data-ru="Стол">Desk</label>
     <a></a><small></small><select id="desk-choice" disabled></select>
    </li><li id="budget-shelf" data-kind="shelf">
-    <label class="budget-kind" for="shelf-choice">Настенная полка</label>
+    <label class="budget-kind" for="shelf-choice" data-ru="Настенная полка">Wall shelf</label>
     <a></a><small></small><select id="shelf-choice" disabled></select>
    </li><li id="budget-rack" data-kind="rack">
-    <label class="budget-kind" for="rack-choice">Стеллаж</label>
+    <label class="budget-kind" for="rack-choice" data-ru="Стеллаж">Shelving unit</label>
     <a></a><small></small><select id="rack-choice" disabled></select>
    </li><li id="budget-rug" data-kind="rug">
-    <label class="budget-kind" for="rug-choice">Ковёр</label>
+    <label class="budget-kind" for="rug-choice" data-ru="Ковёр">Rug</label>
     <a id="rug-link"></a>
     <small id="rug-details"></small>
     <select id="rug-choice" disabled></select>
    </li><li id="budget-bed" data-kind="bed">
-    <label class="budget-kind" for="bed-choice">Кровать</label>
+    <label class="budget-kind" for="bed-choice" data-ru="Кровать">Bed</label>
     <a></a><small></small><select id="bed-choice" disabled></select>
    </li><li id="budget-tv" data-kind="tv">
-    <label class="budget-kind" for="tv-choice">Телевизор над диваном</label>
+    <label class="budget-kind" for="tv-choice" data-ru="Телевизор над диваном">TV above the sofa</label>
     <a></a><small></small><select id="tv-choice" disabled></select>
     <small id="tv-fit" class="budget-fit" role="status"></small>
-    <button id="tv-turn" type="button" aria-pressed="false" disabled>Повернуть к кровати</button>
+    <button id="tv-turn" type="button" aria-pressed="false" disabled data-ru="Повернуть к кровати">Turn toward the bed</button>
    </li><li id="budget-mount" data-kind="mount">
-    <label class="budget-kind" for="mount-choice">Поворотный кронштейн</label>
+    <label class="budget-kind" for="mount-choice" data-ru="Поворотный кронштейн">Swivel mount</label>
     <a></a><small></small><select id="mount-choice" disabled></select>
    </li></ul>
-   <p class="budget-total"><span id="budget-total-label">Итого</span> <output id="budget-total" for="desk-choice rack-choice rug-choice shelf-choice bed-choice tv-choice" aria-live="polite"></output></p>
-   <small>Цены на <time datetime="2026-12-04">4 декабря 2026</time>. Без доставки и монтажа.</small>
+   <p class="budget-total"><span id="budget-total-label" data-ru="Итого">Total</span> <output id="budget-total" for="desk-choice rack-choice rug-choice shelf-choice bed-choice tv-choice" aria-live="polite"></output></p>
+   <small><span data-ru="Цены на">Prices as of</span> <time datetime="2026-12-04" data-ru="4 декабря 2026">December 4, 2026</time><span data-ru=". Без доставки и монтажа.">. Delivery and installation are extra.</span></small>
   </section>
-  <section><h2>Монтаж телевизора</h2><p class="layout-note">До покупки замерьте расстояние от края полок до шкафа и проверьте открывание фасада. Попросите монтажника проверить основание стены и подобрать крепёж. Складывайте кронштейн перед тем, как пользоваться диваном.</p></section>
-  <section><h2>Планировка</h2><p class="layout-note">Из коридора — открытый проход в жилую комнату и отдельная дверь на кухню. Встроенный шкаф занимает заднюю стену жилой комнаты от шкафа {{apartmentNumber}}–5 до правой стены. Дубовый паркет проходит через всю квартиру и балкон, в санузле — плитка.</p></section>
-  <section><h2>Закрытый балкон</h2><p class="layout-note">Полутёплое алюминиевое остекление. В прогулке наведитесь на центральную створку и нажмите E, чтобы сдвинуть остекление.</p></section>
-  <section><h2>Размеры</h2><p class="layout-note">Жилая комната 3,20 × 5,58 м, кухня шириной 2,53 м. Принята высота потолка 2,50 м. Размеры без отметок восстановлены по масштабу плана.</p></section>
+  <section><h2 data-ru="Монтаж телевизора">Mounting the TV</h2><p class="layout-note" data-ru="До покупки замерьте расстояние от края полок до шкафа и проверьте открывание фасада. Попросите монтажника проверить основание стены и подобрать крепёж. Складывайте кронштейн перед тем, как пользоваться диваном.">Before buying, measure the gap between the shelves and the wardrobe and check that the wardrobe door can open. Ask the installer to check the wall and choose suitable fixings. Fold the mount before using the sofa.</p></section>
+  <section><h2 data-ru="Планировка">Apartment layout</h2><p class="layout-note" data-ru="Из коридора — открытый проход в жилую комнату и отдельная дверь на кухню. Встроенный шкаф занимает заднюю стену жилой комнаты от шкафа {{apartmentNumber}}–5 до правой стены. Дубовый паркет проходит через всю квартиру и балкон, в санузле — плитка.">The hallway opens into the living room and has a separate kitchen door. The built-in wardrobe runs along the back of the living room from cupboard {{apartmentNumber}}–5 to the right wall. Oak parquet extends throughout the apartment and onto the balcony. The bathroom has a tiled floor.</p></section>
+  <section><h2 data-ru="Закрытый балкон">Enclosed balcony</h2><p class="layout-note" data-ru="Полутёплое алюминиевое остекление. В прогулке наведитесь на центральную створку и нажмите E, чтобы сдвинуть остекление.">The balcony has partially insulated aluminum glazing. In walk mode, aim at the center panel and press E to slide it open or closed.</p></section>
+  <section><h2 data-ru="Размеры">Dimensions</h2><p class="layout-note" data-ru="Жилая комната 3,20 × 5,58 м, кухня шириной 2,53 м. Принята высота потолка 2,50 м. Размеры без отметок восстановлены по масштабу плана.">The living room measures 3.20 × 5.58 m, and the kitchen is 2.53 m wide. The model assumes a ceiling height of 2.50 m. Unmarked dimensions were estimated from the scale of the floor plan.</p></section>
  </aside>
 </div>
 </main>

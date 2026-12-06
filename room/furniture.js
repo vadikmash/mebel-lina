@@ -1,3 +1,4 @@
+import {localize} from './language.js';
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {beds,chairWallOffset,bookcase,couch,sofaTravel,vacuum,deskCenters,chairSeat,rackCenter,width as roomWidth,livingRug} from './dimensions.js';
@@ -782,8 +783,8 @@ function livingRoomCurtains(root){
  const panels=group(root,'Шторы у балкона');
  // Left and right are relative to someone facing the balcony from the living room.
  const halves=[
-  {side:'left',name:'Левая штора',label:'левую штору',edge:1.48,openEdge:1.10,closedEdge:.002},
-  {side:'right',name:'Правая штора',label:'правую штору',edge:-1.49,openEdge:-.92,closedEdge:-.002}
+  {side:'left',name:'Левая штора',label:localize('the left curtain','левую штору'),edge:1.48,openEdge:1.10,closedEdge:.002},
+  {side:'right',name:'Правая штора',label:localize('the right curtain','правую штору'),edge:-1.49,openEdge:-.92,closedEdge:-.002}
  ].map(({side,name,label,edge,openEdge,closedEdge})=>{
   const fabric=new T.PlaneGeometry(1,2.30,80,6);
   const vertices=fabric.attributes.position;
